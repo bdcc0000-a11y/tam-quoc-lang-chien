@@ -448,7 +448,7 @@ button,input,select,textarea{font-family:inherit}
 <div class="modal" id="helpModal"><div class="modalBox"><h3>Cách chơi</h3>
 <p>• Chạm tướng để xem vùng chỉ huy (ô vàng) và tầm di chuyển.<br>
 • <b>Đội hình</b>: cả đạo quân tự dàn quanh vị trí mới.<br>
-• Lính trong vùng chỉ huy: +2 Công/Thủ; lính kề tướng hồi 3 máu đầu lượt, ngoài vùng mất cộng.<br>
+• Lính trong vùng chỉ huy: +2 Công/Thủ; lính kề tướng hồi 5 máu đầu lượt (Thống Soái hồi thêm theo bậc), ngoài vùng mất cộng.<br>
 • HP thang 10 = số lính: mất lính thì phản đòn yếu đi thật. Kỵ/cung/mưu ra đòn trước cận chiến thường; <b>cung/nỏ/kỵ xạ/hỏa tiễn bắn tối đa 2 ô</b> (vùng đỏ khi chọn), mưu phép tầm 1–2 ô, công thành/máy bắn đá bắn 2–3 ô; bắn từ xa thì cận chiến không phản công được, cung/nỏ/kỵ xạ bị áp sát chỉ bắn trả yếu khi rút lui. Thuẫn giảm tên, Thủy mạnh trên sông, Y chạm đồng đội kề để hồi máu, Trọng Giáp máu/thủ rất cao nhưng đi chậm.<br>
 • <b>Khắc chế rõ rệt:</b> Bộ&gt;Thương&gt;Kỵ&gt;Bộ, Cung&gt;Mưu/Y, Mưu&gt;Bộ/Thuẫn/Trọng Giáp, Nỏ&gt;Thuẫn/Trọng Giáp, Thương&gt;Kỵ Xạ, Công Thành&gt;Thuẫn/Trọng Giáp, cận chiến áp sát&gt;Cung/Nỏ/Kỵ Xạ/Công Thành. Phủ/Chùy phá Thuẫn/Trọng Giáp, Trường Thương diệt Kỵ, Thích Khách săn Mưu/Y. Khắc gây thêm 50–65% sát thương, bị khắc giảm 35% — xem huy hiệu ▲/▼ ở dự báo và dấu trên bản đồ. Địa hình cộng % Thủ (rừng 20%, núi 25%).<br>• <b>Kỹ năng tướng</b> có hoạt cảnh riêng trong battle; nút kỹ năng hiện hồi chiêu.<br>
 • Lệnh đội lính: ⚔ Battle tự đánh cuối lượt, 🛡 Phòng thủ +Thủ, ✋ Thủ công chờ lệnh tay.<br>
@@ -4724,10 +4724,22 @@ ensureRoster=function(){if(!G)return;G.roster=G.roster||{};G.classState=G.classS
  for(const k in GENS)if(!G.hires[k])G.hires[k]=[];
  G.inventory=G.inventory||{hoixuan:1};G.flags=G.flags||{};
  G.difficulty=G.difficulty||'normal';G.pendingClass=G.pendingClass||[];};
+// BUG-09.2: tướng mới gia nhập có đủ 5 đội lính mặc định đúng binh
+// chủng tướng đó thuê được (bản cũ lọc ['bo','thuong','cung'...] theo
+// allow nên tướng kỵ chỉ còn 2 đội, tướng mưu/cung còn 3 đội).
+function tdDefaultHires(gen){
+ const allow=genClassStats(gen).allow;
+ const pref=['bo','thuong','cung','ky','muu','thuan','no','kyxa','thuy',
+  'truongthuong','songdao','phu','chuy','hoatien','trong','y',
+  'thichkhach','tronggiap','congthanh','maybanda'];
+ const pool=pref.filter(t=>allow.includes(t));
+ const out=[];
+ for(let i=0;out.length<5&&pool.length;i++)out.push(pool[i%pool.length]);
+ return out;}
 recruit=function(gen){ensureRoster();if(GENS[gen]&&!G.roster[gen].joined){
  G.roster[gen].joined=true;
  G.roster[gen].level=Math.max(G.roster[gen].level,Math.min(12,1+Math.floor(tdProgress()/2)));
- if(!G.hires[gen].length)G.hires[gen]=['bo','thuong','cung','bo','thuong'].filter(t=>genClassStats(gen).allow.includes(t));
+ if(!G.hires[gen].length)G.hires[gen]=tdDefaultHires(gen);
  toast('🎉 '+GENS[gen].name+' gia nhập!');}};
 const _applyChoice=applyChoice;
 applyChoice=function(fx){ensureRoster();
@@ -4772,7 +4784,7 @@ showPrep=function(){ensureRoster();const ch=curChapter();
  G.deploy=G.deploy.slice(0,tdDeployMax());
  if(!G.deploy.includes(UI.selGen))UI.selGen=G.deploy[0];
  for(const k of G.deploy)if(!G.hires[k].length)
-  G.hires[k]=['bo','thuong','cung','bo','thuong'].filter(t=>genClassStats(k).allow.includes(t));
+  G.hires[k]=tdDefaultHires(k);
  G.phase='prep';save();show('prep');renderPrep();};
 renderPrep=function(){const ch=curChapter();ensureRoster();const lord=tdLord(),max=tdDeployMax();
  $('prepGold').textContent='Vàng '+(G.gold-hireCost());
@@ -4811,12 +4823,28 @@ renderPrep=function(){const ch=curChapter();ensureRoster();const lord=tdLord(),m
  document.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{const t=b.dataset.dec,i=G.hires[UI.selGen].lastIndexOf(t);
   if(i>=0)G.hires[UI.selGen].splice(i,1);SFX.tap();save();renderPrep();});
  $('btnStart').disabled=G.deploy.reduce((s,k)=>s+G.hires[k].length,0)<3;};
-function tdFreeSpot(units,x,y,type){const pass=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&
-  !units.some(u=>!u.dead&&u.x===a&&u.y===b)&&
-  (MAP[b][a]!=='~'||type==='thuy')&&MAP[b][a]!=='m';
- if(pass(x,y))return[x,y];
- for(let r=1;r<6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)
-  if(Math.abs(dx)+Math.abs(dy)===r&&pass(x+dx,y+dy))return[x+dx,y+dy];
+// BUG-07: triển khai/viện binh không bao giờ chồng ô. Bản cũ chỉ tìm
+// bán kính <6 rồi trả ô gốc (có thể đã có quân) khi quanh đó kín chỗ
+// (tái hiện chồng ô ở Thục 2/Ngụy 1 khi quân đông). Nay tìm xoắn ốc
+// toàn bản đồ theo khoảng cách, ô phải trống và địa hình hợp lệ với
+// loại quân (chỉ thủy binh xuống sông, xe/máy bắn đá không lên núi,
+// tướng/lính thường tránh núi như cũ); kín cả bản đồ mới nới địa hình,
+// vẫn tuyệt đối không chồng ô.
+function tdTerrainOk(type,a,b){
+ const t=MAP[b][a];
+ if(t==='~')return type==='thuy';
+ if(t==='m')return type!=='gen'&&type!=='congthanh'&&type!=='maybanda'&&false;
+ return true;}
+function tdFreeSpot(units,x,y,type){
+ const occupied=new Set(units.filter(u=>!u.dead).map(u=>u.x+','+u.y));
+ const cands=[];
+ for(let b=0;b<H;b++)for(let a=0;a<W;a++){
+  if(occupied.has(a+','+b))continue;
+  cands.push([a,b,Math.abs(a-x)+Math.abs(b-y)]);}
+ cands.sort((p,q)=>p[2]-q[2]||Math.abs(p[1]-y)-Math.abs(q[1]-y));
+ for(const[a,b]of cands)if(tdTerrainOk(type,a,b))return[a,b];
+ // bản đồ kín địa hình hợp lệ: lấy ô trống gần nhất còn lại
+ if(cands.length)return[cands[0][0],cands[0][1]];
  return[x,y];}
 // Chỗ đứng lính quanh tướng: dàn thoáng để nhìn/chạm từng người, không lấp
 // kín hai hàng đáy thành một bức tường, không chiếm ô xuất quân của tướng
@@ -4826,7 +4854,8 @@ function tdTroopSpot(units,gx,gy,type,aura,reserved){
  const pass=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&
   !units.some(u=>!u.dead&&u.x===a&&u.y===b)&&
   !(reserved&&reserved.some(([rx,ry])=>rx===a&&ry===b&&!(rx===gx&&ry===gy)))&&
-  (MAP[b][a]!=='~'||type==='thuy')&&MAP[b][a]!=='m';
+  (MAP[b][a]!=='~'||type==='thuy')&&
+  !(MAP[b][a]==='m'&&(type==='congthanh'||type==='maybanda'));
  const front=gy>=H/2?-1:1,ranged=['cung','no','kyxa','muu','hoatien','maybanda'].includes(type);
  let best=null,bs=-1e9;const maxD=Math.max(3,aura||2);
  for(let dy=-maxD;dy<=maxD;dy++)for(let dx=-maxD;dx<=maxD;dx++){
@@ -4987,7 +5016,7 @@ nextAfterResult=function(){ensureRoster();
  if(ch.route!=='common'&&ch.pos>=9){showEnd();return;}
  G.pos++;
  for(const k in GENS)if(G.roster[k].joined&&!G.hires[k].length)
-  G.hires[k]=['bo','thuong','cung','bo','thuong'].filter(t=>genClassStats(k).allow.includes(t));
+  G.hires[k]=tdDefaultHires(k);
  save();showStory();};
 // ---------- màn rẽ phe ----------
 function tdBranchDom(){if($('scr-branch'))return;
@@ -5026,7 +5055,7 @@ function chooseFaction(route){ensureRoster();
  let ei=0;for(const k of G.deploy){G.roster[k].equip=[];
   while(G.roster[k].equip.length<2&&ei<equipPool.length)G.roster[k].equip.push(equipPool[ei++]);}
  for(const k of G.deploy)if(!G.hires[k].length)
-  G.hires[k]=['bo','thuong','cung','bo','thuong'].filter(t=>genClassStats(k).allow.includes(t));
+  G.hires[k]=tdDefaultHires(k);
  UI.selGen=G.deploy[0];G.phase='story';save();
  toast('⚖ Đã theo '+ROUTE_NAME[route]+' — '+GENS[tdLord()].name+' là chủ công!');
  showStory();}
@@ -5195,7 +5224,9 @@ function effectText(e){return{dmg:'sát thương nặng',atkDown:'sát thương 
  atkUp:'tăng Công đồng đội',mpDrain:'sát thương + hút MP địch',
  crit:'đòn chí mạng sát thương rất lớn',execute:'sát thương lớn, kết liễu địch yếu máu'}[e]||e;}
 function skillDescFull(id){const d=GEN_FULL[id];if(!d)return'';
- return d.icon+' '+shapeText(d.shape)+' · '+effectText(d.effect)+
+ const eff=(id==='zhugeliang'||id==='pangtong')?
+  'sát thương lửa + cháy tiếp lượt sau + giảm Công 2 lượt':effectText(d.effect);
+ return d.icon+' '+shapeText(d.shape)+' · '+eff+
   (d.range?' · tầm '+d.range+' ô':'')+' · hồi chiêu '+d.cd+' lượt, không bị phản đòn';}
 // --- cây chuyển chức danh hiệu riêng cho tướng chưa có cây riêng ---
 for(const id in GEN_FULL){const g=GENS[id];if(!g)continue;const d=GEN_FULL[id];
@@ -5339,7 +5370,10 @@ castSkill=async function(u,def,extra){
     if(d.effect==='atkDown'||d.effect==='stun')t.atkDown=2;
     if(d.effect==='stun')t.move=Math.max(2,t.move-2);
     if(d.effect==='defDown')t.defDown=2;
-    if(d.effect==='burn')t.burn=2;
+    if(d.effect==='burn'){t.burn=2;
+     // BUG-08: hỏa trận Gia Cát/Bàng Thống còn giảm Công đúng mô tả
+     if(u.genId==='zhugeliang'||u.genId==='pangtong'){
+      t.atkDown=2;addFloat(t.x,t.y-0.4,'💫-Công','#ffe9a8');}}
     if(d.effect==='mpDrain'&&t.mp!==undefined){t.mp=Math.max(0,t.mp-3);
      addFloat(t.x,t.y-0.4,'-MP','#c9a7ff');}
     if(d.effect==='knock'||d.effect==='pull'){
@@ -5955,7 +5989,8 @@ $('scr-battle').appendChild(radial);
 const chip=document.createElement('div');chip.id='radialChip';
 $('scr-battle').appendChild(chip);
 const sheet=document.createElement('div');sheet.id='itemSheet';
-sheet.innerHTML=`<div id="itemCard"><div class="fsHead">VẬT PHẨM</div>
+sheet.innerHTML=`<div id="itemCard"><div class="fsHead">VẬT PHẨM · PHÉP</div>
+ <button class="btn" id="itSpell" style="display:none"></button>
  <button class="btn" id="itDan"></button>
  <button class="btn" id="itRest"></button>
  <button class="btn" id="itClose">✕ Đóng</button></div>`;
@@ -6019,7 +6054,8 @@ function reason(u,kind){
  }
  if(kind==='item'){
   const dan=(G.inventory&&G.inventory.hoixuan)||0;
-  if(!dan&&!u.general)return'Túi trống';
+  const hasSpell=u.general&&typeof spellInfo==='function'&&spellInfo(u);
+  if(!dan&&!u.general&&!hasSpell)return'Túi trống';
  }
  return null;
 }
@@ -6036,6 +6072,17 @@ function useDan(u){
  sheet.classList.remove('on');save();showRadial(u);
 }
 function openSheet(u){
+ // BUG-03: phép class có nút bấm thật trong túi (panel pbSpell bị ẩn
+ // ở giao diện full màn hình), hiện MP/hồi chiêu, bấm lúc hồi chiêu
+ // castSpell báo rõ thay vì im lặng.
+ const spBtn=$('itSpell');
+ const sp=(u.general&&typeof spellInfo==='function')?spellInfo(u):null;
+ if(spBtn){
+  spBtn.style.display=sp?'':'none';
+  if(sp){spBtn.textContent='🔮 Phép '+sp.name+
+    (u.cd>0?' — hồi chiêu còn '+u.cd+' lượt':' — MP '+sp.cost);
+   spBtn.style.opacity=u.cd>0?'.55':'1';
+   spBtn.onclick=()=>{sheet.classList.remove('on');castSpell(u);};}}
  const dan=(G.inventory&&G.inventory.hoixuan)||0;
  $('itDan').textContent='💊 Hồi Xuân Đan ×'+dan+' — hồi 14 máu, không tốn lượt';
  $('itDan').style.opacity=dan?'1':'.5';
@@ -6691,6 +6738,354 @@ window.__BATTLE_SOUND={decode:decodeAll,
  get log(){return playLog.slice();},
  clearLog:()=>{playLog.length=0;},
  test:()=>{SFX.melee();return Object.keys(buffers).length;}};
+})();
+
+// ===== RÀ SOÁT BẢNG LỖI GAMEPLAY BUG-01..09 (2026-12-18) =====
+// Lớp cuối cùng: khóa lượt chống race, một nguồn vàng khả dụng, phép
+// class dùng được trong map test, thắng ngay khi tới đích/điểm, đội hình
+// không đặt lính vào địa hình cấm, hoàn lại nước đi không nhân bản
+// vàng/điểm, toast hiện trên mọi màn. (BUG-07 ở tuyen_dai.js
+// tdFreeSpot/tdTroopSpot, BUG-08 ở generals_full.js, BUG-09.2 đội lính
+// mặc định ở tuyen_dai.js, BUG-09.3 chữ hướng dẫn ở build_tuyen_dai.py.)
+(function(){
+
+// ---------- BUG-09.1: toast nằm trong #mapWrap (màn battle ẩn) nên
+// thông báo ở cửa hàng/chuẩn bị không thấy. Đưa toast lên #app, hiện
+// trên mọi màn, vẫn đúng vị trí cũ trong trận (top 50px). ----------
+const toastEl=$('toast');
+if(toastEl&&toastEl.parentElement&&toastEl.parentElement.id!=='app'){
+ $('app').appendChild(toastEl);
+ toastEl.style.position='absolute';toastEl.style.top='56px';
+ toastEl.style.left='50%';toastEl.style.transform='translateX(-50%)';
+ toastEl.style.zIndex='80';toastEl.style.pointerEvents='none';
+ toastEl.style.maxWidth='94%';}
+
+// ---------- BUG-02: một nguồn vàng duy nhất ----------
+// Thuê lính là GIỮ CHỖ (reserve) vàng ngay: vàng khả dụng =
+// G.gold - hireCost(). Màn chuẩn bị đã hiện số này; nay cửa hàng cũng
+// đọc đúng số khả dụng, mua trừ vào G.gold nên khả dụng giảm theo,
+// hoàn thuê/tháo trang bị trả lại. Không còn mua đồ bằng vàng đã
+// dành thuê lính rồi xuất quân với vàng âm.
+function availGold(){return G.gold-hireCost();}
+function trimHiresToBudget(){ // ván cũ dính exploit vàng âm: cắt bớt
+ // đội lính từ tướng cuối (giữ tối thiểu 1 đội/tướng) cho vừa vàng,
+ // không vỡ ván, không xuất quân âm.
+ let guard=0;
+ while(hireCost()>G.gold&&guard++<300){
+  let done=false;
+  for(let i=G.deploy.length-1;i>=0;i--){const k=G.deploy[i];
+   if(G.hires[k]&&G.hires[k].length>1){G.hires[k].pop();done=true;break;}}
+  if(!done)break;}}
+const _showPrepBF=showPrep;
+showPrep=function(){ensureRoster();trimHiresToBudget();_showPrepBF();};
+const _renderPrepBF=renderPrep;
+renderPrep=function(){_renderPrepBF();
+ $('prepGold').textContent='Vàng '+availGold();
+ const troops=G.deploy.reduce((s,k)=>s+(G.hires[k]||[]).length,0);
+ $('btnStart').disabled=troops<3||availGold()<0;};
+const _startBattleBF=startBattle;
+startBattle=function(){
+ if(availGold()<0){toast('Không đủ vàng thuê lính — giảm đội lính ở màn chuẩn bị');
+  showPrep();return;}
+ _startBattleBF();};
+renderShop=function(){
+ const avail=availGold();
+ $('shopGold').textContent='Vàng '+avail;
+ const gen=UI.selGen,r=G.roster[gen];
+ $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (tối đa 2 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'}
+  <div style="margin-top:6px">${Object.keys(GENS).filter(k=>G.roster[k].joined).map(k=>
+   `<button class="btn small ${k===gen?'primary':''}" data-shopgen="${k}">${GENS[k].name}</button>`).join(' ')}</div>
+  <div style="font-size:12.5px;color:#cbb98a;margin-top:4px">Vàng khả dụng đã trừ tiền thuê lính ở màn chuẩn bị.</div>`;
+ document.querySelectorAll('[data-shopgen]').forEach(b=>b.onclick=()=>{UI.selGen=b.dataset.shopgen;SFX.tap();renderShop();});
+ $('shopList').innerHTML=Object.entries(ITEMS).map(([id,it])=>{
+  const owned=it.kind==='equip'&&(r.equip||[]).includes(id);
+  const cnt=it.kind==='item'?(G.inventory[id]||0):0;
+  return `<div class="troopRow"><div class="tn" style="font-size:22px;text-align:center;width:40px">${it.icon}</div>
+   <div class="tn"><b>${it.name}</b> <small>${it.desc} · ${it.price} vàng${cnt?' · đang có ×'+cnt:''}</small></div>
+   ${owned?`<button class="btn" data-unequip="${id}">Tháo</button>`
+    :`<button class="btn primary" data-buy="${id}" ${avail<it.price?'disabled':''}>Mua</button>`}</div>`;}).join('');
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,it=ITEMS[id];
+  if(availGold()<it.price){toast('Không đủ vàng khả dụng (đã trừ tiền thuê lính)');return;}
+  if(it.kind==='equip'&&(r.equip||[]).length>=2){toast('Tối đa 2 món trang bị');return;}
+  G.gold-=it.price;
+  if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);}
+  else G.inventory[id]=(G.inventory[id]||0)+1;
+  SFX.coin();save();renderShop();});
+ document.querySelectorAll('[data-unequip]').forEach(b=>b.onclick=()=>{
+  r.equip=r.equip.filter(x=>x!==b.dataset.unequip);
+  G.gold+=Math.floor(ITEMS[b.dataset.unequip].price/2);
+  SFX.coin();save();renderShop();});};
+
+// ---------- BUG-01: khóa lượt ngay khi bấm Kết thúc lượt ----------
+// Trước: enemyTurn await resolveStances() (lính Battle tự đánh cận
+// cảnh) trước khi phase='enemy', UI.lock vẫn false nên bấm Kết thúc
+// lượt nữa/chạm bản đồ/chuyển chức xen ngang chạy thêm lượt địch
+// song song (tái hiện: lượt nhảy 1 -> 4). Nay UI.turnBusy bật ngay
+// trong enemyTurn, mọi tương tác trong màn battle bị chặn trừ
+// Bỏ qua/×2 của duel; finally luôn mở khóa kể cả khi có lỗi.
+UI.turnBusy=false;
+const _enemyTurnBF=enemyTurn;
+enemyTurn=async function(){
+ if(UI.turnBusy)return;
+ UI.turnBusy=true;
+ const btn=$('btnEndTurn');if(btn)btn.disabled=true;
+ try{await _enemyTurnBF();}
+ finally{UI.turnBusy=false;if(btn)btn.disabled=false;
+  if(B()&&!B().over&&B().phase==='player')UI.lock=false;}};
+$('btnEndTurn').onclick=async()=>{
+ if(UI.turnBusy||UI.lock||!B()||B().phase!=='player'||B().over)return;
+ SFX.tap();UI.selected=null;UI.moveTiles=null;UI.targets=null;
+ panelIdle();await enemyTurn();};
+document.addEventListener('click',e=>{
+ if(!UI.turnBusy)return;
+ const t=e.target;
+ if(t.closest&&t.closest('#scr-battle')&&
+    !t.closest('#duelSkip')&&!t.closest('#duelSpeed')){
+  e.stopPropagation();e.preventDefault();}},true);
+const _btnBattleClassBF=$('btnBattleClass').onclick;
+$('btnBattleClass').onclick=()=>{
+ if(UI.turnBusy){toast('Đang chạy lượt địch — chờ tới lượt quân ta');return;}
+ if(_btnBattleClassBF)_btnBattleClassBF();};
+
+// ---------- BUG-04: tới đích/điểm bằng di chuyển thường thắng ngay ----------
+// checkEnd trước chỉ gọi trong afterAction (đánh/chờ/hồi phục). Nay
+// sau mỗi lần quân ta thật sự đổi ô qua handleTap đều kiểm tra kết
+// thúc (hộ tống tới mép, chiếm/đốt điểm cuối). Đội hình kiểm tra
+// trong formationMove bên dưới.
+const _handleTapBF=handleTap;
+handleTap=async function(x,y){
+ if(UI.turnBusy)return;
+ const before=B()?new Map(B().units.map(u=>[u.uid,u.x+','+u.y])):null;
+ const r=_handleTapBF(x,y);
+ if(r&&r.then)await r;
+ if(!before||!B()||B().over||B().phase!=='player'||UI.turnBusy)return;
+ const moved=B().units.some(u=>u.faction==='player'&&!u.dead&&
+  before.get(u.uid)!==u.x+','+u.y);
+ if(!moved)return;
+ const end=checkEnd();
+ if(end)finishBattle(end);};
+
+// ---------- BUG-03: phép class trong map test + hồi chiêu rõ ràng ----------
+// addGen trong startTestMap quên mp/maxMp nên castSpell luôn báo
+// không đủ MP; nút phép không hiện hồi chiêu, bấm lúc hồi chiêu im
+// lặng. Nay tướng map test có MP đầy, castSpell bỏ qua MP trong
+// TESTMAP như castSkill, bấm lúc hồi chiêu có toast, nút phép hiện
+// số lượt còn lại (panel pbSpell + nút phép trong túi vật phẩm).
+const _startTestMapBF=startTestMap;
+startTestMap=function(){_startTestMapBF();
+ B().units.forEach(u=>{if(u.general){u.maxMp=u.maxMp||10;u.mp=u.maxMp;}});};
+const _testHealAllBF=testHealAll;
+testHealAll=function(){_testHealAllBF();
+ B().units.forEach(u=>{if(u.general){u.maxMp=u.maxMp||10;u.mp=u.maxMp;}});};
+const _testResetBF=testResetPositions;
+testResetPositions=function(){_testResetBF();
+ B().units.forEach(u=>{if(u.general){u.maxMp=u.maxMp||10;u.mp=u.maxMp;}});};
+castSpell=async function(u){
+ const sp=spellInfo(u);
+ if(!sp){toast('Chuyển chức mới học được phép');return;}
+ if(UI.lock||UI.turnBusy)return;
+ if(u.cd>0){toast('✦ '+sp.name+' đang hồi chiêu — còn '+u.cd+' lượt');return;}
+ if(u.acted){toast(u.name+' đã hành động lượt này');return;}
+ if(!TESTMAP&&(u.mp||0)<sp.cost){
+  toast('Không đủ MP ('+(u.mp||0)+'/'+sp.cost+')');return;}
+ clearUndoFor(u);
+ if(!TESTMAP)u.mp-=sp.cost;else{u.maxMp=u.maxMp||10;u.mp=u.maxMp;}
+ u.cd=3;UI.lock=true;
+ if(sp.branch==='A'){ // hồi máu + Thủ trong vùng
+  const heal=sp.tier2?18:12;
+  alive().filter(t=>t.faction===u.faction&&dist(t,u)<=u.aura).forEach(t=>{
+   t.hp=Math.min(t.maxHp,t.hp+heal);t.defUp=(t.defUp||0)+2;
+   addFloat(t.x,t.y,'✚+'+heal,'#8fe388');});
+  toast('✦ '+sp.name+' — hồi máu + Thủ cho quân trong vùng');SFX.fx('heal');
+  await sleep(650);
+ }else{ // đòn phép nặng tầm 3 / diện rộng
+  const foes=alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=3)
+   .sort((a,b)=>a.hp-b.hp);
+  if(!foes.length){if(!TESTMAP)u.mp+=sp.cost;u.cd=0;UI.lock=false;
+   toast('Không có địch trong tầm 3 ô');return;}
+  const def=foes[0];
+  const sr=dmgRange(u,def,undefined,{powerBonus:sp.tier2?10:7,noCounter:true});
+  const f={dmg:sr.mid,dmgMid:sr.mid,dmgLo:sr.lo,dmgHi:sr.hi,critP:0.13,counter:0,
+   counterLo:0,counterHi:0,defFirst:false,counterKind:'none',
+   noCounterReason:'Không phản công — phép',dist:dist(u,def)};
+  await playDuel(u,def,f,sp.name,{kind:'talisman',desc:'Phép '+sp.name,
+   apply:()=>{dealDamage(def,f.dmg);
+    addFloat(def.x,def.y,(f.crit?'CHÍ MẠNG -':'-')+f.dmg,'#ffd873');
+    if(sp.tier2)alive().filter(t=>t.faction!==u.faction&&t!==def&&dist(t,def)<=1)
+     .forEach(t=>{const d=Math.round(f.dmg*0.5);dealDamage(t,d);
+      addFloat(t.x,t.y,'-'+d,'#ffb03a');});}});}
+ u.acted=true;UI.lock=false;afterAction();};
+const _panelUnitBF=panelUnit;
+panelUnit=function(u){_panelUnitBF(u);
+ const pb=$('pbSpell');
+ if(pb&&u&&u.general){const sp=spellInfo(u);
+  if(sp){pb.textContent='✦ Phép '+sp.name+
+    (u.cd>0?' (hồi chiêu '+u.cd+')':' · MP '+sp.cost);
+   pb.onclick=()=>castSpell(u);}}};
+
+// ---------- BUG-05 + BUG-04: đội hình không nhốt lính địa hình cấm ----------
+// Trước: formationMove chỉ né sông, công thành/máy bắn đá bị kéo lên
+// núi (terrainCost 99) đứng chôn chân hết trận. Nay từng đội lính
+// chỉ nhận ô terrainCost<=50 của chính loại đó (xe/máy đá không
+// núi, chỉ thủy binh xuống sông), lính bị cấm nhiều nhất xếp trước,
+// không còn ô hợp lệ thì ở nguyên chỗ cũ. Xong đội hình kiểm tra
+// thắng ngay (hộ tống/điểm) như di chuyển thường.
+formationMove=async function(gen,dest){
+ if(UI.turnBusy)return;
+ UI.lock=true;
+ const path=UI.moveTiles[dest.x+','+dest.y].path;
+ const troops0=alive().filter(t=>t.genId===gen.genId&&t.faction==='player'&&!t.general&&!t.acted);
+ const undoRec=snapshotMove(gen,[gen,...troops0]);
+ await animateMove(gen,path);gen.moved=true;
+ const troops=troops0;
+ const spots=[];
+ for(let dy=-gen.aura;dy<=gen.aura;dy++)for(let dx=-gen.aura;dx<=gen.aura;dx++){
+  if(Math.abs(dx)+Math.abs(dy)>gen.aura||(!dx&&!dy))continue;
+  const x=gen.x+dx,y=gen.y+dy;
+  if(x<0||y<0||x>=W||y>=H)continue;
+  const occ=unitAt(x,y);
+  if(occ&&!troops.includes(occ))continue;
+  spots.push({x,y,d:Math.abs(dx)+Math.abs(dy)});}
+ const used=new Set();
+ const restricted=t=>(t.type==='congthanh'||t.type==='maybanda')?0:
+  t.type==='thuy'?1:2;
+ const ordered=[...troops].sort((a,b)=>restricted(a)-restricted(b));
+ const assign=new Map();
+ for(const t of ordered){
+  const cands=spots.filter(sp=>!used.has(sp.x+','+sp.y)&&
+   terrainCost(t,sp.x,sp.y)<=50)
+   .sort((a,b)=>{
+    // thủy binh ưu tiên sông, quân khác tránh sông (đã bị terrainCost loại)
+    const ra=MAP[a.y][a.x]==='~'?0:1,rb=MAP[b.y][b.x]==='~'?0:1;
+    if(t.type==='thuy'&&ra!==rb)return ra-rb;
+    return a.d-b.d;});
+  if(cands.length){assign.set(t,cands[0]);
+   used.add(cands[0].x+','+cands[0].y);}}
+ await Promise.all(troops.map(async t=>{const s=assign.get(t);if(!s)return;
+  const from={x:t.rx,y:t.ry},t0=performance.now();t.moving=true;
+  while(performance.now()-t0<420){const p=(performance.now()-t0)/420;
+   t.rx=from.x+(s.x-from.x)*p;t.ry=from.y+(s.y-from.y)*p;await sleep(16);}
+  t.x=s.x;t.y=s.y;t.rx=s.x;t.ry=s.y;t.moving=false;t.moved=true;}));
+ pushUndo(undoRec);
+ UI.lock=false;UI.mode=null;toast('Đội hình '+gen.name+' đã dàn xong');
+ checkVillage(gen);
+ troops.forEach(t=>{if(assign.has(t))checkVillage(t);});
+ const end=checkEnd();
+ if(end){finishBattle(end);return;}
+ selectUnit(gen);save();};
+
+// ---------- BUG-06: hoàn lại sai thứ tự không nhân bản vàng/điểm ----------
+// Trước: undoMove khôi phục thẳng villageTaken/goldEarned từ snapshot
+// của bản ghi được hoàn: A vào làng (+150), B đi chỗ khác, hoàn A
+// (vàng 0) rồi hoàn B (snapshot B lưu 150) -> vàng nhảy lại 150 dù
+// không ai đứng ở làng. Nay mỗi bản ghi đánh dấu chính nó có chiếm
+// làng/điểm hay không; trạng thái làng/điểm tính lại từ phần đã
+// khóa (lượt trước/hành động không hoàn được) + bản ghi còn lại +
+// quân đang đứng trên ô. Điểm chiếm/đốt cùng cơ chế.
+function inferCaptured(stack){
+ stack.forEach((r,i)=>{
+  if(r.capturedVillage===undefined)
+   r.capturedVillage=!r.villageTaken&&
+    ((stack[i+1]&&stack[i+1].villageTaken)||
+     (i===stack.length-1&&!!G.villageTaken));});}
+function initLocks(){
+ const b=B();if(!b)return;
+ const stack=b.undoStack||[];inferCaptured(stack);
+ if(b.villageLocked===undefined){
+  const capRec=stack.some(r=>r.capturedVillage);
+  b.villageLocked=!!G.villageTaken&&!capRec;
+  b.goldLocked=b.villageLocked?(b.goldEarned||0):
+   Math.max(0,(b.goldEarned||0)-(capRec?150:0));}
+ if(b.capturedLocked===undefined){
+  const ch=(typeof curChapter==='function')?curChapter():null;
+  const inRec=new Set();
+  stack.forEach(r=>(r.capturedPoints||[]).forEach(i=>inRec.add(i)));
+  b.capturedLocked=(b.captured||[]).filter(i=>{
+   if(inRec.has(i))return false;
+   if(!ch||!ch.points||!ch.points[i])return true;
+   const p=ch.points[i];
+   const occ=alive().find(u=>u.faction==='player'&&u.x===p[0]&&u.y===p[1]);
+   // điểm đang có quân đứng mà quân đó còn bản ghi hoàn lại trong
+   // lượt này thì chưa khóa; còn lại coi như đã khóa từ lượt trước
+   return !(occ&&stack.some(r=>r.units.some(s=>s.uid===occ.uid)));});}}
+function lockFromRecords(records){
+ const b=B();if(!b||!records.length)return;
+ initLocks();
+ if(records.some(r=>r.capturedVillage)){
+  b.villageLocked=true;b.goldLocked=b.goldEarned||0;}
+ const pts=new Set(b.capturedLocked||[]);
+ records.forEach(r=>(r.capturedPoints||[]).forEach(i=>pts.add(i)));
+ b.capturedLocked=[...pts];}
+const _checkVillageBF=checkVillage;
+checkVillage=function(u){
+ const was=!!G.villageTaken;
+ _checkVillageBF(u);
+ if(!was&&G.villageTaken){const b=B(),st=b&&b.undoStack;
+  if(st&&st.length)st[st.length-1].capturedVillage=true;}};
+const _checkEndBF=checkEnd;
+checkEnd=function(){
+ const b=B();const before=b?new Set(b.captured||[]):new Set();
+ const end=_checkEndBF();
+ if(b&&b.captured){const fresh=b.captured.filter(i=>!before.has(i));
+  const st=b.undoStack;
+  if(fresh.length&&st&&st.length){
+   const rec=st[st.length-1];
+   rec.capturedPoints=[...new Set([...(rec.capturedPoints||[]),...fresh])];}}
+ return end;};
+const _clearUndoForBF=clearUndoFor;
+clearUndoFor=function(u){
+ const b=B();
+ if(b&&u){initLocks();
+  lockFromRecords((b.undoStack||[]).filter(r=>r.units.some(x=>x.uid===u.uid)));}
+ _clearUndoForBF(u);};
+const _clearAllUndoBF=clearAllUndo;
+clearAllUndo=function(){
+ const b=B();
+ if(b){initLocks();lockFromRecords(b.undoStack||[]);
+  b.villageLocked=!!G.villageTaken;b.goldLocked=b.goldEarned||0;
+  b.capturedLocked=[...(b.captured||[])];}
+ _clearAllUndoBF();};
+undoMove=function(){
+ const b=B();
+ if(UI.lock||UI.turnBusy||!b||b.phase!=='player'||b.over)return false;
+ initLocks();
+ const stack=b.undoStack||[];
+ const idx=stack.findIndex(r=>r.id===UI.undoRecId);
+ const rec=stack[idx];
+ if(!rec){toast('Không có nước đi nào để hoàn lại');updateUndoBtn(UI.selected);return false;}
+ const pairs=rec.units.map(snap=>({snap,u:b.units.find(x=>x.uid===snap.uid)}));
+ const inRec=new Set(rec.units.map(x=>x.uid));
+ const blocked=pairs.some(({snap,u})=>!u||u.dead||u.acted
+  ||alive().some(o=>o.x===snap.x&&o.y===snap.y&&!inRec.has(o.uid)));
+ if(blocked){toast('Không hoàn lại được nữa — đã hành động hoặc ô cũ đã có quân');
+  if(pairs.some(({u})=>!u||u.dead||u.acted))stack.splice(idx,1);
+  updateUndoBtn(UI.selected);return false;}
+ for(const{snap,u}of pairs){u.x=snap.x;u.y=snap.y;u.rx=snap.x;u.ry=snap.y;
+  u.moved=snap.moved;u.acted=snap.acted;}
+ stack.splice(idx,1);
+ // tính lại làng/vàng/điểm từ phần khóa + bản ghi còn lại + quân
+ // đang đứng trên ô, không khôi phục snapshot của bản ghi vừa hoàn
+ const onVillage=alive().some(u=>u.faction==='player'&&
+  MAP[u.y]&&MAP[u.y][u.x]==='v');
+ G.villageTaken=!!b.villageLocked||
+  stack.some(r=>r.capturedVillage)||onVillage;
+ b.goldEarned=(b.goldLocked||0)+
+  (G.villageTaken&&!b.villageLocked?150:0);
+ if(b.captured){
+  const ch=(typeof curChapter==='function')?curChapter():null;
+  const pts=new Set(b.capturedLocked||[]);
+  stack.forEach(r=>(r.capturedPoints||[]).forEach(i=>pts.add(i)));
+  if(ch&&ch.points)ch.points.forEach((p,i)=>{
+   if(alive().some(u=>u.faction==='player'&&u.x===p[0]&&u.y===p[1]))
+    pts.add(i);});
+  b.captured=[...pts];}
+ const main=b.units.find(u=>u.uid===rec.mainUid);
+ SFX.tap();toast('↩ Đã hoàn lại nước đi của '+rec.label+' — chọn lại hướng khác');
+ if(main)selectUnit(main);else panelIdle();
+ save();return true;};
+
+if(window.__SAMPLE)Object.assign(window.__SAMPLE,
+ {availGold,formationMove,undoMove,castSpell,enemyTurn,handleTap});
 })();
 
 </script></body></html>
