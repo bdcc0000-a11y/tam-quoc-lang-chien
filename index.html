@@ -5858,6 +5858,15 @@ css.textContent=`
  width:72%;height:3px;border-radius:2px;background:#ff8a7a;
  transform:rotate(-45deg);pointer-events:none;z-index:1}
 #radial .rBtn.sel{border-color:#ffe14d;box-shadow:0 0 0 3px rgba(255,225,77,.55),0 6px 18px rgba(0,0,0,.65)}
+/* Nút Di chuyển khi chưa đi phải SÁNG rõ như lệnh chính (TINA test SE2:
+   icon 👣 trên nền nâu tối trông tối thui như bị khóa). Nền vàng-xanh sáng,
+   viền vàng, hào quang; chỉ khi đã đi/đã hành động mới mờ + gạch chéo. */
+#radial .rBtn.rMove:not(.off){
+ background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a83c 55%,#8a6414 100%);
+ border-color:#fff3c4;color:#3a2a05;
+ box-shadow:0 0 0 2px rgba(255,225,77,.85),0 0 14px rgba(255,214,64,.85),0 6px 18px rgba(0,0,0,.65)}
+#radial .rBtn.rMove:not(.off) .ic{filter:brightness(1.45) saturate(1.3)
+ drop-shadow(0 1px 1px rgba(255,255,255,.65))}
 #radial .rBtn:active{transform:scale(.93)}
 #radial .rX{background:radial-gradient(circle at 35% 30%,rgba(96,30,22,.97),rgba(34,10,7,.98) 72%);
  border-color:#e86a5a;color:#ffd9d2}
@@ -5927,19 +5936,12 @@ function layout(){
  radial.dataset.ux=s.x;radial.dataset.uy=s.y;
  radial.dataset.btn=btn;radial.dataset.radius=R;
 }
-// Cuộn camera nhẹ đưa quân vào vùng đủ chỗ cho vòng menu lớn, kể cả quân
-// sát đáy/góc bản đồ (cho phép camera lố mép map một đoạn, phần dư đã có
-// tranh mờ lấp; clampCam thường sẽ kéo về khi kéo tay/chuyển lượt).
-function panForRadial(u){
- const s=unitScreen(u),{btn,R}=metrics(s.vw);
- const mx=R+btn/2+8,top=42+R+btn/2+8,bot=s.vh-mx-52;
- const tx=Math.max(mx,Math.min(s.vw-mx,s.x));
- const ty=Math.max(top,Math.min(bot,s.y));
- camX+=s.x-tx;camY+=s.y-ty;
- const over=120;
- camX=Math.max(-over,Math.min(tile*W-s.vw+over,camX));
- camY=Math.max(-over,Math.min(tile*H-s.vh+over,camY));
-}
+// KHÔNG cuộn camera khi chọn quân/mở vòng/bấm Move (TINA test SE2: quân
+// đang ở A, click Di chuyển lại nằm ở B). Bản cũ panForRadial tự dịch camera
+// đưa quân vào vùng vòng menu (kể cả lố mép map), quân nhảy điểm trên màn
+// hình; sau đó clampCam (kéo tay/resize Safari) kéo camera về biên làm quân
+// giật thêm lần nữa. Nút nay chỉ 26px, layout() đã kẹp tâm vòng vào trong
+// màn hình nên quân sát mép/đáy vòng vẫn đủ chỗ mà camera đứng yên tuyệt đối.
 function loop(){if(!cur){raf=null;return;}layout();raf=requestAnimationFrame(loop);}
 
 function hideRadial(){cur=null;radial.classList.remove('on');
@@ -6011,7 +6013,7 @@ function showRadial(u){
  // chỉ icon tượng trưng, không chữ trên nút; tên/lý do nằm ở aria + toast
  radial.innerHTML=defs.map(d=>{
   const rs=reason(u,d.id);
-  return`<button class="rBtn${rs?' off':''}" data-act="${d.id}" data-ang="${d.ang}"
+  return`<button class="rBtn${d.id==='move'?' rMove':''}${rs?' off':''}" data-act="${d.id}" data-ang="${d.ang}"
    data-label="${d.lb}" data-reason="${rs||''}" aria-label="${d.lb}${rs?' — '+rs:''}"
    title="${d.lb}"><span class="ic">${d.ic}</span></button>`;
  }).join('')+`<button class="rBtn rX" data-act="close" data-ang="115.7"
@@ -6026,7 +6028,7 @@ function showRadial(u){
   b.textContent='↩ Hoàn lại';b.onclick=()=>{SFX.tap();undoMove();};
   chip.appendChild(b);}
  chip.classList.add('on');
- panForRadial(u);
+ // camera đứng yên: mở vòng không dịch khung hình (quân ở đâu ở nguyên đó)
  radial.querySelectorAll('.rBtn').forEach(b=>{
   b.onclick=()=>{
    const act=b.dataset.act,rs=b.dataset.reason;
@@ -6063,6 +6065,17 @@ function showRadial(u){
  layout();
  if(!raf)raf=requestAnimationFrame(loop);
 }
+
+// Chọn quân đang nhìn thấy trên màn hình thì camera tuyệt đối đứng yên
+// (ensureUnitVisible gốc tự cuộn khi quân gần mép/thẻ nổi, làm quân nhảy
+// điểm A->B ngay lúc chạm). Chỉ cuộn khi quân thật sự ngoài khung hình
+// (ví dụ nút Quân tiếp nhảy tới quân ở cánh bên kia).
+const _ensureUnitVisible=ensureUnitVisible;
+ensureUnitVisible=function(u){
+ if(!u)return;
+ const s=unitScreen(u);
+ if(s.x>=-tile*0.2&&s.x<=s.vw+tile*0.2&&s.y>=30&&s.y<=s.vh+tile*0.2)return;
+ _ensureUnitVisible(u);};
 
 // panelUnit -> menu tròn (thẻ nổi dưới chỉ còn dùng cho dự báo)
 const _panelUnit=panelUnit,_panelIdle=panelIdle,_panelForecast=panelForecast;
@@ -6250,7 +6263,8 @@ window.__RADIAL={
  buttons:()=>[...radial.querySelectorAll('.rBtn')].map(b=>{
   const r=b.getBoundingClientRect();
   return{act:b.dataset.act,lb:b.dataset.label,text:b.textContent.trim(),
-   reason:b.dataset.reason||'',x:r.x,y:r.y,w:r.width,h:r.height,
+   reason:b.dataset.reason||'',cls:b.className,off:b.classList.contains('off'),
+   x:r.x,y:r.y,w:r.width,h:r.height,
    cx:r.x+r.width/2,cy:r.y+r.height/2};}),
  center:()=>({cx:+radial.dataset.cx,cy:+radial.dataset.cy,
   ux:+radial.dataset.ux,uy:+radial.dataset.uy,
