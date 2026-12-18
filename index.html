@@ -4025,7 +4025,7 @@ function buildCache(T){
  c.width=W*T*2;c.height=H*T*2;
  const ctx=c.getContext('2d');ctx.scale(2,2);
  if(_bg._ready){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  {const _gb=(window.__gradedBg?__gradedBg(_bg,hpChapter):_bg);
+  {const _gb=_bg;
    const bw=H*T*605/715,bx=(W*T-bw)/2;
    ctx.drawImage(_gb,bx,0,bw,H*T);
    if(bx>1){const sw=_gb.width*Math.min(0.5,bx/bw);
@@ -4046,7 +4046,7 @@ function buildCache(T){
   vg.addColorStop(.78,'rgba(60,35,10,0)');
   vg.addColorStop(1,'rgba(42,24,8,.26)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W*T,H*T);}
- else{ctx.fillStyle='#6d8a4a';ctx.fillRect(0,0,W*T,H*T);}
+ else{ctx.fillStyle='#7fae4e';ctx.fillRect(0,0,W*T,H*T);}
  tdCache=c;tdCacheKey=key;return c;
 }
 
@@ -4112,7 +4112,7 @@ function drawTopDown(){
  const ctx=c.getContext('2d');
  ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=true;
  const T=tile,now=performance.now();
- ctx.fillStyle='#71884e';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);
+ ctx.fillStyle='#79c95e';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);
  ctx.save();ctx.translate(-camX,-camY);
  ctx.drawImage(buildCache(T),0,0,W*T,H*T);
  drawLivingFx(ctx,T,HP_REDUCED?0:now);
@@ -5943,51 +5943,6 @@ window.__FULLSCREEN_MAP={get fill(){return fsFill;},
   panelShown:panel.classList.contains('fsShow')})};
 })();
 
-// ===== Color grade tranh nền bản đồ (2026-12-18) =====
-// TINA chốt thử: hạ bão hòa nền map ~15-20% + nắng ấm vàng nhẹ cho
-// trầm/olive như ảnh refine, quân giữ nguyên màu nên nổi rõ hơn.
-// Cách làm nhẹ cho Safari iPhone: tiền xử lý MỖI tranh vùng đất đúng
-// MỘT lần khi nạp vào offscreen canvas (6 tranh dùng cho 35 map),
-// cache lại; vẽ map/toàn cảnh/cánh gương dùng bản đã grade, không
-// ctx.filter (Safari hỗ trợ kém), không xử lý pixel mỗi khung hình.
-// Chỉnh cường độ/gỡ: sửa MAP_GRADE (sat=1, warm*=1, sun=0 là tắt).
-window.MAP_GRADE={sat:0.82,warmR:1.045,warmG:1.008,warmB:0.93,lift:3,sun:0.07};
-(function(){
- const cache={};
- window.__gradedBg=function(img,region){
-  if(!img||!img._ready||!img.width)return img;
-  const key=region||0;
-  if(cache[key])return cache[key];
-  try{
-   const c=document.createElement('canvas');
-   c.width=img.width;c.height=img.height;
-   const x=c.getContext('2d',{willReadFrequently:true});
-   x.drawImage(img,0,0);
-   const G=window.MAP_GRADE,sat=G.sat;
-   const id=x.getImageData(0,0,c.width,c.height),d=id.data;
-   for(let i=0;i<d.length;i+=4){
-    const r=d[i],g=d[i+1],b=d[i+2];
-    const gray=0.299*r+0.587*g+0.114*b;
-    d[i]  =Math.min(255,Math.max(0,(gray+(r-gray)*sat)*G.warmR+G.lift));
-    d[i+1]=Math.min(255,Math.max(0,(gray+(g-gray)*sat)*G.warmG+G.lift));
-    d[i+2]=Math.min(255,Math.max(0,(gray+(b-gray)*sat)*G.warmB+G.lift));
-   }
-   x.putImageData(id,0,0);
-   // nắng vàng golden-hour từ trên-trái, nhẹ, không che chi tiết
-   if(G.sun>0){
-    const sun=x.createLinearGradient(0,0,c.width,c.height);
-    sun.addColorStop(0,'rgba(255,196,110,'+G.sun+')');
-    sun.addColorStop(.5,'rgba(255,196,110,0)');
-    sun.addColorStop(1,'rgba(70,45,90,.04)');
-    x.fillStyle=sun;x.fillRect(0,0,c.width,c.height);
-   }
-   c._ready=true;
-   cache[key]=c;
-   return c;
-  }catch(e){return img;}
- };
-})();
-
 // ===== MENU TRÒN QUANH TƯỚNG + TỈ LỆ MAP CÂN ĐỐI (2026-12-18) =====
 // TINA gửi ảnh mẫu menu tròn quanh nhân vật (Đánh/Kỹ năng/Vật phẩm/Chờ/
 // Hợp kích + X đỏ) và chê map "nhỏ nhỏ mà sai sai": bản lấp kín phóng ô
@@ -6285,8 +6240,7 @@ function backdropTiny(){
  if(typeof hpBg!=='function')return null;
  const raw=hpBg(region);
  if(!raw||!raw._ready||!raw.width)return null;
- // nền lấp toàn cảnh dùng tranh đã color grade, cùng tông với map
- const img=(window.__gradedBg?__gradedBg(raw,region):raw);
+ const img=raw; // màu gốc, không color grade (TINA chốt giữ như đầu)
  const t=document.createElement('canvas');t.width=30;t.height=36;
  const tx=t.getContext('2d');tx.imageSmoothingEnabled=true;
  tx.drawImage(img,0,0,t.width,t.height);
