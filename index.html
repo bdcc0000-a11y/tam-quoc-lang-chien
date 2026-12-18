@@ -7723,4 +7723,163 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
   toForm:state.toForm,title:state.title}};
 })();
 
+// ===== MÀN THOẠI GỌN 1 MÀN HÌNH (2026-12-19) =====
+// TINA chụp màn mở chương 1 bản thử map rộng trong Messenger: tiêu đề chữ
+// khổng lồ 4 dòng, mục tiêu dài, chân dung + thoại chiếm hết màn, nút
+// Tiếp nằm dưới màn hình và không lướt lên được. Chốt: "mấy đoạn thế này
+// làm cho nó gọn trong 1 màn hình luôn, đừng cuộn ko ai đọc đâu".
+// Lớp cuối này gọn MỌI màn dạng thoại: mở chương (tiêu đề + mục tiêu +
+// thoại), lựa chọn cốt truyện, kết quả/thoại kết chương, rẽ phe, kết
+// thúc, chọn nhánh chuyển chức — vừa trọn 1 màn 375x667 và cả khi
+// Messenger/Safari thu hẹp chiều cao (khóa #app theo visualViewport).
+(function(){
+const css=`
+/* khóa chiều cao đúng vùng nhìn thấy thật (Messenger/Safari thu hẹp) */
+#app{height:var(--appH,100dvh)}
+/* --- mở chương + thoại: banner mỏng trên, khung thoại dính đáy --- */
+#scr-story{overflow:hidden}
+#storyHead{flex:0 0 auto;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;
+ background:linear-gradient(rgba(14,10,5,.78),rgba(14,10,5,.55) 78%,rgba(14,10,5,0));
+ border-bottom:2px solid rgba(201,162,77,.85)}
+#storyHead .era{font-size:12px;letter-spacing:1.5px}
+#storyHead h2{margin:2px 0 3px;font-size:23px;line-height:1.15;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#storyHead h2.long{font-size:20px}
+#storyHead .obj{font-size:13px;line-height:1.35;color:#f7ead0;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dlg{flex:0 0 auto;margin-top:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+ gap:11px;min-height:0;align-items:flex-start}
+#dlgPortrait{width:80px;height:80px;flex:0 0 80px;border-width:2.5px}
+#dlgName{font-size:15.5px;margin-bottom:3px;line-height:1.25}
+#dlgText{font-size:15.5px;line-height:1.45;min-height:0}
+#dlgBtns{gap:9px;margin-top:9px}
+#dlgBtns .btn{flex:1;min-height:46px;padding:10px 8px;font-size:15.5px;line-height:1.25}
+#dlgBtns .btn[data-choice]{font-size:14.5px;padding:9px 7px}
+#dlgBtns .btn small{display:block;margin-top:2px;font-size:12px;font-weight:normal;opacity:.92}
+/* --- kết quả / kết thúc / chọn nhánh: gọn, nút luôn trong màn --- */
+.centerScr{overflow:hidden;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.centerScr h2{font-size:25px;margin:4px 0;line-height:1.2}
+.centerScr p{font-size:14.5px;line-height:1.5;margin:6px 0}
+#resultEmoji{font-size:34px!important;line-height:1.1}
+.statBox{padding:10px 16px;font-size:14.5px;line-height:1.55;min-width:0;width:100%;max-width:330px}
+#scr-result .btn,#scr-end .btn,#scr-class .btn{min-height:46px;padding:11px 12px;font-size:15.5px}
+#endSprite{width:88px}
+#scr-end>div:first-child{font-size:34px!important;line-height:1.1}
+#endText{font-size:13.5px;line-height:1.5}
+.classCard{padding:10px 8px}
+.classCard .cp{width:84px;height:84px}
+.classCard h3{font-size:17px;margin:6px 0 4px}
+.classCard p{font-size:12.5px;line-height:1.45}
+/* --- rẽ phe: 3 thẻ gọn trong 1 màn, không cuộn --- */
+#scr-branch{justify-content:flex-start!important;padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important;overflow:hidden!important}
+#scr-branch h2{font-size:24px;margin:2px 0 4px!important}
+#scr-branch>p{font-size:14px;line-height:1.45;margin:4px 0 10px!important}
+#branchCards{gap:9px!important}
+#branchCards .classCard{padding:9px 11px;min-height:0}
+#branchCards .classCard h3{font-size:16.5px;margin:2px 0 3px}
+#branchCards .classCard p{font-size:12.5px;line-height:1.42}
+/* --- màn chính khi chiều cao bị thu hẹp --- */
+@media (max-height:640px){
+ #gameLogo{font-size:36px}
+ #titleHeroes .hero{width:58px;height:64px}
+ #titleHeroes{margin:0 0 6px}
+ #gameSub{font-size:13.5px;margin:5px 0 2px}
+ #titleBtns{gap:8px}
+ #titleBtns .btn{min-height:44px;padding:10px 12px;font-size:15.5px}
+ #titleBox{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+/* --- chiều cao rất thấp (Messenger/Safari cắt mạnh) --- */
+@media (max-height:560px){
+ #storyHead{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+ #storyHead h2{font-size:20px}
+ #storyHead h2.long{font-size:18px}
+ #storyHead .obj{font-size:12.5px;-webkit-line-clamp:1}
+ #dlg{padding-top:8px}
+ #dlgPortrait{width:64px;height:64px;flex-basis:64px}
+ #dlgName{font-size:14.5px}
+ #dlgText{font-size:14.5px;line-height:1.4}
+ #dlgBtns .btn{min-height:44px;padding:8px}
+ .centerScr h2{font-size:22px}
+ #resultEmoji,#scr-end>div:first-child{font-size:28px!important}
+ #endSprite{width:64px}
+ .classCard .cp{width:64px;height:64px}
+ #branchCards .classCard p{font-size:12px}
+}`;
+const st=document.createElement('style');st.id='compactStoryCss';st.textContent=css;
+document.head.appendChild(st);
+
+// Khóa #app theo chiều cao nhìn thấy thật: 100dvh trong webview
+// Messenger có thể cao hơn vùng thấy -> nút đáy bị cắt, trang không cuộn
+// được. visualViewport cho đúng phần đang thấy.
+function fitApp(){
+ const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+ if(h>0)document.documentElement.style.setProperty('--appH',Math.round(h)+'px');
+}
+fitApp();
+window.addEventListener('resize',fitApp);
+window.addEventListener('orientationchange',()=>setTimeout(fitApp,120));
+if(window.visualViewport){
+ window.visualViewport.addEventListener('resize',fitApp);
+ window.visualViewport.addEventListener('scroll',fitApp);
+}
+// màn thoại không cuộn/kéo nảy trang
+document.addEventListener('touchmove',e=>{
+ if(document.querySelector('#scr-story.on,#scr-branch.on,#scr-result.on,#scr-end.on,#scr-class.on'))
+  e.preventDefault();
+},{passive:false});
+
+// renderDlg gọn: mục tiêu chỉ hiện phần chính tối đa 2 dòng (chi tiết
+// sub vẫn có ở màn chuẩn bị), chân dung 80px đúng ô, chữ tự co theo
+// độ dài câu, tiêu đề dài thu nhỏ.
+const PORTRAIT_PX=()=>window.innerHeight<=560?64:80;
+const _renderDlg=renderDlg;
+renderDlg=function(){
+ _renderDlg();
+ try{
+  const ch=curChapter();
+  if(ch){
+   $('storyObj').textContent='Mục tiêu: '+ch.obj;
+   $('storyTitle').classList.toggle('long',(ch.title||'').length>30);
+   const who=(UI.dlg>=ch.dlg.length)?'liubei':ch.dlg[UI.dlg].who;
+   const px=PORTRAIT_PX();
+   $('dlgPortrait').style.cssText=portraitStyle(who,px)+
+    ';width:'+px+'px;height:'+px+'px;flex:0 0 '+px+'px';
+  }
+  const t=$('dlgText'),len=(t.textContent||'').length;
+  t.style.fontSize=(window.innerHeight<=560?(len>85?'13.5px':'14.5px')
+   :(len>85?'14.5px':len>65?'15px':'15.5px'));
+ }catch(e){}
+};
+if(window.__SAMPLE)window.__SAMPLE.renderDlg=renderDlg;
+// chạm khung thoại = câu tiếp theo (trừ khi chạm nút)
+const dlgEl=$('dlg');
+if(dlgEl)dlgEl.addEventListener('click',e=>{
+ if(e.target.closest('button'))return;
+ const b=$('btnNextDlgTd')||$('btnNextDlg');
+ if(b)b.click();
+});
+// rẽ phe: showBranch nằm trong closure tuyến dài và màn rẽ phe được gắn
+// vào body (chiều cao theo trang) -> quan sát DOM, đưa vào #app + chân
+// dung thẻ thu 56px đúng ô, bất kể đường gọi nào tạo màn này.
+function fixBranch(){
+ try{
+  const sec=$('scr-branch'),app=$('app');
+  if(!sec||!app)return;
+  if(sec.parentElement!==app)app.appendChild(sec);
+  const lords=['liubei','caocao','sunquan'];
+  document.querySelectorAll('#branchCards .classCard').forEach((card,i)=>{
+   const p=card.querySelector('div');
+   if(p&&lords[i]&&p.dataset.compact!=='1'){
+    p.dataset.compact='1';
+    p.style.cssText=portraitStyle(lords[i],56)+
+     ';width:56px;height:56px;float:left;margin-right:11px;border:2px solid #c9a44e;border-radius:8px';
+   }
+  });
+ }catch(e){}
+}
+new MutationObserver(()=>fixBranch()).observe(document.body,{childList:true,subtree:true});
+fixBranch();
+window.__COMPACT_STORY={fitApp};
+})();
+
 </script></body></html>
