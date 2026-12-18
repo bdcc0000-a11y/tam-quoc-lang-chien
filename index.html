@@ -5723,16 +5723,33 @@ panelForecast=function(a,d){_panelForecast(a,d);panel.classList.add('fsShow');};
 
 // --- bản đồ zoom gần: ô/quân to rõ, kéo tay + chụm hai ngón để zoom ---
 let fsFill=true,zoomF=1;
+function centerCam(){const wrap=$('mapWrap');
+ camX=(tile*W-wrap.clientWidth)/2;
+ camY=(tile*H-wrap.clientHeight)/2;}
 btnView.onclick=()=>{SFX.tap();fsFill=!fsFill;zoomF=1;
  btnView.textContent=fsFill?'🗺':'⛶';
  toast(fsFill?'Zoom gần — kéo xem bản đồ, chụm hai ngón để zoom':'Toàn cảnh bản đồ');
  resizeMap();
+ if(!fsFill)centerCam(); // vào toàn cảnh mới căn giữa một lần
  if(fsFill&&UI.selected)ensureUnitVisible(UI.selected);};
 const _clampCam=clampCam;
+// KHÔNG ép căn giữa khi khung nhìn đổi kích thước (TINA test SE2: toàn
+// cảnh chạm lệch chỗ, zoom gần không bị). Bản cũ: map nhỏ hơn khung thì
+// camY=(mapH-vh)/2, mà Safari ẩn/hiện thanh địa chỉ làm vh đổi ~114px ->
+// bản đồ toàn cảnh nhảy 57px (~2 ô) ngay dưới ngón tay, chạm theo vị trí
+// cũ lệch 2 hàng; zoom gần camY kẹp gần 0 nên chỉ nhảy ~9px không thấy.
+// Nay resizeMap giữ nguyên vị trí bản đồ (chỉ kẹp trong khoảng lấp hợp
+// lệ); các clamp khác vẫn căn giữa như cũ, vào toàn cảnh/vào trận căn
+// giữa một lần (centerCam/show).
+let preserveCam=false;
 clampCam=function(){const wrap=$('mapWrap');
- camX=tile*W<=wrap.clientWidth?(tile*W-wrap.clientWidth)/2
+ camX=tile*W<=wrap.clientWidth
+  ?(preserveCam?Math.max(tile*W-wrap.clientWidth,Math.min(0,camX))
+               :(tile*W-wrap.clientWidth)/2)
   :Math.max(0,Math.min(tile*W-wrap.clientWidth,camX));
- camY=tile*H<=wrap.clientHeight?(tile*H-wrap.clientHeight)/2
+ camY=tile*H<=wrap.clientHeight
+  ?(preserveCam?Math.max(tile*H-wrap.clientHeight,Math.min(0,camY))
+               :(tile*H-wrap.clientHeight)/2)
   :Math.max(0,Math.min(tile*H-wrap.clientHeight,camY));};
 const _resizeMap=resizeMap;
 resizeMap=function(){
@@ -5749,7 +5766,7 @@ resizeMap=function(){
             :Math.max(18,Math.floor(Math.min(vw/W,vh/H)));
  c.width=vw*2;c.height=vh*2;
  c.style.width=vw+'px';c.style.height=vh+'px';
- clampCam();
+ preserveCam=true;clampCam();preserveCam=false;
  if(typeof updateCamBtn==='function')updateCamBtn();
 };
 ensureUnitVisible=function(u){
@@ -5792,6 +5809,10 @@ $('map').addEventListener('pointermove',e=>{
   if(typeof mapDrag!=='undefined'&&mapDrag)mapDrag.drag=true;
   return;}
  if(!fsDrag||e.pointerId!==fsDrag.id)return;
+ // map vừa trọn khung (toàn cảnh/chụm nhỏ): kéo không có gì để xem thêm,
+ // tắt pan + không đánh dấu drag, ngón tay trôi khi chạm ô nhỏ vẫn là chạm
+ const wrap=$('mapWrap');
+ if(tile*W<=wrap.clientWidth&&tile*H<=wrap.clientHeight)return;
  const dx=e.clientX-fsDrag.sx,dy=e.clientY-fsDrag.sy;
  if(Math.hypot(dx,dy)>9&&typeof mapDrag!=='undefined'&&mapDrag)mapDrag.drag=true;
  if(Math.hypot(dx,dy)>4){camX=fsDrag.camX-dx;camY=fsDrag.camY-dy;clampCam();}});
@@ -5818,7 +5839,7 @@ show=function(name){_show(name);
    :tile*H-$('mapWrap').clientHeight;
   clampCam();});}};
 window.__FULLSCREEN_MAP={get fill(){return fsFill;},
- setFill:v=>{fsFill=!!v;zoomF=1;resizeMap();},
+ setFill:v=>{fsFill=!!v;zoomF=1;resizeMap();if(!fsFill)centerCam();},
  get zoom(){return zoomF;},setZoom:f=>applyZoom(f),
  geom:()=>({tile,W,H,camX,camY,zoom:zoomF,mapW:tile*W,mapH:tile*H,
   wrapW:$('mapWrap').clientWidth,wrapH:$('mapWrap').clientHeight,
@@ -6195,7 +6216,26 @@ factionBase=function(ctx,cx,cy,rx,faction,isGen){
 // khi sprite chồng lấn; ô đích di chuyển/đội hình trống vẫn đi như cũ.
 let lastDown=null;
 $('map').addEventListener('pointerdown',e=>{
- lastDown={x:e.clientX,y:e.clientY,t:Date.now()};});
+ // lưu ô ngay lúc chạm xuống: chọn quân có thể dịch camera trước pointerup,
+ // tính lại lúc nhấc tay bằng cam mới sẽ lệch ô
+ lastDown={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId,
+  tile:screenToTile(e.clientX,e.clientY)};});
+// Phép đổi tọa độ chạm -> ô DÙNG CHUNG: trừ gốc canvas, nhân tỉ lệ
+// layout/hiển thị (phòng khi Safari co giãn khung nhìn), cộng cam, chia ô.
+// Khoảng lấp trên/dưới toàn cảnh nằm trong cam âm nên tự đúng; ngoài bản
+// đồ trả null. Chạm tính theo điểm CHẠM XUỐNG (nơi ngón tay ngắm), không
+// theo điểm nhấc lên — ô toàn cảnh chỉ 22-28px, ngón tay trôi lúc nhấc
+// dễ sang ô kề làm "click chỗ này, quân đi chỗ khác".
+function screenToTile(clientX,clientY){
+ const c=$('map'),wrap=$('mapWrap'),r=c.getBoundingClientRect();
+ const sx=wrap.clientWidth/Math.max(1,r.width);
+ const sy=wrap.clientHeight/Math.max(1,r.height);
+ const px=(clientX-r.left)*sx+camX,py=(clientY-r.top)*sy+camY;
+ const x=Math.floor(px/tile),y=Math.floor(py/tile);
+ return{x,y,px,py,inside:x>=0&&y>=0&&x<W&&y<H};}
+function downTile(){
+ if(!lastDown||Date.now()-lastDown.t>=1500)return null;
+ return lastDown.tile||screenToTile(lastDown.x,lastDown.y);}
 function pickUnit(px,py){
  let best=null,bs=1e9;
  for(const u of alive()){
@@ -6209,16 +6249,21 @@ function pickUnit(px,py){
  return best;}
 const _handleTap=handleTap;
 handleTap=function(x,y){
+ // ô chạm tính lại từ điểm chạm xuống bằng phép đổi dùng chung (cam/tile
+ // hiện tại), không tin tọa độ nhấc tay của handler gốc
+ const dt=downTile();
+ if(dt&&dt.inside){x=dt.x;y=dt.y;}
  if(movingPick&&B()&&!UI.lock&&!UI.forecast){
   const sel=movingPick;let tx=x,ty=y;
-  if(lastDown&&Date.now()-lastDown.t<1500){
-   const r=$('map').getBoundingClientRect();
-   const cand=pickUnit(lastDown.x-r.left+camX,lastDown.y-r.top+camY);
+  // ô đích trống hợp lệ thì đi đúng ô đó, không để sprite quân kề
+  // (hitbox lấn sang ô đích ở toàn cảnh ô nhỏ) cướp chạm
+  if(!unitAt(tx,ty)&&UI.moveTiles&&UI.moveTiles[tx+','+ty]&&
+   !(tx===sel.x&&ty===sel.y)){
+   movingPick=null;UI.mode=null;return _handleTap(tx,ty);}
+  if(dt){
+   const cand=pickUnit(dt.px,dt.py);
    if(cand){tx=cand.x;ty=cand.y;}}
   const tapped=unitAt(tx,ty);
-  if(!tapped&&UI.moveTiles&&UI.moveTiles[tx+','+ty]&&
-   !(tx===sel.x&&ty===sel.y)){ // ô đích hợp lệ: đi, xong vòng hiện lại
-   movingPick=null;UI.mode=null;return _handleTap(tx,ty);}
   if(!tapped||tapped===sel){ // hủy chọn ô đi, vòng hiện lại, chưa tốn lượt
    movingPick=null;UI.mode=null;UI.moveTiles=null;
    selectUnit(sel);return;}
@@ -6228,9 +6273,10 @@ handleTap=function(x,y){
   toast('Chạm ô xanh để di chuyển — chạm ô trống/chính quân để hủy');return;}
  if(targeting&&B()&&!UI.lock&&!UI.forecast){
   const sel=targeting;let tx=x,ty=y;
-  if(lastDown&&Date.now()-lastDown.t<1500){
-   const r=$('map').getBoundingClientRect();
-   const cand=pickUnit(lastDown.x-r.left+camX,lastDown.y-r.top+camY);
+  // chạm đúng ô địch mục tiêu thì lấy địch đó, không để sprite kề cướp
+  const direct=unitAt(tx,ty);
+  if(!(direct&&UI.targets&&UI.targets.includes(direct))&&dt){
+   const cand=pickUnit(dt.px,dt.py);
    if(cand){tx=cand.x;ty=cand.y;}}
   const tapped=unitAt(tx,ty);
   if(tapped&&UI.targets&&UI.targets.includes(tapped)){
@@ -6241,19 +6287,36 @@ handleTap=function(x,y){
   if(tapped.faction==='player'){targeting=null;UI.mode=null;
    return _handleTap(tx,ty);}
   toast('Địch ngoài tầm — chạm địch viền đỏ, hoặc ô trống để hủy');return;}
- if(lastDown&&Date.now()-lastDown.t<1500&&B()&&!UI.lock&&!UI.forecast){
-  const r=$('map').getBoundingClientRect();
-  const px=lastDown.x-r.left+camX,py=lastDown.y-r.top+camY;
-  const cand=pickUnit(px,py),sel=UI.selected;
+ if(dt&&B()&&!UI.lock&&!UI.forecast){
+  const cand=pickUnit(dt.px,dt.py),sel=UI.selected;
   if(cand&&(cand.x!==x||cand.y!==y)){
    const isTarget=sel&&UI.targets&&UI.targets.includes(cand);
    const moveDest=sel&&UI.moveTiles&&UI.moveTiles[x+','+y]&&
-    !(x===sel.x&&y===sel.y);
+    !(x===sel.x&&y===sel.y)&&!unitAt(x,y);
+   // ô đích trống hợp lệ ở ô nhỏ (toàn cảnh/chụm nhỏ): đi đúng ô chạm,
+   // sprite quân kề lấn hitbox không được cướp; ô lớn giữ hành vi cũ
+   // (chạm đầu/thân tướng kề để chuyển người điều khiển)
+   if(moveDest&&tile<40)return _handleTap(x,y);
    // đang chọn đích di chuyển/đội hình: chỉ cướp chạm khi trúng mục tiêu
    // đánh/hồi máu hoặc một quân ta khác để chuyển người điều khiển
    if(isTarget||!moveDest||cand.faction==='player')
     return _handleTap(cand.x,cand.y);}}
  return _handleTap(x,y);};
+// Chạm khoảng lấp trên/dưới ngoài bản đồ (toàn cảnh): như chạm ô trống —
+// đang chọn ô đi/mục tiêu thì hủy về vòng menu, đang mở vòng thì đóng;
+// tuyệt đối không chọn/di chuyển nhầm. Handler gốc bỏ qua ô ngoài biên
+// nên phải xử lý riêng ở đây; kéo bản đồ (>9px) thì không tính là chạm.
+$('map').addEventListener('pointerup',e=>{
+ if(!B()||UI.lock||UI.forecast)return;
+ if(!lastDown||e.pointerId!==lastDown.id)return;
+ if(Math.hypot(e.clientX-lastDown.x,e.clientY-lastDown.y)>(tile<40?24:9))return;
+ const t=lastDown.tile||screenToTile(lastDown.x,lastDown.y);
+ if(t.inside)return;
+ if(movingPick){const sel=movingPick;movingPick=null;UI.mode=null;
+  UI.moveTiles=null;selectUnit(sel);}
+ else if(targeting){const sel=targeting;targeting=null;UI.mode=null;
+  UI.moveTiles=null;selectUnit(sel);}
+ else if(cur)panelIdle();});
 
 window.__RADIAL={
  get visible(){return radial.classList.contains('on');},
@@ -6271,6 +6334,7 @@ window.__RADIAL={
   btn:+radial.dataset.btn,radius:+radial.dataset.radius}),
  geomFor:(vw,w)=>{const t=Math.max(48,Math.min(72,Math.round(vw/6.4)));return{tile:t,mapW:t*w};},
  pick:(px,py)=>{const u=pickUnit(px,py);return u?u.name:null;},
+ screenToTile:(cx,cy)=>screenToTile(cx,cy),
  backdrop:()=>({mode:'terrain-painting',usesUnitCanvas:false,
   region:backdropRegion(),ready:!!backdropTiny()}),
  hide:hideRadial};
