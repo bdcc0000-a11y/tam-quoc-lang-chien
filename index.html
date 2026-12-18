@@ -4398,16 +4398,16 @@ CH({route:'common',pos:2,era:'U CHÂU · NĂM 184',title:'Chương 2 — Khăn V
  map:tdMap(11,13,'.',[['rect',0,0,11,3,'m'],['col',5,'r',0,12],['pts','v',[[5,1],[2,3],[8,3]]],['pts','f',[[1,5],[2,6],[9,5],[8,6],[1,9],[9,9]]],['pts','c',[[5,0]]],['row',3,'.',3,7]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
  enemies:[E('zhangbao',5,1,['muu','bo','cung']),E('dengmou',2,3,['ky','thuong']),E('trinhvienchi',8,3,['cung','bo'])],
- reinforce:{turn:6,list:[E('zhangliang',5,0,['bo','cung'])]},
+ reinforce:{turn:5,list:[E('zhangliang',5,0,['bo','cung'])]},
  dlg:[{who:'zhangbao',text:'Trời xanh đã chết, trời vàng sẽ lập! Đồi này là của Khăn Vàng!'},{who:'liubei',text:'Đánh lên đồi, chia hai cánh vòng qua rừng. Đừng để lính rời vùng chỉ huy.'}],
  choice:{q:'Bắt được tù binh Khăn Vàng xin hàng.',opts:[{label:'Tha và chiêu mộ',desc:'+1 Hồi Xuân Đan, toàn tướng +20 XP',fx:'itemxp'},{label:'Tịch thu quân lương',desc:'+300 vàng',fx:'gold300'}]},
  end:[{who:'guanyu',text:'Khăn Vàng tan. Đổng Trác vào kinh, chư hầu hội minh ở Hổ Lao Quan.'}]});
 CH({route:'common',pos:3,era:'HỔ LAO QUAN · NĂM 190',title:'Chương 3 — Tam Anh Chiến Lữ Bố',region:2,
- obj:'Hạ Lữ Bố giữ cổng quan',sub:'Hẻm núi hẹp: chia hai cánh vòng sau lưng địch',turns:16,reward:900,
+ obj:'Hạ Lữ Bố giữ cổng quan',sub:'Hẻm núi hẹp: chia hai cánh vòng sau lưng địch — viện binh Tào Nhân tới sớm',turns:16,reward:900,
  map:tdMap(11,15,'.',[['rect',0,0,4,9,'m'],['rect',7,0,4,9,'m'],['col',5,'r',0,14],['col',4,'r',9,14],['col',6,'r',9,14],['pts','w',[[4,2],[6,2]]],['pts','c',[[5,1]]],['pts','f',[[1,11],[9,11],[2,13],[8,13]]],['pts','v',[[1,9],[9,9]]]]),
  slots:[[5,13],[3,14],[7,14],[4,13],[6,13],[2,13],[8,13]],
- enemies:[E('lubu',5,2,['ky','truongthuong','cung']),E('huaxiong',4,5,['bo','ky']),E('lithoi',6,5,['thuong','cung'])],
- reinforce:{turn:7,list:[E('taonhan',5,0,['bo','thuan'])]},
+ enemies:[E('lubu',5,2,['ky','truongthuong','cung','thuan','no']),E('huaxiong',4,5,['bo','ky','truongthuong']),E('lithoi',6,5,['thuong','cung'])],
+ reinforce:{turn:2,list:[E('taonhan',5,0,['bo','thuan'])]},
  event:{turn:3,kind:'rage',gen:'lubu',text:'⚠ Lữ Bố nổi giận — Công tăng!'},
  dlg:[{who:'zhangfei',text:'Lữ Bố kia! Yến Nhân Trương Phi ở đây, đấu với ta ba trăm hiệp!'},{who:'lubu',text:'Ba tên vô danh cũng dám gọi tên ta? Phương Thiên Họa Kích không chém kẻ yếu!'},{who:'guanyu',text:'Tam đệ đừng nóng. Ba huynh đệ hợp sức phá thế vô song của hắn.'}],
  choice:{q:'Quân chư hầu tặng rượu thịt khao quân.',opts:[{label:'Nhận khao quân',desc:'+250 vàng',fx:'gold250'},{label:'Chia cho dân tị nạn',desc:'Toàn tướng +25 XP',fx:'xpall'}]},
@@ -4425,8 +4425,8 @@ CH({route:'common',pos:5,era:'QUAN ĐỘ · NĂM 200',title:'Chương 5 — Đ�
  obj:'Đốt 3 kho lương Ô Sào rồi rút lui',sub:'Đánh lén ban đêm: chạm kho lương để đốt',turns:14,reward:1000,points:[[2,2],[6,1],[10,2]],
  map:tdMap(13,11,'.',[['row',5,'r',0,12],['col',6,'r',0,10],['pts','g',[[2,2],[6,1],[10,2]]],['pts','f',[[1,1],[3,3],[9,3],[11,1],[2,7],[10,7],[5,8],[7,8]]],['pts','c',[[6,3]]],['pts','v',[[0,9],[12,9]]]]),
  slots:[[6,9],[3,10],[9,10],[4,9],[8,9],[6,10],[1,10]],
- enemies:[E('yuanshao',6,3,['bo','thuan','cung']),E('huaxiong',2,4,['ky','bo']),E('lithoi',10,4,['thuong','cung'])],
- reinforce:{turn:6,list:[E('zhanghe',12,0,['bo','ky'])]},
+ enemies:[E('yuanshao',6,1,['bo','thuan','cung']),E('huaxiong',2,2,['ky','bo']),E('lithoi',9,2,['thuong','cung'])],
+ reinforce:{turn:3,list:[E('zhanghe',12,0,['bo','ky','truongthuong'])]},
  dlg:[{who:'liubei',text:'Tào Tháo nhờ ta đánh lén Ô Sào, đốt kho lương Viên Thiệu. Đêm nay gió lớn, lửa sẽ cháy mạnh.'},{who:'zhangfei',text:'Đốt sạch kho lương của chúng, xem Viên Thiệu lấy gì nuôi quân!'}],
  choice:{q:'Bắt được xe lương địch trên đường.',opts:[{label:'Thu quân lương',desc:'+350 vàng',fx:'gold350'},{label:'Chia cho quân sĩ',desc:'Toàn tướng +30 XP',fx:'xpall30'}]},
  end:[{who:'liubei',text:'Ô Sào cháy rực, Viên Thiệu đại bại. Nhưng Tào Tháo ngày càng mạnh, ta phải tính đường dài.'}]});
@@ -4444,36 +4444,37 @@ CH({route:'common',pos:7,era:'XÍCH BÍCH · NĂM 208',title:'Chương 7 — H�
  obj:'Đốt 3 dãy thuyền xích sắt của quân Tào',sub:'Thủy chiến: chạm thuyền địch để phóng hỏa',turns:16,reward:1200,points:[[2,4],[6,3],[10,4]],
  map:tdMap(13,13,'.',[['rect',0,3,13,5,'~'],['col',2,'=',3,7],['col',6,'=',3,7],['col',10,'=',3,7],['pts','c',[[2,4],[6,3],[10,4]]],['pts','f',[[1,10],[11,10],[2,1],[10,1]]],['pts','v',[[3,11],[9,11]]],['col',6,'r',8,12]]),
  slots:[[6,11],[3,12],[9,12],[4,11],[8,11],[6,12],[1,12]],
- enemies:[E('caocao',6,1,['bo','thuan','cung','muu']),E('taonhan',2,2,['bo','thuong']),E('hahoudon',10,2,['ky','bo']),E('thaimo',5,2,['thuy','cung'])],
- reinforce:{turn:6,list:[E('taothuan',0,0,['ky','ky'])]},
+ enemies:[E('caocao',6,1,['bo','thuan','cung','muu','no']),E('taonhan',2,4,['bo','thuong','thuan']),E('hahoudon',10,4,['ky','bo']),E('thaimo',6,3,['thuy','cung'])],
+ reinforce:{turn:3,list:[E('taothuan',0,0,['ky','ky','kyxa'])]},
  event:{turn:3,kind:'fireRiver',text:'🔥 Gió đông nổi — hỏa thuyền thiêu quân Tào gần sông!'},
  dlg:[{who:'caocao',text:'Tám mươi vạn quân, thuyền nối xích sắt. Giang Đông nhỏ bé lấy gì chống ta?'},{who:'zhugeliang',text:'Gió đông đã nổi! Chu đô đốc, hỏa thuyền xuất phát!'},{who:'chudu',text:'Hoàng Cái trá hàng, hỏa công đã thành. Tào Tháo, Xích Bích là mồ chôn của ngươi!'}],
  choice:{q:'Trước trận, Khổng Minh bày kế hỏa công.',opts:[{label:'Hỏa công toàn lực',desc:'Lửa thiêu mạnh hơn',fx:'firebig'},{label:'Giữ quân lương',desc:'+400 vàng',fx:'gold400'}]},
  end:[{who:'caocao',text:'Trời không giúp ta… rút quân!'},{who:'liubei',text:'Xích Bích đại thắng! Thế chân vạc đã thành, nhưng Kinh Châu còn tranh giành.'}]});
 CH({route:'common',pos:8,era:'KINH CHÂU · NĂM 209',title:'Chương 8 — Tranh Thành Ba Phe',region:5,objType:'capture',points:[[6,6]],
- obj:'Chiếm thành Kinh Châu ở trung tâm',sub:'Ngụy, Thục, Ngô cùng vào một map — chạm thành để chiếm',turns:16,reward:1300,
+ obj:'Chiếm thành Kinh Châu ở trung tâm, giữ qua 1 lượt địch',sub:'Ba phe cùng tranh thành: chiếm xong phải đứng giữ qua lượt địch phản công',turns:16,reward:1300,
  map:tdMap(13,13,'.',[['rect',5,5,3,3,'w'],['pts','p',[[6,6]]],['row',6,'r',0,12],['col',6,'r',0,12],['row',2,'~',0,12],['pts','=',[[3,2],[9,2]]],['pts','f',[[1,4],[11,4],[1,9],[11,9],[3,11],[9,11]]],['pts','v',[[1,1],[11,1],[1,12],[11,12]]]]),
  slots:[[6,11],[3,12],[9,12],[4,11],[8,11],[6,12],[2,11]],
- enemies:[E('taonhan',6,1,['bo','thuan','cung']),E('lumeng',11,6,['thuy','bo','cung']),E('caocao',1,6,['bo','muu','cung'])],
- reinforce:{turn:5,list:[E('ganning',12,12,['thuy','songdao'])]},
+ enemies:[E('taonhan',6,3,['bo','thuan','cung','no']),E('lumeng',9,6,['thuy','bo','cung','songdao']),E('caocao',3,6,['bo','muu','cung','thuan'])],
+ reinforce:{turn:3,list:[E('ganning',12,6,['thuy','songdao','cung'])]},
  dlg:[{who:'zhugeliang',text:'Kinh Châu là cổ họng thiên hạ. Ngụy, Ngô đều dòm ngó, ai chiếm trước người đó có thế.'},{who:'caocao',text:'Kinh Châu của ta, kẻ nào dám tranh?'},{who:'chudu',text:'Đông Ngô cũng không nhường. Đánh đi, xem thành về tay ai!'}],
  choice:{q:'Dân Kinh Châu xin được yên ổn sau trận.',opts:[{label:'An dân',desc:'Toàn tướng +40 XP',fx:'xpall40'},{label:'Thu thuế quân',desc:'+450 vàng',fx:'gold450'}]},
  end:[{who:'liubei',text:'Kinh Châu tạm định. Từ đây thiên hạ chia ba — con đường phía trước, ngươi chọn theo phe nào?'}]});
 // ===== TUYẾN THỤC 9 CHƯƠNG =====
 CH({route:'shu',pos:1,era:'ÍCH CHÂU · NĂM 214',title:'Thục 1 — Đánh Trong Thành Thành Đô',region:3,objType:'capture',points:[[5,2]],join:['machao','fazheng'],
- obj:'Chiếm phủ Thành Đô',sub:'Đánh trong thành: phố hẹp, tường cao',turns:14,reward:1100,
+ obj:'Chiếm phủ Thành Đô, giữ qua 1 lượt địch',sub:'Đánh trong thành: phố hẹp, tường cao — chiếm phủ xong đứng giữ qua lượt địch',turns:14,reward:1100,
  map:tdMap(11,13,'p',[['col',5,'r',0,12],['row',6,'r',0,10],['row',2,'r',0,10],['pts','w',[[4,2],[6,2],[4,1],[6,1],[5,1]]],['pts','v',[[1,4],[9,4],[1,9],[9,9]]],['pts','c',[[2,2],[8,2]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('weiyan',5,3,['bo','thuan','cung']),E('liaohua',2,5,['bo','thuong']),E('fazheng',8,5,['muu','bo'])],
+ enemies:[E('weiyan',5,2,['bo','thuan','cung','thuan','no']),E('liaohua',2,5,['bo','thuong','cung']),E('fazheng',8,5,['muu','bo','no'])],
  dlg:[{who:'liubei',text:'Lưu Chương mời ta vào Ích Châu, nay thế đã thành. Lấy Thành Đô làm căn cơ phục Hán.'},{who:'machao',text:'Mã Siêu xin theo chủ công, Tây Lương thiết kỵ sẵn sàng!'}],
  choice:{q:'Pháp Chính dâng kế an dân Ích Châu.',opts:[{label:'An dân',desc:'Toàn tướng +40 XP',fx:'xpall40'},{label:'Thu kho phủ',desc:'+500 vàng',fx:'gold500'}]},
  end:[{who:'liubei',text:'Ích Châu đã định. Hán Trung là cửa ngõ, phải lấy cho bằng được.'}]});
 CH({route:'shu',pos:2,era:'HÁN TRUNG · NĂM 219',title:'Thục 2 — Đèo Núi Hán Trung',region:2,join:['huangzhong','weiyan'],
- obj:'Hạ Hạ Hầu Uyên giữ đèo',sub:'Đèo núi hẹp, Hoàng Trung định quân sơn',turns:15,reward:1200,
+ obj:'Hạ Hạ Hầu Uyên giữ đèo',sub:'Đèo núi hẹp, Hoàng Trung định quân sơn — viện binh Tào Nhân tới sớm, phải hạ cả hắn',turns:15,reward:1200,
  map:tdMap(11,15,'m',[['col',5,'r',0,14],['rect',3,3,5,12,'.'],['col',5,'r',0,14],['pts','f',[[3,10],[7,10],[2,12],[8,12]]],['pts','c',[[5,2]]],['pts','v',[[4,12],[6,12]]]]),
  slots:[[5,12],[3,13],[7,13],[4,11],[6,11],[3,11],[7,11]],
- enemies:[E('xiahouyuan',5,2,['ky','bo','cung']),E('zhanghe',4,5,['bo','thuong']),E('xuhuang',6,5,['bo','phu'])],
- reinforce:{turn:6,list:[E('taonhan',5,0,['bo','thuan'])]},
+ enemies:[E('xiahouyuan',5,2,['ky','bo','cung','thuan','truongthuong']),E('zhanghe',4,5,['bo','thuong','no']),E('xuhuang',6,5,['bo','phu','thuan'])],
+ reinforce:{turn:2,list:[E('taonhan',5,0,['bo','thuan','cung'])]},
+ bosses:['xiahouyuan','zhanghe','xuhuang','taonhan'],
  dlg:[{who:'huangzhong',text:'Lão phu tuy già, tên này quyết lấy đầu Hạ Hầu Uyên ở Định Quân Sơn!'},{who:'liubei',text:'Hán Trung lấy được, ta xưng Hán Trung Vương.'}],
  choice:{q:'Quân sĩ xin khao thưởng sau trận đèo.',opts:[{label:'Khao quân',desc:'Toàn tướng +40 XP',fx:'xpall40'},{label:'Giữ lương thảo',desc:'+450 vàng',fx:'gold450'}]},
  end:[{who:'liubei',text:'Hán Trung đã lấy! Nhưng Kinh Châu phía đông đang nguy.'}]});
@@ -4490,17 +4491,18 @@ CH({route:'shu',pos:4,era:'DI LĂNG · NĂM 222',title:'Thục 4 — Rừng Lử
  obj:'Rút Lưu Bị về mép dưới an toàn',sub:'Lục Tốn hỏa công rừng: rút lui, đừng ham đánh',turns:14,reward:1100,
  map:tdMap(11,15,'f',[['col',5,'r',0,14],['pts','.',[[4,12],[6,12],[4,13],[6,13],[5,13],[5,14]]],['pts','c',[[2,3],[8,3],[5,1]]],['pts','v',[[1,8],[9,8]]]]),
  slots:[[5,3],[3,4],[7,4],[4,3],[6,3],[5,4],[2,4]],
- enemies:[E('luxun',5,8,['muu','cung','bo']),E('lumeng',2,10,['thuy','bo']),E('ganning',8,10,['songdao','bo'])],
+ enemies:[E('luxun',5,8,['muu','cung','bo','hoatien','no']),E('lumeng',2,10,['thuy','bo','songdao']),E('ganning',8,10,['songdao','bo','thuy'])],
  event:{turn:2,kind:'forestFire',text:'🔥 Lục Tốn phóng hỏa rừng Di Lăng — quân ta trong rừng bị thiêu!'},
+ reinforce:{turn:3,list:[E('dingfeng',2,13,['bo','ky'])]},
  dlg:[{who:'liubei',text:'Trại đóng trong rừng rậm là sai lầm của ta. Toàn quân rút về Bạch Đế Thành!'},{who:'luxun',text:'Hỏa công đã thành, Lưu Bị chạy đâu cho thoát!'}],
  choice:{q:'Tàn quân xin ở lại chặn hậu.',opts:[{label:'Cùng rút lui',desc:'Toàn tướng +40 XP',fx:'xpall40'},{label:'Thu nhặt quân lương',desc:'+400 vàng',fx:'gold400'}]},
  end:[{who:'zhugeliang',text:'Di Lăng bại trận, nhưng Thục Hán chưa mất. Lượng nguyện cúc cung tận tụy.'}]});
 CH({route:'shu',pos:5,era:'NAM MAN · NĂM 225',title:'Thục 5 — Rừng Rậm Nam Man',region:1,objType:'capture',points:[[2,2],[8,2]],join:['liaohua'],
- obj:'Chiếm 2 trại Nam Man',sub:'Rừng rậm phục kích, độc chướng khắp nơi',turns:16,reward:1300,
+ obj:'Chiếm 2 trại Nam Man, giữ cả hai qua 1 lượt địch',sub:'Rừng rậm phục kích — hai trại phải có quân đứng giữ cùng lúc qua lượt địch',turns:16,reward:1300,
  map:tdMap(11,13,'j',[['col',5,'r',0,12],['pts','c',[[2,2],[8,2]]],['pts','v',[[5,6],[1,10],[9,10]]],['pts','~',[[0,7],[1,7],[9,7],[10,7]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('weiyan',2,3,['bo','thichkhach']),E('liaohua',8,3,['bo','thuong']),E('fazheng',5,2,['muu','cung'])],
- reinforce:{turn:6,list:[E('machao',0,0,['ky','bo'])]},
+ enemies:[E('weiyan',2,2,['bo','thichkhach','cung']),E('liaohua',8,2,['bo','thuong','thuan']),E('fazheng',5,2,['muu','cung'])],
+ reinforce:{turn:5,list:[E('machao',0,0,['ky','bo'])]},
  dlg:[{who:'zhugeliang',text:'Nam Man không yên, bắc phạt khó thành. Bảy lần bắt Mạnh Hoạch, thu phục lòng người.'},{who:'zhaoyun',text:'Rừng rậm phục kích khắp nơi, quân ta đi chậm mà chắc.'}],
  choice:{q:'Tù trưởng Nam Man xin hàng.',opts:[{label:'Thu phục lòng người',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Thu cống phẩm',desc:'+550 vàng',fx:'gold550'}]},
  end:[{who:'zhugeliang',text:'Nam Man đã định. Giờ là lúc bắc phạt Trung Nguyên.'}]});
@@ -4517,8 +4519,8 @@ CH({route:'shu',pos:7,era:'NGŨ TRƯỢNG NGUYÊN · NĂM 234',title:'Thục 7 �
  obj:'Hạ Tư Mã Ý',sub:'Đấu mưu hai quân sư, trại đối trại',turns:16,reward:1500,
  map:tdMap(13,13,'.',[['row',6,'~',0,12],['pts','=',[[3,6],[9,6]]],['pts','c',[[6,2],[6,10]]],['pts','f',[[1,3],[11,3],[1,9],[11,9]]],['pts','m',[[0,6],[12,6]]],['pts','v',[[3,11],[9,11]]]]),
  slots:[[6,11],[3,12],[9,12],[4,11],[8,11],[6,12],[1,12]],
- enemies:[E('simayi',6,2,['muu','bo','thuan','cung']),E('zhanghe',3,3,['ky','bo']),E('xuhuang',9,3,['bo','phu']),E('guojia',6,4,['muu','cung'])],
- reinforce:{turn:7,list:[E('taonhan',12,0,['bo','thuan'])]},
+ enemies:[E('simayi',6,2,['muu','bo','thuan','cung','no']),E('zhanghe',3,3,['ky','bo','truongthuong']),E('xuhuang',9,3,['bo','phu','thuan']),E('guojia',6,4,['muu','cung','hoatien'])],
+ reinforce:{turn:4,list:[E('taonhan',12,0,['bo','thuan','cung'])]},
  dlg:[{who:'zhugeliang',text:'Tư Mã Ý co đầu rút cổ không ra đánh. Hôm nay phải phá trại Ngụy, định thiên hạ.'},{who:'simayi',text:'Gia Cát Lượng, ta chờ ngươi cạn lương. Ai kiên nhẫn hơn, người đó thắng.'}],
  choice:{q:'Quân sĩ xin quyết chiến một trận.',opts:[{label:'Quyết chiến',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Tích lương thảo',desc:'+600 vàng',fx:'gold600'}]},
  end:[{who:'jiangwei',text:'Thừa tướng đã thắng trận mưu. Trung Nguyên ở ngay trước mắt!'}]});
@@ -4527,16 +4529,17 @@ CH({route:'shu',pos:8,era:'TRƯỜNG GIANG · NĂM 240',title:'Thục 8 — Di�
  map:tdMap(13,13,'.',[['rect',0,3,13,6,'~'],['col',3,'=',3,8],['col',9,'=',3,8],['pts','c',[[2,4],[6,3],[10,4]]],['pts','f',[[1,11],[11,11]]],['pts','v',[[6,11]]]]),
  slots:[[6,11],[3,12],[9,12],[4,11],[8,11],[6,12],[1,12]],
  enemies:[E('luxun',6,1,['muu','cung','bo']),E('lumeng',3,2,['thuy','bo']),E('ganning',9,2,['thuy','songdao']),E('sunquan',6,2,['bo','thuan','muu'])],
- reinforce:{turn:6,list:[E('lingtong',12,0,['thuy','bo'])]},
+ reinforce:{turn:5,list:[E('lingtong',12,0,['thuy','bo'])]},
  dlg:[{who:'jiangwei',text:'Đông Ngô là mối họa sau lưng. Diệt Ngô trước, rồi bắc phạt diệt Ngụy, thống nhất thiên hạ!'},{who:'sunquan',text:'Thục Hán dám phạm Giang Đông? Thủy quân Đông Ngô không sợ ai!'}],
  choice:{q:'Bắt được thuyền lương Đông Ngô.',opts:[{label:'Thu thuyền lương',desc:'+650 vàng',fx:'gold650'},{label:'Chia cho thủy quân',desc:'Toàn tướng +50 XP',fx:'xpall50'}]},
  end:[{who:'liubei',text:'Đông Ngô đã diệt. Chỉ còn Tào Ngụy ở phương bắc.'}]});
 CH({route:'shu',pos:9,era:'LẠC DƯƠNG · NĂM 250',title:'Thục 9 — Công Thành Thống Nhất',region:3,
- obj:'Hạ Tào Tháo và Tư Mã Ý, thống nhất thiên hạ',sub:'Trận cuối: công thành Lạc Dương',turns:18,reward:2000,
+ obj:'Hạ Tào Tháo và Tư Mã Ý, thống nhất thiên hạ',sub:'Trận cuối: công thành Lạc Dương — Điển Vi hộ giá tới sớm, phải hạ cả hắn',turns:18,reward:2000,
  map:tdMap(13,15,'.',[['rect',3,1,7,4,'w'],['pts','p',[[6,2]]],['col',6,'r',0,14],['pts','c',[[3,6],[9,6]]],['pts','f',[[1,9],[11,9],[2,12],[10,12]]],['pts','v',[[1,13],[11,13]]]]),
  slots:[[6,13],[3,14],[9,14],[4,13],[8,13],[6,14],[1,13]],
- enemies:[E('caocao',6,2,['bo','thuan','cung','muu']),E('simayi',4,4,['muu','bo','cung']),E('zhangliao',8,4,['ky','bo']),E('xuchu',6,5,['bo','tronggiap'])],
- reinforce:{turn:7,list:[E('dianwei',0,0,['bo','phu'])]},
+ enemies:[E('caocao',6,2,['bo','thuan','cung','muu','tronggiap','no']),E('simayi',4,4,['muu','bo','cung','hoatien']),E('zhangliao',8,4,['ky','bo','kyxa']),E('xuchu',6,5,['bo','tronggiap','thuan'])],
+ reinforce:{turn:2,list:[E('dianwei',0,0,['bo','phu','chuy','tronggiap'])]},
+ bosses:['caocao','simayi','zhangliao','xuchu','dianwei'],
  dlg:[{who:'jiangwei',text:'Lạc Dương ở trước mắt! Phục hưng Hán thất, thống nhất thiên hạ, trận này quyết định!'},{who:'caocao',text:'Lưu Bị, ngươi từ kẻ bán giày cỏ tới đây sao? Thiên hạ này là của ta!'}],
  choice:{q:'Trước trận cuối, toàn quân xin quyết tử.',opts:[{label:'Quyết tử',desc:'Toàn tướng +60 XP',fx:'xpall60'},{label:'Khao quân',desc:'+700 vàng',fx:'gold700'}]},
  end:[{who:'liubei',text:'Thiên hạ thống nhất, Hán thất phục hưng. Ba huynh đệ vườn đào năm xưa, cuối cùng cũng trọn nguyện.'}]});
@@ -4546,7 +4549,7 @@ CH({route:'wei',pos:1,era:'HÁN TRUNG · NĂM 215',title:'Ngụy 1 — Tranh Há
  map:tdMap(11,15,'m',[['rect',3,0,5,12,'.'],['col',5,'r',0,14],['pts','c',[[5,12]]],['pts','f',[[2,3],[8,3],[1,6],[9,6]]]]),
  slots:[[5,2],[3,1],[7,1],[4,2],[6,2],[5,1],[3,2]],
  enemies:[E('huangzhong',5,12,['cung','bo','no']),E('weiyan',3,10,['bo','thuong']),E('zhaoyun',7,10,['ky','bo'])],
- reinforce:{turn:6,list:[E('machao',10,14,['ky','bo'])]},
+ reinforce:{turn:5,list:[E('machao',10,14,['ky','bo'])]},
  dlg:[{who:'caocao',text:'Hán Trung là cửa ngõ Ích Châu. Mất Hán Trung, Lưu Bị sẽ bắc phạt không ngừng.'},{who:'zhangliao',text:'Trương Liêu nguyện đi đầu, uy chấn Tiêu Dao Tân chưa đủ!'}],
  choice:{q:'Trương Liêu, Từ Hoảng xin ra trận.',opts:[{label:'Cho hai tướng ra trận',desc:'Trương Liêu + Từ Hoảng gia nhập',fx:'recruit2:zhangliao,xuhuang'},{label:'Giữ hậu quân',desc:'+450 vàng',fx:'gold450'}]},
  end:[{who:'caocao',text:'Hán Trung tạm giữ. Phàn Thành phía đông đang bị Quan Vũ vây.'}]});
@@ -4570,10 +4573,10 @@ CH({route:'wei',pos:3,era:'DI LĂNG · NĂM 222',title:'Ngụy 3 — Thừa Th�
  choice:{q:'Bắt được lương thảo quân Thục.',opts:[{label:'Thu lương thảo',desc:'+500 vàng',fx:'gold500'},{label:'Chia cho quân sĩ',desc:'Toàn tướng +40 XP',fx:'xpall40'}]},
  end:[{who:'caocao',text:'Di Lăng cháy rực. Lưu Bị rút về Bạch Đế, Thục Hán suy yếu.'}]});
 CH({route:'wei',pos:4,era:'NAM TRUNG · NĂM 225',title:'Ngụy 4 — Nam Chinh Rừng Rậm',region:1,objType:'capture',points:[[5,2]],join:['dianwei','xuchu'],
- obj:'Chiếm trại trung tâm rừng rậm',sub:'Rừng rậm Nam Trung, phục kích khắp nơi',turns:15,reward:1300,
+ obj:'Chiếm trại trung tâm rừng rậm, giữ qua 1 lượt địch',sub:'Rừng rậm Nam Trung, phục kích khắp nơi — chiếm trại xong đứng giữ qua lượt địch',turns:15,reward:1300,
  map:tdMap(11,13,'j',[['col',5,'r',0,12],['pts','c',[[5,2]]],['pts','v',[[1,6],[9,6]]],['pts','~',[[0,9],[10,9]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('machao',5,3,['ky','bo']),E('weiyan',2,5,['bo','thichkhach']),E('liaohua',8,5,['bo','thuong'])],
+ enemies:[E('machao',5,3,['ky','bo','thuan']),E('weiyan',2,5,['bo','thichkhach']),E('liaohua',8,5,['bo','thuong'])],
  dlg:[{who:'caocao',text:'Nam Trung rừng rậm, nhưng là đường vòng đánh Ích Châu. Điển Vi, Hứa Chử đi đầu!'},{who:'dianwei',text:'Điển Vi nguyện mở đường máu qua rừng rậm!'}],
  choice:{q:'Điển Vi, Hứa Chử xin tiên phong.',opts:[{label:'Cho hai hổ tướng tiên phong',desc:'Điển Vi + Hứa Chử gia nhập',fx:'recruit2:dianwei,xuchu'},{label:'Giữ hậu quân',desc:'+500 vàng',fx:'gold500'}]},
  end:[{who:'simayi',text:'Nam Trung đã định. Kỳ Sơn phía tây là nơi Gia Cát Lượng sẽ tới.'}]});
@@ -4581,8 +4584,8 @@ CH({route:'wei',pos:5,era:'KỲ SƠN · NĂM 231',title:'Ngụy 5 — Tuyết Ch
  obj:'Hạ Khương Duy, phá bắc phạt',sub:'Tuyết đèo Kỳ Sơn, đấu mưu Gia Cát',turns:16,reward:1400,
  map:tdMap(11,13,'s',[['col',5,'r',0,12],['pts','m',[[0,0],[10,0],[1,6],[9,6],[0,12],[10,12]]],['pts','c',[[5,2]]],['pts','f',[[2,4],[8,4],[2,9],[8,9]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('jiangwei',5,2,['bo','cung','thuan']),E('zhugeliang',3,4,['muu','cung']),E('weiyan',7,4,['bo','thuong'])],
- reinforce:{turn:6,list:[E('zhaoyun',10,0,['ky','bo'])]},
+ enemies:[E('jiangwei',5,2,['bo','cung','thuan','no']),E('zhugeliang',3,4,['muu','cung','hoatien']),E('weiyan',7,4,['bo','thuong','thuan'])],
+ reinforce:{turn:4,list:[E('zhaoyun',10,0,['ky','bo'])]},
  dlg:[{who:'simayi',text:'Gia Cát Lượng bắc phạt, lương thảo là điểm yếu của hắn. Kiên nhẫn chờ, rồi đánh một trận.'},{who:'guojia',text:'Quỷ tài Quách Gia đã tính sẵn đường lui của quân Thục.'}],
  choice:{q:'Tư Mã Ý, Quách Gia xin cầm quân.',opts:[{label:'Giao binh quyền',desc:'Tư Mã Ý + Quách Gia gia nhập',fx:'recruit2:simayi,guojia'},{label:'Giữ binh quyền',desc:'+550 vàng',fx:'gold550'}]},
  end:[{who:'caocao',text:'Bắc phạt bị phá. Hợp Phì phía đông, Đông Ngô đang dòm ngó.'}]});
@@ -4596,11 +4599,11 @@ CH({route:'wei',pos:6,era:'HỢP PHÌ · NĂM 234',title:'Ngụy 6 — Thủ Th�
  choice:{q:'Quân sĩ xin ra thành quyết chiến.',opts:[{label:'Ra thành quyết chiến',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Cố thủ chờ viện',desc:'+550 vàng',fx:'gold550'}]},
  end:[{who:'zhangliao',text:'Tôn Quyền lui quân. Hợp Phì vững như bàn thạch.'}]});
 CH({route:'wei',pos:7,era:'THÀNH ĐÔ · NĂM 240',title:'Ngụy 7 — Diệt Thục',region:3,objType:'capture',points:[[5,2]],
- obj:'Chiếm phủ Thành Đô, diệt Thục Hán',sub:'Đánh trong thành, phố hẹp tường cao',turns:16,reward:1600,
+ obj:'Chiếm phủ Thành Đô, giữ qua 1 lượt địch',sub:'Đánh trong thành, phố hẹp tường cao — chiếm phủ xong đứng giữ qua lượt địch',turns:16,reward:1600,
  map:tdMap(11,13,'p',[['col',5,'r',0,12],['row',6,'r',0,10],['pts','w',[[4,2],[6,2],[4,1],[6,1],[5,1]]],['pts','v',[[1,4],[9,4],[1,9],[9,9]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('liubei',5,3,['bo','thuan','muu']),E('jiangwei',2,5,['bo','cung']),E('zhaoyun',8,5,['ky','bo']),E('zhugeliang',5,5,['muu','cung'])],
- reinforce:{turn:7,list:[E('guanxing',0,0,['bo','thuong'])]},
+ enemies:[E('liubei',5,3,['bo','thuan','muu','thuan']),E('jiangwei',2,5,['bo','cung']),E('zhaoyun',8,5,['ky','bo']),E('zhugeliang',5,5,['muu','cung','no'])],
+ reinforce:{turn:5,list:[E('guanxing',0,0,['bo','thuong'])]},
  dlg:[{who:'simayi',text:'Thục Hán đã suy, Thành Đô ở trước mắt. Diệt Thục, thiên hạ còn hai phần.'},{who:'liubei',text:'Hán thất chưa vong, Lưu Bị ta quyết tử thủ Thành Đô!'}],
  choice:{q:'Dân Thành Đô xin được yên ổn.',opts:[{label:'An dân',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Thu kho phủ',desc:'+650 vàng',fx:'gold650'}]},
  end:[{who:'caocao',text:'Thục Hán đã diệt. Chỉ còn Đông Ngô ở Giang Đông.'}]});
@@ -4617,8 +4620,8 @@ CH({route:'wei',pos:9,era:'KIẾN NGHIỆP · NĂM 250',title:'Ngụy 9 — Th�
  obj:'Hạ Tôn Quyền và Lục Tốn, thống nhất',sub:'Trận cuối: công thành Kiến Nghiệp',turns:18,reward:2000,
  map:tdMap(13,15,'.',[['rect',3,1,7,4,'w'],['pts','p',[[6,2]]],['col',6,'r',0,14],['row',8,'~',0,12],['pts','=',[[3,8],[9,8]]],['pts','f',[[1,11],[11,11]]],['pts','v',[[1,13],[11,13]]]]),
  slots:[[6,13],[3,14],[9,14],[4,13],[8,13],[6,14],[1,13]],
- enemies:[E('sunquan',6,2,['bo','thuan','muu','cung']),E('luxun',4,4,['muu','cung','bo']),E('lumeng',8,4,['thuy','bo']),E('dingfeng',6,6,['bo','ky'])],
- reinforce:{turn:7,list:[E('lingtong',12,0,['thuy','bo'])]},
+ enemies:[E('sunquan',6,2,['bo','thuan','muu','cung','no']),E('luxun',4,4,['muu','cung','bo','hoatien']),E('lumeng',8,4,['thuy','bo']),E('dingfeng',6,6,['bo','ky'])],
+ reinforce:{turn:5,list:[E('lingtong',12,0,['thuy','bo'])]},
  dlg:[{who:'caocao',text:'Từ Quan Độ tới nay, thiên hạ cuối cùng cũng về một mối. Kiến Nghiệp, trận cuối cùng!'},{who:'sunquan',text:'Giang Đông ba đời cơ nghiệp, Tôn Quyền ta quyết không hàng!'}],
  choice:{q:'Trước trận cuối, toàn quân xin quyết tử.',opts:[{label:'Quyết tử',desc:'Toàn tướng +60 XP',fx:'xpall60'},{label:'Khao quân',desc:'+700 vàng',fx:'gold700'}]},
  end:[{who:'caocao',text:'Thiên hạ thống nhất dưới cờ Ngụy. Loạn thế Tam Quốc, cuối cùng cũng kết thúc.'}]});
@@ -4636,26 +4639,28 @@ CH({route:'wu',pos:2,era:'DI LĂNG · NĂM 222',title:'Ngô 2 — Hỏa Thiêu D
  obj:'Đốt 3 trại Thục trong rừng',sub:'Hỏa công rừng Di Lăng của Lục Tốn',turns:14,reward:1200,
  map:tdMap(11,13,'f',[['col',5,'r',0,12],['pts','c',[[2,3],[5,2],[8,3]]],['pts','v',[[5,7]]],['pts','.',[[4,11],[6,11],[5,12]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('liubei',5,4,['bo','thuan','muu']),E('zhangfei',2,6,['bo','ky']),E('zhaoyun',8,6,['ky','bo'])],
+ enemies:[E('liubei',5,2,['bo','thuan','muu','thuan','no']),E('zhangfei',2,3,['bo','ky','truongthuong']),E('zhaoyun',8,3,['ky','bo','kyxa'])],
  event:{turn:2,kind:'forestFireEnemy',text:'🔥 Hỏa công Di Lăng — trại Thục trong rừng bốc cháy!'},
+ reinforce:{turn:3,list:[E('guanxing',0,0,['bo','thuong'])]},
  dlg:[{who:'luxun',text:'Lưu Bị đóng trại trong rừng rậm, đây là tử địa. Hỏa công, đốt sạch liên doanh!'},{who:'liubei',text:'Lửa cháy khắp rừng! Toàn quân rút lui!'}],
  choice:{q:'Bắt được lương thảo quân Thục.',opts:[{label:'Thu lương thảo',desc:'+500 vàng',fx:'gold500'},{label:'Chia cho quân sĩ',desc:'Toàn tướng +40 XP',fx:'xpall40'}]},
  end:[{who:'sunquan',text:'Di Lăng đại thắng! Thục Hán suy yếu, giờ là lúc bắc phạt Ngụy.'}]});
 CH({route:'wu',pos:3,era:'HỢP PHÌ · NĂM 234',title:'Ngô 3 — Công Thành Hợp Phì',region:3,objType:'capture',points:[[5,5]],join:['dingfeng','lingtong'],
- obj:'Chiếm thành Hợp Phì',sub:'Mười vạn quân vây thành, Trương Liêu giữ cổng',turns:16,reward:1300,
+ obj:'Chiếm thành Hợp Phì, giữ qua 1 lượt địch',sub:'Trương Liêu giữ cổng thành — chiếm xong phải đứng giữ qua lượt địch phản công',turns:16,reward:1300,
  map:tdMap(11,11,'.',[['rect',3,3,5,5,'w'],['pts','p',[[5,5]]],['col',5,'r',0,10],['row',5,'r',0,10],['pts','~',[[0,9],[1,9],[9,9],[10,9]]],['pts','c',[[5,9]]]]),
  slots:[[5,9],[2,10],[8,10],[3,9],[7,9],[5,10],[1,10]],
- enemies:[E('zhangliao',5,5,['ky','bo','thuan']),E('taonhan',3,4,['bo','thuong']),E('xuhuang',7,4,['bo','phu']),E('yujin',5,3,['bo','cung'])],
- reinforce:{turn:6,list:[E('xiahouyuan',10,0,['ky','bo'])]},
+ enemies:[E('zhangliao',5,5,['ky','bo','thuan','tronggiap','no']),E('taonhan',3,4,['bo','thuong','thuan']),E('xuhuang',7,4,['bo','phu','thuan']),E('yujin',5,3,['bo','cung','no'])],
+ reinforce:{turn:3,list:[E('xiahouyuan',10,0,['ky','bo','kyxa'])]},
  dlg:[{who:'sunquan',text:'Hợp Phì là cửa ngõ Hoài Nam. Lấy được Hợp Phì, Giang Đông mới bắc tiến được.'},{who:'zhangliao',text:'Trương Liêu ở đây, mười vạn quân Ngô cũng đừng hòng qua!'}],
  choice:{q:'Đinh Phụng, Lăng Thống xin tiên phong.',opts:[{label:'Cho hai tướng tiên phong',desc:'Đinh Phụng + Lăng Thống gia nhập',fx:'recruit2:dingfeng,lingtong'},{label:'Giữ hậu quân',desc:'+500 vàng',fx:'gold500'}]},
  end:[{who:'sunquan',text:'Hợp Phì đã lấy! Giang Lăng phía tây là mục tiêu tiếp theo.'}]});
 CH({route:'wu',pos:4,era:'GIANG LĂNG · NĂM 240',title:'Ngô 4 — Tranh Giang Lăng',region:5,
- obj:'Hạ Tư Mã Ý, lấy Giang Lăng',sub:'Thành ven sông, thủy bộ cùng tiến',turns:15,reward:1350,
+ obj:'Hạ Tư Mã Ý, lấy Giang Lăng',sub:'Thành ven sông, thủy bộ cùng tiến — viện binh Quách Gia tới sớm, phải hạ cả hắn',turns:15,reward:1350,
  map:tdMap(13,13,'.',[['rect',0,8,13,3,'~'],['col',3,'=',8,10],['col',9,'=',8,10],['rect',5,2,3,3,'w'],['pts','p',[[6,3]]],['pts','f',[[1,4],[11,4]]],['pts','v',[[2,6],[10,6]]]]),
  slots:[[6,11],[3,12],[9,12],[4,11],[8,11],[6,12],[1,12]],
- enemies:[E('simayi',6,3,['muu','bo','thuan']),E('zhanghe',3,5,['ky','bo']),E('xuhuang',9,5,['bo','phu'])],
- reinforce:{turn:6,list:[E('guojia',12,0,['muu','cung'])]},
+ enemies:[E('simayi',6,3,['muu','bo','thuan','no']),E('zhanghe',3,5,['ky','bo','truongthuong']),E('xuhuang',9,5,['bo','phu','thuan'])],
+ reinforce:{turn:2,list:[E('guojia',12,0,['muu','cung','hoatien'])]},
+ bosses:['simayi','zhanghe','xuhuang','guojia'],
  dlg:[{who:'luxun',text:'Giang Lăng là cổ họng Trường Giang. Lấy Giang Lăng, cả dòng sông thuộc về Ngô.'},{who:'simayi',text:'Đông Ngô muốn Giang Lăng? Qua xác Tư Mã Ý này trước đã.'}],
  choice:{q:'Dân Giang Lăng xin được yên ổn.',opts:[{label:'An dân',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Thu thuế quân',desc:'+550 vàng',fx:'gold550'}]},
  end:[{who:'sunquan',text:'Giang Lăng đã định. Trường Giang giờ là sông của Đông Ngô.'}]});
@@ -4669,20 +4674,20 @@ CH({route:'wu',pos:5,era:'TRƯỜNG GIANG · NĂM 245',title:'Ngô 5 — Thủy 
  choice:{q:'Bắt được thuyền lương quân Ngụy.',opts:[{label:'Thu thuyền lương',desc:'+600 vàng',fx:'gold600'},{label:'Chia cho thủy quân',desc:'Toàn tướng +50 XP',fx:'xpall50'}]},
  end:[{who:'sunquan',text:'Thủy chiến đại thắng! Giờ là lúc bắc phạt Trung Nguyên.'}]});
 CH({route:'wu',pos:6,era:'HOÀI NAM · NĂM 248',title:'Ngô 6 — Bắc Phạt Hoài Nam',region:3,objType:'capture',points:[[5,2]],
- obj:'Chiếm trại Hoài Nam',sub:'Bắc phạt: đồng bằng Hoài Nam',turns:15,reward:1500,
+ obj:'Chiếm trại Hoài Nam, giữ qua 1 lượt địch',sub:'Bắc phạt Hoài Nam — chiếm trại xong đứng giữ qua lượt địch phản công',turns:15,reward:1500,
  map:tdMap(11,13,'.',[['col',5,'r',0,12],['row',6,'r',0,10],['pts','c',[[5,2],[2,4],[8,4]]],['pts','f',[[1,8],[9,8],[2,10],[8,10]]],['pts','v',[[1,2],[9,2]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('zhangliao',5,3,['ky','bo','cung']),E('yujin',2,5,['bo','thuong']),E('yuejin',8,5,['bo','ky'])],
- reinforce:{turn:6,list:[E('taonhan',10,0,['bo','thuan'])]},
+ enemies:[E('zhangliao',5,2,['ky','bo','cung','thuan','truongthuong']),E('yujin',2,5,['bo','thuong','no']),E('yuejin',8,5,['bo','ky','kyxa'])],
+ reinforce:{turn:3,list:[E('taonhan',10,0,['bo','thuan','cung'])]},
  dlg:[{who:'sunquan',text:'Bắc phạt Hoài Nam, mở đường tới Lạc Dương. Giang Đông không chỉ giữ sông nữa!'},{who:'zhangliao',text:'Lại là Tôn Quyền. Hợp Phì năm xưa chưa đủ sao?'}],
  choice:{q:'Quân sĩ xin quyết chiến bắc phạt.',opts:[{label:'Quyết chiến',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Tích lương thảo',desc:'+600 vàng',fx:'gold600'}]},
  end:[{who:'luxun',text:'Hoài Nam đã định. Thục Hán phía tây là mối họa sau lưng.'}]});
 CH({route:'wu',pos:7,era:'THÀNH ĐÔ · NĂM 250',title:'Ngô 7 — Diệt Thục',region:3,objType:'capture',points:[[5,2]],
- obj:'Chiếm phủ Thành Đô, diệt Thục Hán',sub:'Đánh trong thành Ích Châu',turns:16,reward:1600,
+ obj:'Chiếm phủ Thành Đô, giữ qua 1 lượt địch',sub:'Đánh trong thành Ích Châu — chiếm phủ xong đứng giữ qua lượt địch',turns:16,reward:1600,
  map:tdMap(11,13,'p',[['col',5,'r',0,12],['row',6,'r',0,10],['pts','w',[[4,2],[6,2],[4,1],[6,1],[5,1]]],['pts','v',[[1,4],[9,4],[1,9],[9,9]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
- enemies:[E('liubei',5,3,['bo','thuan','muu']),E('jiangwei',2,5,['bo','cung']),E('zhaoyun',8,5,['ky','bo']),E('zhugeliang',5,5,['muu','cung'])],
- reinforce:{turn:7,list:[E('machao',0,0,['ky','bo'])]},
+ enemies:[E('liubei',5,2,['bo','thuan','muu','thuan','tronggiap']),E('jiangwei',2,5,['bo','cung','no']),E('zhaoyun',8,5,['ky','bo','kyxa']),E('zhugeliang',5,5,['muu','cung','hoatien'])],
+ reinforce:{turn:3,list:[E('machao',0,0,['ky','bo','kyxa'])]},
  dlg:[{who:'sunquan',text:'Thục Hán là mối họa sau lưng. Diệt Thục trước, rồi quyết chiến với Ngụy.'},{who:'liubei',text:'Đông Ngô bội ước! Lưu Bị ta quyết tử thủ Thành Đô!'}],
  choice:{q:'Dân Thành Đô xin được yên ổn.',opts:[{label:'An dân',desc:'Toàn tướng +50 XP',fx:'xpall50'},{label:'Thu kho phủ',desc:'+650 vàng',fx:'gold650'}]},
  end:[{who:'sunquan',text:'Thục Hán đã diệt. Chỉ còn Tào Ngụy ở phương bắc.'}]});
@@ -4690,17 +4695,18 @@ CH({route:'wu',pos:8,era:'LẠC DƯƠNG · NĂM 255',title:'Ngô 8 — Bắc Ti�
  obj:'Đốt 2 trại Ngụy ngoài Lạc Dương',sub:'Bắc tiến: phá vòng ngoài kinh đô Ngụy',turns:16,reward:1700,
  map:tdMap(11,15,'.',[['rect',3,0,5,3,'w'],['pts','p',[[5,1]]],['col',5,'r',0,14],['pts','c',[[2,3],[8,3]]],['pts','f',[[1,8],[9,8],[2,11],[8,11]]],['pts','v',[[1,13],[9,13]]]]),
  slots:[[5,13],[2,14],[8,14],[3,13],[7,13],[5,14],[1,13]],
- enemies:[E('simayi',5,4,['muu','bo','cung']),E('zhangliao',2,6,['ky','bo']),E('xuchu',8,6,['bo','tronggiap']),E('dianwei',5,7,['bo','phu'])],
- reinforce:{turn:7,list:[E('guojia',10,0,['muu','cung'])]},
+ enemies:[E('simayi',5,4,['muu','bo','cung','no','hoatien']),E('zhangliao',2,3,['ky','bo','kyxa']),E('xuchu',8,3,['bo','tronggiap','thuan']),E('dianwei',5,7,['bo','phu','chuy'])],
+ reinforce:{turn:3,list:[E('guojia',10,0,['muu','cung','cung'])]},
  dlg:[{who:'luxun',text:'Lạc Dương ở trước mắt. Đốt trại ngoài thành, làm quân Ngụy mất chỗ dựa.'},{who:'simayi',text:'Đông Ngô dám tới Lạc Dương? Tư Mã Ý ta chờ các ngươi lâu rồi.'}],
  choice:{q:'Bắt được lương thảo quân Ngụy.',opts:[{label:'Thu lương thảo',desc:'+650 vàng',fx:'gold650'},{label:'Chia cho quân sĩ',desc:'Toàn tướng +50 XP',fx:'xpall50'}]},
  end:[{who:'sunquan',text:'Vòng ngoài Lạc Dương đã phá. Trận cuối ở ngay trước mắt.'}]});
 CH({route:'wu',pos:9,era:'LẠC DƯƠNG · NĂM 260',title:'Ngô 9 — Thống Nhất Thiên Hạ',region:3,
- obj:'Hạ Tào Tháo và Tư Mã Ý, thống nhất',sub:'Trận cuối: công thành Lạc Dương',turns:18,reward:2000,
+ obj:'Hạ Tào Tháo và Tư Mã Ý, thống nhất',sub:'Trận cuối: công thành Lạc Dương — Điển Vi hộ giá tới sớm, phải hạ cả hắn',turns:18,reward:2000,
  map:tdMap(13,15,'.',[['rect',3,1,7,4,'w'],['pts','p',[[6,2]]],['col',6,'r',0,14],['pts','c',[[3,6],[9,6]]],['pts','f',[[1,9],[11,9]]],['pts','v',[[1,13],[11,13]]]]),
  slots:[[6,13],[3,14],[9,14],[4,13],[8,13],[6,14],[1,13]],
- enemies:[E('caocao',6,2,['bo','thuan','cung','muu']),E('simayi',4,4,['muu','bo','cung']),E('zhangliao',8,4,['ky','bo']),E('xuchu',6,5,['bo','tronggiap'])],
- reinforce:{turn:7,list:[E('dianwei',0,0,['bo','phu'])]},
+ enemies:[E('caocao',6,2,['bo','thuan','cung','muu','tronggiap','no']),E('simayi',4,4,['muu','bo','cung','hoatien']),E('zhangliao',8,4,['ky','bo','kyxa']),E('xuchu',6,5,['bo','tronggiap','thuan'])],
+ reinforce:{turn:2,list:[E('dianwei',0,0,['bo','phu','chuy','tronggiap'])]},
+ bosses:['caocao','simayi','zhangliao','xuchu','dianwei'],
  dlg:[{who:'sunquan',text:'Từ Giang Đông nhỏ bé tới Lạc Dương. Thiên hạ thống nhất dưới cờ Ngô, trận này quyết định!'},{who:'caocao',text:'Tôn Quyền, ngươi dám mơ thống nhất? Thiên hạ này là của ta!'}],
  choice:{q:'Trước trận cuối, toàn quân xin quyết tử.',opts:[{label:'Quyết tử',desc:'Toàn tướng +60 XP',fx:'xpall60'},{label:'Khao quân',desc:'+700 vàng',fx:'gold700'}]},
  end:[{who:'sunquan',text:'Thiên hạ thống nhất dưới cờ Ngô. Giang Đông cơ nghiệp, cuối cùng cũng trọn.'}]});
@@ -4915,7 +4921,7 @@ startBattle=function(){setMapMode(false);$('scr-battle').classList.remove('testM
   const t=(e.troops||[])[j];if(!t)continue;
   addEnemyTroops(units,{...e,troops:[t]},eReserved);}
  G.battle={turn:1,phase:'player',units,over:false,reinforced:false,goldEarned:0,
-  undoStack:[],chapter:ch.region,chapterId:ch.id,captured:[],eventDone:false};
+  undoStack:[],chapter:ch.region,chapterId:ch.id,captured:[],holdSince:{},eventDone:false};
  G.phase='battle';G.villageTaken=false;UI.selected=null;UI.moveTiles=null;UI.forecast=null;UI.mode=null;
  save();show('battle');updateTop();panelIdle();
  toast(ch.title+' — '+ch.obj);startMusic();};
@@ -4960,19 +4966,42 @@ checkEnd=function(){const b=B();if(!b||b.over)return null;
  const ch=TD_CHAPTERS.find(c=>c.id===b.chapterId)||curChapter();
  const lord=alive().find(u=>u.genId===tdLord()&&u.faction==='player');
  if(!lord)return'lose';
- // chiếm/đốt điểm mục tiêu
- if(ch.points){b.captured=b.captured||[];
-  ch.points.forEach((p,i)=>{if(!b.captured.includes(i)&&
-   alive().some(u=>u.faction==='player'&&u.x===p[0]&&u.y===p[1])){
-   b.captured.push(i);SFX.coin();
-   toast((ch.objType==='burn'?'🔥 Đã đốt ':'🚩 Đã chiếm ')+b.captured.length+'/'+ch.points.length+' điểm mục tiêu');}});
-  if(b.captured.length>=ch.points.length)return'win';}
+ // chiếm/đốt điểm mục tiêu. Cân bằng A (2026-12-18): chương chiếm
+ // điểm không thắng ngay khi chạm điểm — quân ta phải đứng giữ điểm
+ // qua trọn 1 lượt địch (địch đủ gần để phản công/chiếm lại), sang
+ // lượt quân ta kế tiếp còn đứng trên điểm mới thắng. Chương đốt
+ // điểm giữ nguyên: đốt đủ là thắng.
+ if(ch.points){b.captured=b.captured||[];b.holdSince=b.holdSince||{};
+  ch.points.forEach((p,i)=>{
+   const occ=alive().find(u=>u.x===p[0]&&u.y===p[1]);
+   if(occ&&occ.faction==='player'){
+    if(b.holdSince[i]===undefined)b.holdSince[i]=b.turn;
+    if(!b.captured.includes(i)){b.captured.push(i);SFX.coin();
+     toast(ch.objType==='burn'
+      ?'🔥 Đã đốt '+b.captured.length+'/'+ch.points.length+' điểm mục tiêu'
+      :'🚩 Đã chiếm '+b.captured.length+'/'+ch.points.length+' điểm — giữ điểm qua 1 lượt địch!');}}
+   else if(ch.objType==='capture'&&b.captured.includes(i)){
+    // quân giữ điểm đã rời/gục, hoặc địch bước lên chiếm lại:
+    // điểm mất, phải chiếm và giữ lại từ đầu
+    b.captured=b.captured.filter(j=>j!==i);delete b.holdSince[i];
+    toast(occ&&occ.faction==='enemy'
+     ?'⚠ Địch chiếm lại điểm mục tiêu — phải chiếm và giữ qua 1 lượt địch!'
+     :'⚠ Mất điểm mục tiêu — phải chiếm và giữ qua 1 lượt địch!');}});
+  if(ch.objType==='burn'&&b.captured.length>=ch.points.length)return'win';
+  if(ch.objType==='capture'&&ch.points.every((p,i)=>
+   b.captured.includes(i)&&b.holdSince[i]!==undefined&&b.holdSince[i]<b.turn&&
+   alive().some(u=>u.faction==='player'&&u.x===p[0]&&u.y===p[1])))
+   return'win';}
  if(ch.objType==='escort'){
   if(ch.escortEdge==='top'&&lord.y<=0)return'win';
   if(ch.escortEdge==='bottom'&&lord.y>=H-1)return'win';}
  if(ch.objType==='survive'&&b.turn>ch.surviveTurns)return'win';
  const bosses=alive().filter(u=>u.faction==='enemy'&&u.general&&ch.bosses.includes(u.genId));
- if(bosses.length===0&&ch.objType!=='survive')return'win';
+ // chương chiếm điểm chỉ thắng bằng giữ điểm qua 1 lượt địch, hạ hết
+ // tướng địch cũng vẫn phải đứng giữ điểm (mục tiêu ghi rõ từ đầu)
+ const reinfPending=ch.reinforce&&!b.reinforced&&
+  ch.reinforce.list.some(e=>ch.bosses.includes(e.id));
+ if(bosses.length===0&&!reinfPending&&ch.objType!=='survive'&&ch.objType!=='capture')return'win';
  if(b.turn>ch.turns)return ch.objType==='survive'?'win':'lose';
  return null;};
 finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop();
@@ -7086,6 +7115,62 @@ undoMove=function(){
 
 if(window.__SAMPLE)Object.assign(window.__SAMPLE,
  {availGold,formationMove,undoMove,castSpell,enemyTurn,handleTap});
+})();
+
+// ===== CÂN BẰNG A (2026-12-18): viện binh địch ra sớm + thêm quân
+// chương boss, TINA chốt sau playtest 3 phe (Ngô dễ nhất 36 lượt,
+// Thục 44, Ngụy căng nhất 57; chung 8 thắng lượt 1 chạm điểm).
+// Dữ liệu chương (quân thêm quanh boss/điểm, lượt viện binh 2-4 ở
+// chương nhanh Ngô/Thục, Ngụy chỉ chỉnh nhẹ, không đụng chương thủ
+// và Ngụy 8) nằm ở tuyen_dai.js; luật giữ điểm qua 1 lượt địch ở
+// checkEnd trong tuyen_dai.js. Lớp này chỉ lo:
+//  1) Độ khó co giãn theo cùng thay đổi: Dễ viện binh ra chậm 1 lượt
+//     (ngoài hệ số chỉ số địch 0.65), Thường đúng lượt thiết kế,
+//     Khó viện binh ra sớm 1 lượt (sớm nhất lượt 2, ngoài hệ số 0.95).
+//  2) Panel trạng thái ghi rõ điểm chiếm đang phải giữ qua lượt địch,
+//     để người chơi không tưởng chạm điểm là thắng như trước.
+(function(){
+const _startBattleBA=startBattle;
+startBattle=function(){
+ const ch=curChapter();
+ if(ch&&ch.reinforce){
+  if(ch.reinforce._turnBA===undefined)ch.reinforce._turnBA=ch.reinforce.turn;
+  const d=(G&&G.difficulty)||'normal';
+  ch.reinforce.turn=Math.max(2,ch.reinforce._turnBA+(d==='easy'?1:d==='hard'?-1:0));}
+ _startBattleBA();};
+const _panelIdleBA=panelIdle;
+panelIdle=function(){_panelIdleBA();
+ const b=B();if(!b||b.test||b.over)return;
+ const ch=curChapter();
+ if(!ch||ch.objType!=='capture'||!ch.points)return;
+ const el=$('panelInfo');if(!el)return;
+ const held=ch.points.filter((p,i)=>(b.captured||[]).includes(i)&&
+  alive().some(u=>u.faction==='player'&&u.x===p[0]&&u.y===p[1])).length;
+ el.innerHTML+='<br>🚩 Điểm mục tiêu: <b>'+held+'/'+ch.points.length+
+  '</b> — chiếm xong phải <b>giữ điểm qua 1 lượt địch</b> mới thắng.';};
+// Tướng địch đứng trên điểm chiếm/đốt thì giữ điểm thật: không bỏ
+// điểm lao theo quân ta, chỉ đánh quân áp sát (hoặc dùng kỹ năng tầm
+// 2) rồi cố thủ tăng Thủ. Người chơi phải hạ/đẩy tướng giữ điểm mới
+// chạm được điểm, và sau đó còn phải giữ qua lượt địch phản công.
+const _aiActBA=aiAct;
+aiAct=async function(u){
+ const b=B(),ch=(typeof curChapter==='function')?curChapter():null;
+ if(u&&u.faction==='enemy'&&ch&&ch.objType==='capture'&&ch.points&&
+    ch.points.some(p=>u.x===p[0]&&u.y===p[1])){
+  if(u.general&&u.cd<=0&&b.turn>=2){
+   const skillR=2;
+   const foes=alive().filter(t=>t.faction==='player'&&
+    Math.abs(t.x-u.x)+Math.abs(t.y-u.y)<=skillR).sort((a,c)=>a.hp-c.hp);
+   if(foes.length&&skillKindOf(u)!=='heal'){await castSkill(u,foes[0]);return;}}
+  const targets=attackTargets(u).filter(t=>t.faction==='player');
+  if(targets.length){
+   targets.sort((a,c)=>forecast(u,c).dmg-forecast(u,a).dmg);
+   const f=forecast(u,targets[0]);
+   if(f.dmg>=targets[0].hp||f.counter===0||f.dmg>f.counter){
+    await playDuel(u,targets[0],f);u.acted=true;return;}}
+  u.defUp=(u.defUp||0)+2;u.acted=true;return;}
+ return _aiActBA(u);};
+if(window.__SAMPLE)Object.assign(window.__SAMPLE,{startBattle,panelIdle,aiAct});
 })();
 
 </script></body></html>
