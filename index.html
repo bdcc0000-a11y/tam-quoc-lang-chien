@@ -311,10 +311,10 @@ button,input,select,textarea{font-family:inherit}
 <section class="screen" id="scr-title">
  <div id="titleShade"></div>
  <div id="titleBox">
-  <span class="sampleTag">BẢN ĐẦY ĐỦ · 6 CHƯƠNG</span>
+  <span class="sampleTag">TUYẾN DÀI · 35 MAP · 3 PHE</span>
   <h1 id="gameLogo">TAM QUỐC<br>LANG CHIẾN</h1>
   <div id="titleHeroes"></div>
-  <p id="gameSub">6 chương tuyến Lưu Bị: Khăn Vàng → Xích Bích</p>
+  <p id="gameSub">8 chương chung, rẽ 3 phe Ngụy · Thục · Ngô — 17 chương tới thống nhất thiên hạ</p>
   <div id="diffRow" style="display:flex;gap:8px;justify-content:center;margin:8px 0"><button class="btn small" data-diff="easy">Dễ</button><button class="btn small sel" data-diff="normal">Thường</button><button class="btn small" data-diff="hard">Khó</button></div>
   <div id="titleBtns">
    <button class="btn primary" id="btnNew">⚔ Chơi mới</button>
@@ -752,7 +752,7 @@ function newGame(){G={gold:900,hires:{liubei:['bo','bo','cung'],guanyu:['thuong'
 function save(){if(TESTMAP)return;try{localStorage.setItem('tqlc_sample_v1',JSON.stringify(G));}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('tqlc_sample_v1');if(s){G=JSON.parse(s);ensureClassState();syncAllTroopGrades();return true;}}catch(e){}return false;}
 function show(name){UI.screen=name;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
- $('scr-'+name).classList.add('on');
+ const _scr=$('scr-'+name);_scr.classList.add('on');_scr.scrollTop=0;_scr.querySelectorAll('*').forEach(el=>{if(el.scrollTop)el.scrollTop=0;});window.scrollTo(0,0);
  if(name==='battle'){resizeMap();requestAnimationFrame(()=>resizeMap());startLoop();}else stopLoop();}
 // ---------- title / story ----------
 function initTitle(){$('scr-title').style.backgroundImage=`url(${ASSETS.assets.bg_title})`;
@@ -1537,10 +1537,10 @@ function panelForecast(att,def){UI.forecast={att,def};const f=forecast(att,def);
  const badge=f.rel==='counter'?`<span class="counterBadge good">▲ KHẮC CHẾ +${f.relPct}% sát thương</span><br>`
   :f.rel==='countered'?`<span class="counterBadge bad">▼ BỊ KHẮC −${f.relPct}% sát thương</span><br>`:'';
  const dmgCol=f.rel==='counter'?'#8fe388':f.rel==='countered'?'#ff9a7a':'#ffd873';
- const gradeTxt=[att,def].filter(u=>u.gradeTier).map(u=>`${u.name} ${u.gradeTier===2?'★★':'★'}`).join(' · ');
+ const gradeTxt='';
  const lostRange=(u,lo,hi)=>{const b=hp10(u);
   const l1=b-(u.hp-lo<=0?0:hp10(u,u.hp-lo)),l2=b-(u.hp-hi<=0?0:hp10(u,u.hp-hi));
-  return l1===l2?(''+l1):(l1+'–'+l2);};
+  return l1===l2?(''+Math.max(l1,hi>0?1:0)):(l1+'–'+l2);};
  const critNote=`<span style="color:#ffd873">✦ Chí mạng ${Math.round((f.critP||0.09)*100)}% ×1,5 (có thể vượt khoảng)</span>`;
  $('panelInfo').innerHTML=badge+(gradeTxt?`<span class="gradeBadge${[att,def].some(u=>u.gradeTier===2)?' t2':''}">${gradeTxt}</span><br>`:'')+`Sát thương <b style="color:${dmgCol};font-size:17px">${f.dmgLo}–${f.dmgHi}</b> (mất ~${lostRange(def,f.dmgLo,f.dmgHi)} ${def.general?'thang 10':'quân'}) · ${critNote}`+
   (f.counterRel==='counter'?' <span style="color:#ff9a7a">(địch khắc mình — phản đòn đau)</span>':
