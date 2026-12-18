@@ -7954,23 +7954,36 @@ if(ch){
  ch.turns=30;ch.reward=1500;
  ch.map=buildBigMap();
  ch.slots=[[12,25],[10,26],[14,26],[12,27],[11,25],[13,25],[12,24]];
+ // v6: quân ta mỗi tướng chỉ đem 2-3 đội lính nên địch cũng giảm tương
+ // ứng: tướng thường 2 đội, boss Trương Bảo/Trương Giác 3 đội. Địch vẫn
+ // đông theo cụm (7 cụm + viện binh) nhưng trận thắng được.
  ch.enemies=[
-  E('dengmou',4,20,['bo','ky','thuong','cung']),
-  E('trinhvienchi',20,20,['cung','bo','thuong','bo']),
-  E('zhangliang',6,14,['muu','bo','cung','thuong','bo']),
-  E('lithoi',18,14,['thuong','cung','bo','ky','thuong']),
-  E('huaxiong',5,5,['bo','ky','truongthuong','bo','thuong']),
-  E('vienthuat',19,5,['muu','bo','cung','thuan','bo']),
-  E('zhangbao',12,3,['muu','bo','cung','thuan','thuong','bo'])];
- ch.reinforce={turn:8,list:[E('zhangjiao',12,0,['muu','bo','cung','ky','thuong'])]};
+  E('dengmou',4,20,['bo','ky']),
+  E('trinhvienchi',20,20,['cung','bo']),
+  E('zhangliang',6,14,['muu','bo']),
+  E('lithoi',18,14,['thuong','bo']),
+  E('huaxiong',5,5,['ky','bo']),
+  E('vienthuat',19,5,['muu','bo']),
+  E('zhangbao',12,3,['muu','cung','bo'])];
+ ch.reinforce={turn:12,list:[E('zhangjiao',12,0,['muu','ky','cung'])]};
  ch.bosses=[...ch.enemies.map(e=>e.id),'zhangjiao'];
  ch._big5=true;
 }
-// quân ta đông hơn cho xứng map rộng: mỗi tướng 6 đội lính (trần sức chứa)
+// v6 (TINA 2026-12-19): chuẩn bị gọn — mỗi tướng chỉ 2-3 loại lính đặc
+// trưng, đem tối đa 2-3 đội tùy tướng, mặc định đủ suất.
+const PREP6={
+ liubei:{cap:3,types:['bo','cung','y']},
+ guanyu:{cap:3,types:['thuong','bo','thuan']},
+ zhangfei:{cap:3,types:['thuong','phu','bo']}};
+function p6Spec(k){
+ if(PREP6[k])return PREP6[k];
+ const allow=(genClassStats(k).allow||['bo','thuong','cung']).filter(t=>TROOPS[t]);
+ return{cap:k==='liubei'?3:2,types:allow.slice(0,3)};}
 const _newGameBig=newGame;
 newGame=function(diff){_newGameBig(diff);
- try{const extra={liubei:'cung',guanyu:'thuong',zhangfei:'bo'};
-  for(const k in extra)if(G&&G.hires[k]&&G.hires[k].length<6)G.hires[k].push(extra[k]);
+ try{for(const k in PREP6)if(G&&G.hires)G.hires[k]=[...PREP6[k].types];
+  // kinh tế gọn theo suất mới: thuê đủ đội hết 685 vàng, còn dư mua đồ
+  if(G&&G.gold>1300)G.gold=1300;
   if(typeof save==='function')save();}catch(e){}};
 // ---------- địch giữ cụm: chỉ xông ra khi tướng ta áp sát/bị đánh ----------
 const AGGRO=7;
@@ -8584,7 +8597,7 @@ let _bigForceDraw=true,_bigSig='',_bigDraws=0,_bigLastDraw=0;
 // dấu phiên bản nhìn thấy được: TINA mở trong Messenger dễ dính cache
 // bản cũ, nhìn góc phải trên biết ngay đang ở bản nào
 const _vBadge=document.createElement('div');
-_vBadge.id='big5Version';_vBadge.textContent='bản thử v5';
+_vBadge.id='big5Version';_vBadge.textContent='bản thử v6';
 _vBadge.style.cssText='position:absolute;right:8px;top:50px;z-index:22;'+
  'padding:2px 8px;border-radius:999px;background:rgba(20,26,12,.78);'+
  'border:1px solid rgba(255,216,115,.85);color:#ffe9a8;'+
@@ -8656,7 +8669,7 @@ drawMap=function(){
 // ---------- nhãn bản thử ở màn chính ----------
 function demoTitle(){
  const tag=document.querySelector('#scr-title .sampleTag');
- if(tag)tag.textContent='BẢN THỬ v5 · MAP 1 RỘNG GẤP 5';
+ if(tag)tag.textContent='BẢN THỬ v6 · MAP 1 RỘNG GẤP 5';
  const sub=document.querySelector('#scr-title .subtitle');
  if(sub)sub.textContent='Bản thử riêng cho anh coi: map 1 rộng gấp 5, địch đông hơn, kéo/chụm/minimap — bản chính không đổi';
  document.title='Tam Quốc Lang Chiến — Thử Map 1 rộng gấp 5';
@@ -8679,7 +8692,7 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
 // TINA 2026-12-19: "bỏ phần chuẩn bị xuất quân, chuẩn bị ngay tại trên
 // map luôn, giống như game FE hay langrisser". Thoại xong vào thẳng bản
 // đồ: quân ta đứng sẵn vùng xuất phát sáng, địch đứng yên; chạm tướng mở
-// bảng gọn trên map để dời vị trí/đổi chỗ, thuê/giải tán lính (lính hiện
+// bảng gọn trên map để thuê/giải tán lính đặc trưng (lính hiện
 // ngay quanh tướng), mua trang bị/vật phẩm, đưa tướng vào/rút dự bị;
 // hoàn lại được từng thao tác; bấm Bắt đầu trận mới khóa chuẩn bị.
 // Chỉ áp chương 1 map rộng (bản thử), chương khác giữ màn chuẩn bị cũ.
@@ -8709,24 +8722,30 @@ p5Css.textContent=`
  border-color:#ffb03a;color:#fff3d6;font-size:13.5px}
 #big5PrepHint{font-size:12.5px;color:#e8d5a8;margin-top:4px;line-height:1.3}
 #big5PrepSheet{position:absolute;left:6px;right:6px;bottom:6px;z-index:31;display:none;
- max-height:58%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ max-height:47%;overflow-y:auto;-webkit-overflow-scrolling:touch;
  background:linear-gradient(rgba(43,32,16,.97),rgba(26,19,8,.98));
- border:2px solid #c9a24d;border-radius:14px;padding:8px 10px 10px;
+ border:2px solid #c9a24d;border-radius:14px;padding:7px 8px 8px;
  box-shadow:0 -6px 24px rgba(0,0,0,.6);color:#f5e6c4;
  font-family:'TLSans',system-ui,sans-serif;font-size:13.5px}
 #big5PrepSheet.on{display:block}
 #big5PrepSheet .hd{display:flex;gap:9px;align-items:center}
-#big5PrepSheet .port{width:46px;height:46px;border-radius:10px;flex:none;
+#big5PrepSheet .port{width:38px;height:38px;border-radius:10px;flex:none;
  border:1.5px solid #c9a24d;background-color:#1c2a3a}
-#big5PrepSheet .nm{font-weight:800;color:#ffd873;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#big5PrepSheet .sub{font-size:12.5px;color:#e8d5a8;line-height:1.35}
-#big5PrepSheet .acts{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 2px}
-#big5PrepSheet .acts button{flex:1;min-height:38px;white-space:nowrap;min-width:70px;border-radius:10px;
+#big5PrepSheet .nm{font-weight:800;color:#ffd873;font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#big5PrepSheet .sub{font-size:11.5px;color:#e8d5a8;line-height:1.35}
+#big5PrepSheet .acts{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 2px}
+#big5PrepSheet .acts button{flex:1;min-height:34px;white-space:nowrap;min-width:70px;border-radius:10px;
  border:1.5px solid #c9a24d;background:#3a2a14;color:#ffe9b0;
  font-weight:700;font-size:13px;padding:4px 6px}
 #big5PrepSheet .acts button.sel{background:#8a5a16;color:#fff3d6}
 #big5PrepSheet .acts button:disabled{opacity:.42}
-#big5PrepSheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
+#big5PrepSheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+#big5PrepSheet .grid.troops{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
+#big5PrepSheet .cell.troop{flex-direction:column;align-items:stretch;gap:2px;padding:4px 5px;min-height:0;text-align:center}
+#big5PrepSheet .cell.troop .ti{font-size:11.5px;line-height:1.2}
+#big5PrepSheet .cell.troop .pmrow{display:flex;align-items:center;justify-content:space-between;gap:2px}
+#big5PrepSheet .cell.troop .pm{width:26px;height:28px;font-size:15px;border-radius:7px}
+#big5PrepSheet .cell.troop .cnt{min-width:14px;font-size:13px}
 #big5PrepSheet .cell{display:flex;align-items:center;gap:5px;
  background:rgba(0,0,0,.28);border:1px solid rgba(201,162,77,.45);
  border-radius:10px;padding:4px 6px;min-height:44px}
@@ -8745,7 +8764,7 @@ p5Css.textContent=`
 document.head.appendChild(p5Css);
 const p5Bar=document.createElement('div');
 p5Bar.id='big5PrepBar';
-p5Bar.innerHTML=`<div class="row"><span class="ttl">⚑ Chuẩn bị v5</span>
+p5Bar.innerHTML=`<div class="row"><span class="ttl">⚑ Chuẩn bị</span>
  <span class="gold" id="p5Gold">💰 0</span>
  <button id="p5Undo" title="Hoàn lại thao tác chuẩn bị">↩ Hoàn lại</button>
  <button id="p5Gens">👥 Tướng</button></div>
@@ -8845,7 +8864,7 @@ function p5RenderSheet(){
     const dep=G.deploy.includes(k),lord=k===p5Lord();
     return `<div class="cell"><div class="ti"><b>${dep?'⭐':'☆'} ${GENS[k].name}</b>
      Lv${G.roster[k].level}${lord?' · chủ công':''}<br>
-     <small>${dep?(G.hires[k]||[]).length+' đội lính':'dự bị'}</small></div>
+     <small>${dep?'Lính '+(G.hires[k]||[]).length+'/'+p6Spec(k).cap:'dự bị'}</small></div>
      <button class="pm" data-p5dep="${k}" style="width:auto;padding:0 9px;font-size:12.5px"
       ${lord?'disabled':''}>${dep?'Rút':'Vào'}</button></div>`;}).join('')}</div>`;
   $('p5Close').onclick=()=>{P5.view=P5.sel?'gen':null;p5RenderSheet();};
@@ -8869,7 +8888,7 @@ function p5RenderSheet(){
      if(u)pos[g]=[u.x,u.y];}
     p5RebuildPlayer(pos);
     P5.sel=k;UI.selected=p5GenUnit(k);
-    p5After(GENS[k].name+' vào đội hình — chạm tướng để thuê lính/dời vị trí');
+    p5After(GENS[k].name+' vào đội hình — chạm tướng để thuê lính');
    }
    SFX.tap();});
   return;
@@ -8883,7 +8902,7 @@ function p5RenderSheet(){
   <div class="port" style="${classPortraitStyle(k,portraitFormOfBattle(form),54)}"></div>
   <div><div class="nm">${g.name} Lv${r.level} — ${formTitle(k,form)}</div>
   <div class="sub">Máu ${cs.hp} · Công ${cs.at} · Thủ ${cs.df} · Đi ${cs.move} · MP ${cs.mp}
-  · Vùng ${cs.radius} ô (+${cs.aura}) · tối đa ${cs.cap} đội<br>
+  · Vùng ${cs.radius} ô (+${cs.aura}) · Lính ${(G.hires[k]||[]).length}/${p6Spec(k).cap}<br>
   Kỹ năng: <b>${cs.skill}</b> · Trang bị: ${eq}</div></div>
   <button class="x" id="p5Close">✕</button></div>`;
  if(view==='shop'){
@@ -8919,41 +8938,34 @@ function p5RenderSheet(){
    p5After('Đã tháo '+ITEMS[id].name+' (+'+Math.floor(ITEMS[id].price/2)+' vàng)');});
   return;
  }
- // view 'gen': dời vị trí / đổi chỗ / cửa hàng / dự bị + thuê lính
- const allowRows=[...new Set([...cs.allow.filter(t=>TROOPS[t]),...(G.hires[k]||[])])];
+ // view 'gen' (v6): bỏ dời vị trí/đổi chỗ; chỉ cửa hàng/dự bị +
+ // ô chọn lính nhỏ gọn, mỗi tướng 2-3 loại đặc trưng, suất 2-3 đội
+ const spec=p6Spec(k);
+ const SHORT={bo:'Bộ',thuong:'Thương',thuan:'Thuẫn',cung:'Cung',y:'Y',phu:'Phủ',
+  ky:'Kỵ',muu:'Mưu',no:'Nỏ',kyxa:'Kỵ xạ',thuy:'Thủy',trong:'Trống'};
  p5Sheet.innerHTML=head+`<div class="acts">
-   <button id="p5Move" class="${P5.mode==='move'?'sel':''}" ${dep?'':'disabled'}>👣 Dời vị trí</button>
-   <button id="p5Swap" class="${P5.mode==='swap'?'sel':''}" ${dep?'':'disabled'}>⇄ Đổi chỗ</button>
    <button id="p5Shop">🛒 Cửa hàng</button>
    <button id="p5Reserve" ${k===p5Lord()?'disabled':''}>${dep?'☆ Dự bị':'⭐ Ra trận'}</button>
   </div>
   <div class="sub">${dep
-   ?'Đội lính '+(G.hires[k]||[]).length+'/'+cs.cap+' — bấm + thuê, − giải tán, lính hiện ngay quanh tướng.'
+   ?'Lính '+(G.hires[k]||[]).length+'/'+spec.cap+' đội — lính đặc trưng của '+g.name+', bấm +/− để đổi.'
    :'Tướng dự bị — bấm ⭐ Ra trận để đưa vào vùng xuất phát.'}</div>
-  ${dep?`<div class="grid">${allowRows.map(t=>{
+  ${dep?`<div class="grid troops">${spec.types.map(t=>{
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const n=(G.hires[k]||[]).filter(x=>x===t).length;
-   return `<div class="cell"><div class="ti">${TROOPS[t].icon} <b>${info.name}</b><br>
-    <small>${info.cost} vàng · Máu ${info.maxHp} · Công ${info.at} · Thủ ${info.df}</small></div>
-    <button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
+   return `<div class="cell troop"><div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b><br>
+    <small>${info.cost} vàng</small></div>
+    <div class="pmrow"><button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
     <div class="cnt">${n}</div>
     <button class="pm" data-p5inc="${t}"
-     ${(G.hires[k]||[]).length>=cs.cap||p5Avail()<info.cost?'disabled':''}>+</button></div>`;
+     ${(G.hires[k]||[]).length>=spec.cap||p5Avail()<info.cost?'disabled':''}>+</button></div></div>`;
   }).join('')}</div>`:''}`;
  $('p5Close').onclick=()=>{P5.view=null;P5.mode=null;p5RenderSheet();p5Hint(p5HintDefault());};
- $('p5Move').onclick=()=>{SFX.tap();
-  P5.mode=P5.mode==='move'?null:'move';
-  p5Hint(P5.mode?'👣 Chạm ô sáng trong vùng xuất phát để dời '+g.name+' (chạm tướng khác để đổi chỗ)':p5HintDefault());
-  p5RenderSheet();};
- $('p5Swap').onclick=()=>{SFX.tap();
-  P5.mode=P5.mode==='swap'?null:'swap';
-  p5Hint(P5.mode?'⇄ Chạm tướng khác để đổi chỗ với '+g.name:p5HintDefault());
-  p5RenderSheet();};
  $('p5Shop').onclick=()=>{SFX.tap();P5.view='shop';P5.mode=null;p5RenderSheet();};
  $('p5Reserve').onclick=()=>{SFX.tap();P5.view='gens';p5RenderSheet();};
  p5Sheet.querySelectorAll('[data-p5inc]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.p5inc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
-  if((G.hires[k]||[]).length>=cs.cap){toast('Tối đa '+cs.cap+' đội lính');return;}
+  if((G.hires[k]||[]).length>=spec.cap){toast(g.name+' đem tối đa '+spec.cap+' đội lính');return;}
   if(p5Avail()<info.cost){toast('Không đủ vàng');return;}
   p5PushUndo();
   G.hires[k].push(t);
@@ -8977,7 +8989,7 @@ function p5RenderSheet(){
   SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
 }
 function p5HintDefault(){
- return 'Vùng sáng là nơi xuất phát · chạm tướng để thuê lính/dời vị trí · kéo/chụm/🗺 xem địch · địch đứng yên.';
+ return 'Chạm tướng thuê lính · kéo/chụm xem địch.';
 }
 function p5Enter(){
  const b=B();if(!b)return;
@@ -8991,7 +9003,7 @@ function p5Enter(){
  p5Hint(p5HintDefault());
  p5RefreshBar();p5RenderSheet();
  save();_bigForceDraw=true;
- toast('⚑ Chuẩn bị ngay trên map — chạm tướng để thuê lính, dời vị trí');
+ toast('⚑ Chuẩn bị ngay trên map — chạm tướng để thuê lính');
 }
 function p5Begin(){
  if(!p5Active())return;
@@ -9035,8 +9047,10 @@ showPrep=function(){
  for(const k in GENS)
   if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<max)G.deploy.push(k);
  G.deploy=G.deploy.slice(0,max);
- for(const k of G.deploy)if(!(G.hires[k]||[]).length)
-  G.hires[k]=['bo','thuong','cung'].filter(t=>genClassStats(k).allow.includes(t));
+ for(const k of G.deploy){const spec=p6Spec(k);
+  G.hires[k]=(G.hires[k]||[]).filter(t=>spec.types.includes(t)).slice(0,spec.cap);
+  for(const t of spec.types){if(G.hires[k].length>=spec.cap)break;
+   if(!G.hires[k].includes(t))G.hires[k].push(t);}}
  let guard=0;
  while(hireCost()>G.gold&&guard++<300){
   let done=false;
@@ -9049,34 +9063,9 @@ showPrep=function(){
 };
 // chạm trên map lúc chuẩn bị: chọn tướng / dời / đổi chỗ / xem địch
 function p5Tap(x,y){
+ // v6: không dời vị trí/đổi chỗ nữa — chạm quân ta mở bảng tướng,
+ // chạm địch xem tin, chạm ô trống đóng bảng
  let u=unitAt(x,y)||unitAt(x,y+1);
- if(P5.mode&&P5.sel){
-  const gu=p5GenUnit(P5.sel);
-  if(u&&u.faction==='player'&&u.general&&u.genId!==P5.sel){
-   p5PushUndo();
-   const other=u,ox=other.x,oy=other.y;
-   other.x=gu.x;other.y=gu.y;other.rx=other.x;other.ry=other.y;
-   gu.x=ox;gu.y=oy;gu.rx=gu.x;gu.ry=gu.y;
-   spreadBigFormation();P5.mode=null;
-   p5Hint(p5HintDefault());
-   p5After('⇄ '+GENS[P5.sel].name+' đổi chỗ với '+other.name);
-   return;
-  }
-  if(P5.mode==='move'&&p5Zone(x,y)){
-   const occ=unitAt(x,y);
-   if(occ&&occ.faction==='enemy'){toast('Ô đó có địch');return;}
-   if(terrainCost(gu,x,y)>50){toast('Địa hình đó tướng không đứng được');return;}
-   p5PushUndo();
-   if(occ&&occ!==gu){occ.x=gu.x;occ.y=gu.y;occ.rx=occ.x;occ.ry=occ.y;}
-   gu.x=x;gu.y=y;gu.rx=x;gu.ry=y;
-   spreadBigFormation();P5.mode=null;
-   p5Hint(p5HintDefault());
-   p5After('👣 '+GENS[P5.sel].name+' dời tới vị trí mới');
-   return;
-  }
-  if(P5.mode==='move'){toast('Chỉ dời trong vùng xuất phát sáng');return;}
-  if(P5.mode==='swap'){toast('Chạm tướng khác để đổi chỗ');return;}
- }
  if(u&&u.faction==='player'){
   P5.sel=u.genId;P5.view='gen';P5.enemy=null;
   UI.selected=p5GenUnit(u.genId)||u;
@@ -9123,7 +9112,7 @@ setInterval(()=>{
 window.__BIG5.prep={get active(){return p5Active();},
  get sel(){return P5.sel;},get view(){return P5.view;},
  get mode(){return P5.mode;},get undo(){return P5.undo.length;},
- avail:p5Avail,begin:p5Begin};
+ avail:p5Avail,begin:p5Begin,spec:p6Spec};
 
 })();
 
