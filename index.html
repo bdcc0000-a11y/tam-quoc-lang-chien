@@ -6076,6 +6076,23 @@ panelForecast=function(a,d){targeting=null;hideRadial();_panelForecast(a,d);};
 // kéo bản đồ thì menu bám theo quân (loop layout mỗi khung).
 
 // --- lấp phần màn hình dư ngoài map bằng tranh mờ tối + lưới ô nhẹ ---
+// Tranh địa hình vùng đất thu thật nhỏ (mờ tự nhiên khi phóng lên, Safari
+// không cần ctx.filter). Không bao giờ dùng canvas bản đồ làm nền lấp vì
+// canvas đó đã vẽ quân/huy hiệu/thanh máu -> quân ma ở khoảng thừa.
+let bdTiny=null,bdTinyRegion=0;
+function backdropRegion(){
+ const r=(B()&&B().chapter)||(typeof G!=='undefined'&&G&&G.chapter)||1;
+ return Math.max(1,Math.min(6,r|0||1));}
+function backdropTiny(){
+ const region=backdropRegion();
+ if(bdTiny&&bdTinyRegion===region)return bdTiny;
+ if(typeof hpBg!=='function')return null;
+ const img=hpBg(region);
+ if(!img||!img._ready||!img.width)return null;
+ const t=document.createElement('canvas');t.width=30;t.height=36;
+ const tx=t.getContext('2d');tx.imageSmoothingEnabled=true;
+ tx.drawImage(img,0,0,t.width,t.height);
+ bdTiny=t;bdTinyRegion=region;return t;}
 const _drawMap=drawMap;
 drawMap=function(){_drawMap();
  const c=$('map');if(!c||!B())return;
@@ -6091,20 +6108,36 @@ drawMap=function(){_drawMap();
  for(let x=0;x<=W;x++){ctx.moveTo(mx+x*tile+1,my);ctx.lineTo(mx+x*tile+1,my+mh);}
  for(let y=0;y<=H;y++){ctx.moveTo(mx,my+y*tile+1);ctx.lineTo(mx+mw,my+y*tile+1);}
  ctx.stroke();
- // dải dư trên/dưới/trái/phải: kéo dài mép tranh, mờ + tối dần ra ngoài
- const band=(sx,sy,sw,sh,dx,dy,dw,dh)=>{
-  // kẹp vùng nguồn trong canvas, tránh mép xanh khi map rộng hơn màn hình
-  if(sx<0){sw+=sx;sx=0;} if(sy<0){sh+=sy;sy=0;}
-  sw=Math.min(sw,vw-sx);sh=Math.min(sh,vh-sy);
-  if(dw<=0||dh<=0||sw<=0||sh<=0)return;
-  ctx.save();ctx.filter='blur(11px) brightness(.38) saturate(.8)';
-  ctx.drawImage(c,sx*2,sy*2,sw*2,sh*2,dx,dy,dw,dh);ctx.restore();};
+ // Dải dư trên/dưới/trái/phải: CHỈ tranh địa hình mờ tối, tuyệt đối không
+ // sao chép canvas bản đồ (đã vẽ quân/huy hiệu/thanh máu). Bản cũ kéo dài
+ // mép canvas + ctx.filter blur: Safari iPhone không hỗ trợ ctx.filter nên
+ // quân ma khổng lồ hiện sắc nét ở nền lấp (TINA chụp iPhone SE2 toàn cảnh).
+ // Nay: thu tranh vùng đất xuống thật nhỏ rồi phóng lên = mờ tự nhiên,
+ // không cần ctx.filter, và trong tranh không có quân nào.
  const topH=Math.max(0,my),botY=my+mh,botH=Math.max(0,vh-botY);
  const leftW=Math.max(0,mx),rightX=mx+mw,rightW=Math.max(0,vw-rightX);
- band(mx,my,mw,Math.min(46,mh),0,0,vw,topH);
- band(mx,my+mh-Math.min(46,mh),mw,Math.min(46,mh),0,botY,vw,botH);
- band(mx,my,Math.min(46,mw),mh,0,my,leftW,mh);
- band(mx+mw-Math.min(46,mw),my,Math.min(46,mw),mh,rightX,my,rightW,mh);
+ if(topH>0||botH>0||leftW>0||rightW>0){
+  const tiny=backdropTiny();
+  // tranh phủ kín khung hình (cover), các dải dư cắt từ cùng một nền
+  let dw=vw,dh=vw*715/605;
+  if(dh<vh){dh=vh;dw=vh*605/715;}
+  const dx=(vw-dw)/2,dy=(vh-dh)/2;
+  const band=(bx,by,bw,bh)=>{
+   if(bw<=0||bh<=0)return;
+   ctx.save();ctx.beginPath();ctx.rect(bx,by,bw,bh);ctx.clip();
+   const g=ctx.createLinearGradient(0,0,0,vh);
+   g.addColorStop(0,'#232b12');g.addColorStop(.5,'#171d0b');
+   g.addColorStop(1,'#0d1106');
+   ctx.fillStyle=g;ctx.fillRect(bx,by,bw,bh);
+   if(tiny){ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(tiny,dx,dy,dw,dh);
+    ctx.fillStyle='rgba(7,9,3,.60)';ctx.fillRect(bx,by,bw,bh);}
+   ctx.restore();};
+  band(0,0,vw,topH);
+  band(0,botY,vw,botH);
+  band(0,my,leftW,mh);
+  band(rightX,my,rightW,mh);
+ }
  // viền mềm quanh map thật
  ctx.strokeStyle='rgba(201,162,77,.55)';ctx.lineWidth=2;
  ctx.strokeRect(mx+1,my+1,mw-2,mh-2);
@@ -6199,6 +6232,8 @@ window.__RADIAL={
   btn:+radial.dataset.btn,radius:+radial.dataset.radius}),
  geomFor:(vw,w)=>{const t=Math.max(48,Math.min(72,Math.round(vw/6.4)));return{tile:t,mapW:t*w};},
  pick:(px,py)=>{const u=pickUnit(px,py);return u?u.name:null;},
+ backdrop:()=>({mode:'terrain-painting',usesUnitCanvas:false,
+  region:backdropRegion(),ready:!!backdropTiny()}),
  hide:hideRadial};
 })();
 
