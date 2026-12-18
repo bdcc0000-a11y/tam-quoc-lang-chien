@@ -663,7 +663,7 @@ function troopGradeInfo(type,grade){
   desc:(grade.branch==='A'?'Giáp sáng, cờ lệnh, Thủ vững':'Giáp nặng, vũ khí sáng, xung kích mạnh')+' · '+tr.desc};}
 function gradeBadgeHtml(grade){if(!grade||!grade.tier)return '';
  const info=grade.label?grade:null;
- return `<span class="gradeBadge${grade.tier===2?' t2':''}">${grade.tier===2?'★★':'★'} ${info?info.label:(grade.branch==='A'?'Thống Soái':'Mãnh Tướng')}</span>`;}
+ return `<span class="gradeBadge${grade.tier===2?' t2':''}">${info?info.label:(grade.branch==='A'?'Thống Soái':'Mãnh Tướng')}</span>`;}
 function unitGrade(u){return u&&!u.general?{tier:u.gradeTier||0,branch:u.gradeBranch||null,
  label:u.gradeLabel||'Lính thường',short:u.gradeShort||'Thường'}:null;}
 function applyTroopGrade(u,grade){
@@ -1130,7 +1130,7 @@ const GRADE_CACHE={};
 // lính tăng sáng/bão hòa theo phe + viền tối silhouette quanh sprite để
 // tách khỏi nền cỏ/rừng/nước. Mọi filter áp một lần vào canvas cache.
 function spriteFilter(faction,tier){
- const b=1.13+(tier===2?0.05:tier===1?0.025:0),s=1.34+(tier===2?0.13:tier===1?0.07:0);
+ const b=1.13+(tier===2?0.09:tier===1?0.045:0),s=1.34+(tier===2?0.24:tier===1?0.12:0);
  return faction==='player'
   ?`brightness(${b}) saturate(${s}) contrast(1.06) hue-rotate(10deg)`
   :`brightness(${b}) saturate(${s+0.08}) contrast(1.06)`;}
@@ -1212,15 +1212,7 @@ function drawGradeMark(ctx,cx,cy,size,grade,genId){
  if(!grade||!grade.tier)return;
  const tier=grade.tier;
  ctx.save();
- // dấu cấp gọn ở đế chân: vòng ôm đế phe + sao nhỏ mép đế (không sao trên đầu)
- ctx.strokeStyle=tier===2?'rgba(255,216,115,.95)':'rgba(205,232,255,.9)';
- ctx.lineWidth=tier===2?2:1.6;ctx.beginPath();
- ctx.ellipse(cx,cy+size*0.42,size*0.365,size*0.11,0,0,7);ctx.stroke();
- ctx.font=`bold ${tier===2?9:10}px TLSerif`;ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillStyle=tier===2?'#ffd873':'#d9efff';
- ctx.strokeStyle='rgba(20,14,6,.9)';ctx.lineWidth=2.4;
- const stars=tier===2?'★★':'★';
- ctx.strokeText(stars,cx+size*0.34,cy+size*0.50);ctx.fillText(stars,cx+size*0.34,cy+size*0.50);
+
  ctx.restore();}
 function drawTypeBadge(ctx,type,faction,cx,cy,tile){
  if(!type||!TROOPS[type])return;
@@ -1920,7 +1912,7 @@ function duelSide(u,att){return u===att?'L':'R';} // tấn công luôn trái, ph
 const easeOut=p=>1-Math.pow(1-p,3),easeIn=p=>p*p;
 async function playDuel(att,def,f,skillName,skillOpts){
  rollForecast(f);
- if(!duelAnimOn){
+ if(!duelAnimOn){lastDuelInfo={waves:2,simultaneous:true,rounds:[{dmg:Math.ceil(f.dmg/2),counter:Math.ceil(f.counter/2)},{dmg:f.dmg-Math.ceil(f.dmg/2),counter:f.counter-Math.ceil(f.counter/2)}],totalDmg:f.dmg,totalCounter:f.counter};
   if(skillOpts){skillOpts.apply();return;}
   dealDamage(def,f.dmg);applySplash(att,def,f.dmg);applyStun(att,def);
   addFloat(def.x,def.y,(f.crit?'CHÍ MẠNG -':f.weak?'đòn yếu -':'-')+f.dmg,
@@ -2155,16 +2147,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
    ctx.drawImage(img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h);
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
   ctx.restore();
-  if(s.grade&&s.grade.tier&&!fallen){ // dấu cấp gọn ở đế chân: vòng ôm đế phe + sao nhỏ mép đế
-   const t2=s.grade.tier===2;
-   ctx.save();ctx.strokeStyle=t2?'rgba(255,216,115,.9)':'rgba(205,232,255,.85)';
-   ctx.lineWidth=t2?1.9:1.5;ctx.beginPath();
-   ctx.ellipse(s.x,s.y+2.5,w*0.365,4.4,0,0,7);ctx.stroke();
-   ctx.font=`bold ${t2?7.5:8}px TLSerif`;ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillStyle=t2?'#ffd873':'#d9efff';ctx.strokeStyle='rgba(20,14,6,.9)';ctx.lineWidth=2.2;
-   const stars=t2?'★★':'★',bx=s.x+(side==='L'?1:-1)*w*0.34;
-   ctx.strokeText(stars,bx,s.y+6.5);ctx.fillText(stars,bx,s.y+6.5);
-   ctx.restore();}};
+  };
  const drawParts=(now,layer)=>{
   for(let i=parts.length-1;i>=0;i--){const p=parts[i],age=now-p.t0;
    if(age<0)continue;
@@ -2364,12 +2347,14 @@ async function playDuel(att,def,f,skillName,skillOpts){
  $('duel').dataset.phase='formation';
  await animate(70,()=>{ // ranks dressed, drums already rolling into it
   for(const s of squadL.concat(squadR)){s.x=s.hx;s.y=s.hy;s.frame=0;s.tilt=0;}});
- // V24 BATTLE MỘT ĐỢT ĐỒNG THỜI: hai đội dàn quân -> cùng lao vào /
- // bắn một đợt duy nhất -> sát thương HAI BÊN tính và hiện cùng lúc
- // (lính hai bên ngã cùng lúc, VS hai bên tụt cùng lúc, số sát thương
- // bay hai phía) -> rút về kết thúc. Không còn đợt phản đòn thứ hai.
+ // BATTLE 2 HIỆP ĐỒNG THỜI: hai đội dàn quân -> hiệp 1 cùng lao vào /
+ // bắn, tách ra lấy đà -> hiệp 2 lao vào/bắn tiếp -> rút về kết thúc.
+ // Sát thương hai bên vẫn tính đồng thời theo quân số hiện tại, tổng
+ // giữ nguyên như một đợt cũ, chỉ chia đôi ra hai hiệp cho đã mắt.
  const clash=async()=>{
-  lastDuelInfo.waves=1;lastDuelInfo.simultaneous=true;
+  // BATTLE 2 HIỆP (2026-12-18): hai đội lao vào/bắn hiệp 1, tách ra
+  // lấy đà, lao vào/bắn tiếp hiệp 2; tổng sát thương giữ nguyên.
+  lastDuelInfo.waves=2;lastDuelInfo.simultaneous=true;
   lastDuelInfo.defenderFoughtBack=f.counter>0;
   const distTiles=f.dist!==undefined?f.dist:dist(att,def);
   const aRanged=isRangedType(att),dRanged=isRangedType(def);
@@ -2385,26 +2370,49 @@ async function playDuel(att,def,f,skillName,skillOpts){
     my:200+(s.hy-200)*0.92+Math.cos(s.seed*7.13)*4};};
   for(const s of aliveL)Object.assign(s,slot(s,-1,aShoots,aMelee,dShoots));
   for(const s of aliveR)Object.assign(s,slot(s,1,dShoots,dMelee,aShoots));
-  const fallersFor=(squad,unit,dmg)=>{
+  // Chia đôi tổng sát thương: hiệp 1 làm tròn lên, hiệp 2 phần còn
+  // lại, tổng đúng bằng một đợt cũ. Chí mạng/dao động đã quay một lần
+  // trong rollForecast cho cả trận, không quay lại từng hiệp.
+  const splitDmg=total=>{const a=Math.ceil(total/2);return[a,total-a];};
+  const [dmg1,dmg2]=splitDmg(f.dmg),[counter1,counter2]=splitDmg(f.counter);
+  const critRound=dmg1>dmg2?1:2,counterCritRound=counter1>counter2?1:2;
+  // một bên đã gục ngay hiệp 1 thì không đánh hiệp 2 vào xác: diễn một
+  // đợt như cũ, tổng sát thương vẫn áp đủ ở cuối đợt.
+  const wiped1=(right.hp-dmg1<=0)||(f.counter>0&&left.hp-counter1<=0);
+  lastDuelInfo.rounds=[{dmg:dmg1,counter:counter1},{dmg:dmg2,counter:counter2}];
+  lastDuelInfo.totalDmg=f.dmg;lastDuelInfo.totalCounter=f.counter;
+  lastDuelInfo.wipedRound1=wiped1;
+  const countAfter=(unit,dmg)=>Math.max(0,Math.ceil(Math.max(0,unit.hp-dmg)/unit.maxHp*10));
+  const fallersFor=(squad,unit,dmg,dmgFirst)=>{
    const before=duelCount(unit);
-   const after=Math.max(0,Math.ceil(Math.max(0,unit.hp-dmg)/unit.maxHp*10));
+   const after=countAfter(unit,dmg),mid=countAfter(unit,dmgFirst);
    const cand=squad.filter(s=>!s.dead&&!(s.gen&&after>0))
-    .sort((a,b)=>a.rank-b.rank||Math.abs(a.hy-200)-Math.abs(b.hy-200));
-   return{before,after,set:new Set(cand.slice(0,Math.max(0,before-after)))};};
-  const fallR=fallersFor(squadR,right,f.dmg);
-  const fallL=fallersFor(squadL,left,f.counter);
+    .sort((a,b)=>(a.gen?1:0)-(b.gen?1:0)||a.rank-b.rank||Math.abs(a.hy-200)-Math.abs(b.hy-200));
+   return{before,after,mid,list:cand.slice(0,Math.max(0,before-after))};};
+  const fallR=fallersFor(squadR,right,f.dmg,dmg1);
+  const fallL=fallersFor(squadL,left,f.counter,counter1);
   const fallP=new Map();
-  const seedFall=(info)=>{[...info.set]
-   .sort((a,b)=>Math.sin(a.seed*39.7)-Math.sin(b.seed*39.7))
-   .forEach((s,i)=>fallP.set(s,0.34+0.34*(i+0.5)/Math.max(1,info.set.size)));};
-  seedFall(fallR);seedFall(fallL); // cùng một nhịp ngã hai bên
-  let shownL=fallL.before,shownR=fallR.before,applied=false,impacted=false,lastVolley=-1;
+  const seedFall=(info)=>{const n1=Math.max(0,info.before-info.mid);
+   info.list.forEach((s,i)=>{
+    if(wiped1)fallP.set(s,0.34+0.34*(i+0.5)/Math.max(1,info.list.length));
+    else if(i<n1)fallP.set(s,0.20+0.18*(i+0.5)/Math.max(1,n1));
+    else fallP.set(s,0.68+0.18*(i-n1+0.5)/Math.max(1,info.list.length-n1));});};
+  seedFall(fallR);seedFall(fallL); // lính ngã chia hai hiệp theo máu từng hiệp
+  let shownL=fallL.before,shownR=fallR.before,applied1=false,applied2=false;
+  let impacted1=false,impacted2=false,broke=false,charged2=false,lastVolley=-1;
   const hpL0=left.hp,hpR0=right.hp;
-  const applyBoth=()=>{if(applied)return;applied=true;
-   dealDamage(right,f.dmg);applySplash(att,def,f.dmg);applyStun(att,def);
-   if(f.counter>0){dealDamage(left,f.counter);applySplash(def,att,f.counter);applyStun(def,att);}
+  const applyRound=n=>{
+   if(n===1){if(applied1)return;applied1=true;
+    dealDamage(right,dmg1);
+    if(f.counter>0)dealDamage(left,counter1);}
+   else{if(applied2)return;applied2=true;applyRound(1);
+    if(dmg2>0&&right.hp>0)dealDamage(right,dmg2);
+    if(counter2>0&&left.hp>0)dealDamage(left,counter2);
+    applySplash(att,def,f.dmg);applyStun(att,def);
+    if(f.counter>0){applySplash(def,att,f.counter);applyStun(def,att);}}
    lc=duelCount(left);rc=duelCount(right);
    hpLF=left.hp/left.maxHp;hpRF=right.hp/right.maxHp;updPanel();};
+  const applyBoth=()=>applyRound(2);
   const volley=(from,to,sign,attType)=>{const isMage=attType==='muu';
    const shooters=from.filter(s=>!s.dead&&s.fallAt<0);
    const targets=to.filter(s=>!s.dead&&s.fallAt<0);
@@ -2491,38 +2499,60 @@ async function playDuel(att,def,f,skillName,skillOpts){
     }else{const q=easeOut(Math.min(1,(p-0.75)/0.25));
      s.x=s.mx+(s.hx-s.mx)*q;s.y=s.my+(s.hy-s.my)*q-Math.abs(Math.sin(t*15+s.seed))*1.8*(q<1?1:0);
      s.frame=q>=1?0:runFrame(t,s.seed);s.tilt=0;}}};
-  SFX.charge();SFX.warCry();
-  await animate(1150,(p,t)=>{
-   $('duel').dataset.phase=p<0.25?'rush':p<0.75?'clash':'retreat';
-   bannerAmp=p>=0.25&&p<0.75?2.2:1.1;
-   moveSide(aliveL,-1,aShoots,aMelee,p,t);
-   moveSide(aliveR,1,dShoots,dMelee,p,t);
-   if(!impacted&&p>=0.27){impacted=true; // va chạm duy nhất, hai bên cùng lúc
-    shake=5;flashA=0.32;SFX.clash();SFX.melee();
-    spawnSmoke(VX,205,7,1.05);
-    for(let i=0;i<8;i++)spawnDust(VX+(Math.random()-0.5)*90,150+i*14,1,16);
-    const rel=counterRelation(att,def);
+  const impactRound=n=>{
+   const dShown=wiped1?f.dmg:(n===1?dmg1:dmg2);
+   const cShown=wiped1?f.counter:(n===1?counter1:counter2);
+   shake=n===2?6.5:5;flashA=n===2?0.38:0.32;
+   if(!duelSkip&&SFX.battleRound)SFX.battleRound(n,{attType:att.type,defType:def.type,
+    attGen:!!att.general,defGen:!!def.general,crit:!!f.crit||!!f.counterCrit,
+    kill:(n===2||wiped1)&&(right.hp-f.dmg<=0||left.hp-f.counter<=0),
+    ranged:aShoots||dShoots,counter:f.counter>0});
+   else if(!duelSkip){SFX.clash();SFX.melee();}
+   spawnSmoke(VX,205,n===2?9:7,n===2?1.2:1.05);
+   for(let i=0;i<8;i++)spawnDust(VX+(Math.random()-0.5)*90,150+i*14,1,16);
+   const rel=counterRelation(att,def);
+   const relRound=rel.kind==='counter'?critRound:counterCritRound;
+   if(wiped1||n===relRound){
     if(rel.kind==='counter')
      spawnFx('text',VX,68,1,{text:'▲ KHẮC CHẾ +'+rel.pct+'%',col:'140,255,150',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});
     else if(rel.kind==='countered')
-     spawnFx('text',VX,68,1,{text:'▼ BỊ KHẮC −'+rel.pct+'%',col:'255,150,120',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});
-    // số sát thương hai phía hiện đồng thời
-    spawnFx('text',VX+86,118,1,{text:(f.crit?'CHÍ MẠNG -':f.weak?'đòn yếu -':'-')+f.dmg,
-     col:f.crit?'255,216,115':'255,190,100',size:f.crit?21:f.weak?20:27,life:1100,spread:2,spreadY:2,vy:0,vx:0});
-    if(f.counter>0)
-     spawnFx('text',VX-86,118,1,{text:(f.counterCrit?'CHÍ MẠNG -':f.counterWeak?'đòn yếu -':'-')+f.counter,
-      col:f.counterCrit?'255,216,115':'255,140,110',size:f.counterCrit?21:f.counterWeak?20:27,life:1100,spread:2,spreadY:2,vy:0,vx:0});
-    else if(dHolds)
-     spawnFx('text',VX-86,118,1,{text:'ngoài tầm',col:'200,225,255',size:16,life:900,spread:2,spreadY:2,vy:0,vx:0});
-    for(const s of aliveL.slice(0,4)){const tgt=aliveR[Math.floor(Math.random()*aliveR.length)];
-     if(tgt)hitFx(tgt,1,att);}
-    if(f.counter>0)for(const s of aliveR.slice(0,4)){
-     const tgt=aliveL[Math.floor(Math.random()*aliveL.length)];
-     if(tgt)hitFx(tgt,-1,def);}}
-   if(p>0.08&&p<0.72&&t-lastVolley>0.3){lastVolley=t;
+     spawnFx('text',VX,68,1,{text:'▼ BỊ KHẮC −'+rel.pct+'%',col:'255,150,120',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});}
+   // số sát thương từng hiệp, chữ chí mạng/đòn yếu ở hiệp phần lớn hơn
+   if(dShown>0)
+    spawnFx('text',VX+86,118,1,{text:((wiped1||n===critRound)&&f.crit?'CHÍ MẠNG -':(wiped1||n===critRound)&&f.weak?'đòn yếu -':'-')+dShown,
+     col:f.crit&&(wiped1||n===critRound)?'255,216,115':'255,190,100',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
+   if(cShown>0)
+    spawnFx('text',VX-86,118,1,{text:((wiped1||n===counterCritRound)&&f.counterCrit?'CHÍ MẠNG -':(wiped1||n===counterCritRound)&&f.counterWeak?'đòn yếu -':'-')+cShown,
+     col:f.counterCrit&&(wiped1||n===counterCritRound)?'255,216,115':'255,140,110',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
+   else if(dHolds&&n===1)
+    spawnFx('text',VX-86,118,1,{text:'ngoài tầm',col:'200,225,255',size:16,life:900,spread:2,spreadY:2,vy:0,vx:0});
+   for(const s of aliveL.slice(0,4)){const tgt=aliveR[Math.floor(Math.random()*aliveR.length)];
+    if(tgt)hitFx(tgt,1,att);}
+   if(f.counter>0)for(const s of aliveR.slice(0,4)){
+    const tgt=aliveL[Math.floor(Math.random()*aliveL.length)];
+    if(tgt)hitFx(tgt,-1,def);}};
+  SFX.charge();SFX.warCry();
+  await animate(wiped1?1150:1750,(p,t)=>{
+   // q: tiến trình một đợt (lao vào -> hỗn chiến -> rút) dùng lại cho
+   // từng hiệp; giữa hai hiệp q giữ ở thế tách ra lấy đà.
+   const q=wiped1?p:(p<0.45?(p/0.45)*0.88:p<0.55?0.88:0.12+0.88*((p-0.55)/0.45));
+   $('duel').dataset.phase=wiped1?(p<0.25?'rush':p<0.75?'clash':'retreat')
+    :(p<0.16?'rush1':p<0.45?'clash1':p<0.55?'separate':p<0.68?'rush2':p<0.92?'clash2':'retreat');
+   bannerAmp=(q>=0.25&&q<0.75)?2.2:1.1;
+   moveSide(aliveL,-1,aShoots,aMelee,q,t);
+   moveSide(aliveR,1,dShoots,dMelee,q,t);
+   if(!impacted1&&p>=(wiped1?0.27:0.17)){impacted1=true;impactRound(1);}
+   if(!wiped1&&!broke&&p>=0.45){broke=true;lastVolley=-1;
+    if(!duelSkip&&SFX.roundBreak)SFX.roundBreak();}
+   if(!wiped1&&!charged2&&p>=0.55){charged2=true;
+    if(!duelSkip&&SFX.roundCharge)SFX.roundCharge(att.type,def.type);}
+   if(!wiped1&&!impacted2&&p>=0.63){impacted2=true;impactRound(2);}
+   const volleyWindow=wiped1?(p>0.08&&p<0.72):((p>0.05&&p<0.42)||(p>0.57&&p<0.90));
+   if(volleyWindow&&t-lastVolley>0.3){lastVolley=t;
     if(aShoots)volley(aliveL,aliveR,1,att.type);
-    if(dShoots)volley(aliveR,aliveL,-1,def.type);} // tên/phép hai chiều cùng lúc
-   if(p>=0.3&&p<0.72&&Math.random()<0.35){ // thép va nhẹ, không khói lửa rối
+    if(dShoots)volley(aliveR,aliveL,-1,def.type);} // mỗi hiệp một loạt tên/phép
+   const hitWindow=wiped1?(p>=0.3&&p<0.72):((p>=0.18&&p<0.43)||(p>=0.64&&p<0.89));
+   if(hitWindow&&Math.random()<0.35){
     const s=aliveL[Math.floor(Math.random()*aliveL.length)];
     const tgt=aliveR[Math.floor(Math.random()*aliveR.length)];
     if(s&&tgt&&!s.archer)hitFx(tgt,1,att);
@@ -2530,23 +2560,25 @@ async function playDuel(att,def,f,skillName,skillOpts){
      const s2=aliveR[Math.floor(Math.random()*aliveR.length)];
      const tgt2=aliveL[Math.floor(Math.random()*aliveL.length)];
      if(s2&&tgt2&&!s2.archer)hitFx(tgt2,-1,def);}}
-   // lính hai bên ngã cùng một nhịp, VS hai bên tụt cùng lúc
+   // lính ngã theo hiệp, VS tụt từng phần
    for(const[s,fp]of fallP){
     if(p>=fp&&s.fallAt<0){s.fallAt=performance.now();s.dead=true;
      spawnBlood(s);SFX.thud();
      if(squadL.includes(s)){shownL=Math.max(fallL.after,shownL-1);lc=shownL;}
      else{shownR=Math.max(fallR.after,shownR-1);rc=shownR;}
      updPanel();}}
-   const prog=Math.min(1,Math.max(0,(p-0.3)/0.4));
-   hpRF=Math.max(0,(hpR0-f.dmg*prog))/right.maxHp;
-   hpLF=Math.max(0,(hpL0-f.counter*prog))/left.maxHp;
+   const prog1=wiped1?Math.min(1,Math.max(0,(p-0.3)/0.4)):Math.min(1,Math.max(0,(p-0.17)/0.23));
+   const prog2=wiped1?prog1:Math.min(1,Math.max(0,(p-0.63)/0.23));
+   hpRF=Math.max(0,(hpR0-(wiped1?f.dmg*prog1:dmg1*prog1+dmg2*prog2)))/right.maxHp;
+   hpLF=Math.max(0,(hpL0-(wiped1?f.counter*prog1:counter1*prog1+counter2*prog2)))/left.maxHp;
    updPanel();
    const now=performance.now();
    for(const s of squadL.concat(squadR))if(s.fallAt>0)
     s.fall=Math.min(1,(now-s.fallAt)/(460*spd));
-   if(p>=0.55)applyBoth();
+   if(wiped1){if(p>=0.55)applyBoth();}
+   else{if(p>=0.36)applyRound(1);if(p>=0.84)applyRound(2);}
   });
-  for(const s of [...fallL.set,...fallR.set])if(s.fallAt<0){
+  for(const s of [...fallL.list,...fallR.list])if(s.fallAt<0){
    s.fallAt=performance.now();s.dead=true;spawnBlood(s);}
   applyBoth();
   $('duel').dataset.phase='regroup';
@@ -3641,8 +3673,8 @@ const MELODY=[262,294,330,392,440,392,330,294,262,294,330,262,220,262,294,330];
 function startMusic(){if(musicTimer||!soundOn)return;
  musicTimer=setInterval(()=>{if(!soundOn||UI.screen==='title')return;
   const f=MELODY[musicStep%MELODY.length];musicStep++;
-  beep(f,0.42,'triangle',0.022);
-  if(musicStep%4===0)beep(f/2,0.8,'sine',0.02);},460);}
+  beep(f,0.42,'triangle',0.022*(Date.now()<(window.__musicDuckUntil||0)?0.3:1));
+  if(musicStep%4===0)beep(f/2,0.8,'sine',0.02*(Date.now()<(window.__musicDuckUntil||0)?0.3:1));},460);}
 function toggleSound(){soundOn=!soundOn;
  $('btnSound1').textContent=soundOn?'♪':'✕';$('btnSound2').textContent=soundOn?'♪':'✕';
  if(soundOn)startMusic();}
@@ -6417,7 +6449,7 @@ window.__WIDE={pad:PAD,stats:wideStats,
 
 // ---------- 2) ÂM THANH ĐÁNH NHAU: BẢN GHI VŨ KHÍ THẬT CC0 ----------
 const RAW=(typeof __BATTLE_AUDIO!=='undefined')?__BATTLE_AUDIO:{};
-const buffers={};let decoding=null,master=null,voices=0,lastThud=0;
+const buffers={};let decoding=null,master=null,lastThud=0;const voiceSlots=[];
 function audioCtx(){
  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
   if(AC.state==='suspended')AC.resume();
@@ -6446,27 +6478,41 @@ const SWINGS=['swing1','swing2','swing3','swing4','swing5','swing6'];
 const CLASHES=['clash1','clash2','clash3','clash4','clash5','clash6','clash7','clash8'];
 // phát một bản ghi: giới hạn 8 tiếng cùng lúc (ưu tiên tiếng quan trọng),
 // pan stereo nhẹ, tốc độ/âm lượng dao động nhỏ cho tự nhiên
+const playLog=[];
+const spdDiv=()=>{try{return (typeof duelSpeed!=='undefined'&&duelSpeed)?duelSpeed:1;}catch(e){return 1;}};
+function duckMusic(ms){window.__musicDuckUntil=Date.now()+(ms||700);}
 function play(name,opt){
  if(!soundOn)return;
  opt=opt||{};
  const prio=opt.prio||1;
- if(voices>=10||(voices>=8&&prio<3))return;
  const ctx=audioCtx();if(!ctx)return;
  const buf=buffers[name];
  if(!buf){decodeAll();return;}
+ // trần tiếng tính theo chồng lấp thật tại thời điểm phát (tiếng hẹn
+ // giờ tương lai không khóa oan hiệp 2), tối đa 10 cùng lúc
+ const startAt=performance.now()+(opt.delay||0)/spdDiv()*1000;
+ for(let i=voiceSlots.length-1;i>=0;i--)
+  if(voiceSlots[i].end<startAt-2000)voiceSlots.splice(i,1);
+ const overlap=voiceSlots.filter(v=>v.start<=startAt&&v.end>startAt).length;
+ if(overlap>=10||(overlap>=8&&prio<3))return;
  try{
   const src=ctx.createBufferSource();src.buffer=buf;
   src.playbackRate.value=(opt.rate||1)*(0.94+Math.random()*0.12);
   const g=ctx.createGain();g.gain.value=opt.vol===undefined?0.5:opt.vol;
   let node=g;
+  if(opt.lp){const lp=ctx.createBiquadFilter();lp.type='lowpass';
+   lp.frequency.value=opt.lp;g.connect(lp);node=lp;}
   if(ctx.createStereoPanner){
    const p=ctx.createStereoPanner();
    p.pan.value=Math.max(-0.7,Math.min(0.7,opt.pan||0));
    g.connect(p);node=p;}
   src.connect(g);node.connect(master);
-  voices++;
-  src.onended=()=>{voices=Math.max(0,voices-1);};
-  src.start(ctx.currentTime+(opt.delay||0));
+  playLog.push({name,vol:g.gain.value,delay:(opt.delay||0)/spdDiv(),
+   rate:src.playbackRate.value,at:performance.now()});
+  if(playLog.length>400)playLog.splice(0,playLog.length-400);
+  voiceSlots.push({start:startAt,
+   end:startAt+buf.duration/Math.max(0.2,src.playbackRate.value)*1000});
+  src.start(ctx.currentTime+(opt.delay||0)/spdDiv());
  }catch(e){}
 }
 const swing=(delay,vol,pan)=>play(pick(SWINGS),{delay:delay||0,vol:vol===undefined?0.42:vol,pan:pan||0});
@@ -6475,7 +6521,7 @@ const clash=(delay,vol,pan,prio)=>play(pick(CLASHES),
 function softDrum(delay,vol){ // trống trầm mềm, không chói
  if(!soundOn)return;
  try{const ctx=audioCtx();if(!ctx)return;
-  const t=ctx.currentTime+(delay||0);
+  const t=ctx.currentTime+(delay||0)/spdDiv();
   const o=ctx.createOscillator(),g=ctx.createGain();
   o.type='sine';o.frequency.setValueAtTime(112,t);
   o.frequency.exponentialRampToValueAtTime(44,t+0.3);
@@ -6483,16 +6529,18 @@ function softDrum(delay,vol){ // trống trầm mềm, không chói
   g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
   o.connect(g);g.connect(master);o.start(t);o.stop(t+0.36);}catch(e){}
 }
-function softNoise(delay,vol,fc,dur){ // hơi gió/tên bay, lọc trầm không rít
+function softNoise(delay,vol,fc,dur,fc2){ // hơi gió/tên bay, lọc trầm không rít
  if(!soundOn)return;
  try{const ctx=audioCtx();if(!ctx)return;
-  const t=ctx.currentTime+(delay||0),d=dur||0.16;
+  const t=ctx.currentTime+(delay||0)/spdDiv(),d=dur||0.16;
   const len=Math.max(1,ctx.sampleRate*d);
   const buf=ctx.createBuffer(1,len,ctx.sampleRate),ch=buf.getChannelData(0);
   for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);
   const src=ctx.createBufferSource();src.buffer=buf;
   const bp=ctx.createBiquadFilter();bp.type='bandpass';
-  bp.frequency.value=fc||900;bp.Q.value=0.7;
+  bp.frequency.setValueAtTime(fc||900,t);
+  if(fc2)bp.frequency.exponentialRampToValueAtTime(fc2,t+d);
+  bp.Q.value=0.7;
   const g=ctx.createGain();g.gain.value=vol||0.05;
   src.connect(bp);bp.connect(g);g.connect(master);
   src.start(t);}catch(e){}
@@ -6500,74 +6548,147 @@ function softNoise(delay,vol,fc,dur){ // hơi gió/tên bay, lọc trầm không
 // nạp sẵn khi người chơi chạm lần đầu (tránh trễ tiếng trận đầu)
 document.addEventListener('pointerdown',()=>{decodeAll();},{once:true});
 
-// --- thay tiếng battle: vung + thép chạm + thụp, phối theo lớp ---
-SFX.march=()=>{softDrum(0,0.10);softDrum(0.16,0.08);softDrum(0.32,0.10);
- play('unsheathe',{delay:0.08,vol:0.30,prio:2});};
-SFX.charge=()=>{for(let i=0;i<7;i++)softDrum(i*0.07,0.06+i*0.012);
- swing(0.1,0.30,-0.2);swing(0.3,0.34,0.2);};
-SFX.warCry=()=>{play('unsheathe',{vol:0.4,prio:2});
- softDrum(0,0.14);softDrum(0.14,0.11);swing(0.2,0.3,0);};
-SFX.clash=()=>{clash(0,0.62,-0.15,3);clash(0.09,0.5,0.18,3);
- clash(0.2,0.42,-0.05);softDrum(0,0.16);};
+// --- thay tiếng battle: phối lớp theo hiệp/binh chủng (2026-12-18) ---
+// TINA chê âm thanh vẫn chưa đã + battle nay đánh 2 hiệp: mở màn rút
+// kiếm/trống dồn, hiệp 1 thép chạm lớp dày, tách ra trống + hơi trận,
+// hiệp 2 va chạm nặng hơn, kết liễu/chí mạng tiếng chốt sâu. Vẫn chỉ
+// dùng bản ghi vũ khí thật CC0, biến đổi rate/pan/lọc trầm; trần tiếng
+// ở play() và compressor giữ nguyên chống vỡ/chói loa điện thoại.
+const BOW_TYPES=['cung','no','kyxa','hoatien'];
+function typeHit(type,delay,pan,vol,round){
+ const v=vol||1,r2=round===2;
+ if(BOW_TYPES.includes(type)){ // dây cung bật + tên vút + trúng đích
+  softNoise(delay,0.05*v,2600,0.07,1400);
+  swing(delay+0.02,0.16*v,pan);
+  softNoise(delay+0.05,0.055*v,1700,0.24,700);
+  clash(delay+0.3,0.2*v,pan,1);}
+ else if(type==='ky'||type==='kyxa'){ // vó ngựa dồn + thép chạm
+  for(let i=0;i<4;i++)softDrum(delay+i*0.07,(0.05+i*0.02)*v);
+  swing(delay+0.1,0.36*v,pan);clash(delay+0.24,0.55*v,pan,3);}
+ else if(type==='thuong'||type==='truongthuong'){ // đâm thẳng nhanh, thép rít
+  swing(delay,0.34*v,pan);play(pick(CLASHES),{delay:delay+0.06,vol:0.5*v,pan,rate:1.18,prio:2});
+  play(pick(SWINGS),{delay:delay+0.16,vol:0.26*v,pan,rate:1.25});}
+ else if(type==='muu'){play('magic',{delay,vol:0.4*v,rate:r2?0.8:0.92,pan,prio:2});
+  softNoise(delay,0.05*v,600,0.35,240);}
+ else if(type==='congthanh'||type==='maybanda'){ // đá/đạn nặng, thụp sâu
+  softDrum(delay,0.24*v);softNoise(delay,0.08*v,300,0.4,120);
+  play(pick(CLASHES),{delay:delay+0.12,vol:0.45*v,pan,rate:0.72,lp:900,prio:2});}
+ else if(type==='phu'||type==='chuy'){ // rìu/chùy nặng, thép trầm
+  swing(delay,0.4*v,pan);
+  play(pick(CLASHES),{delay:delay+0.09,vol:0.62*v,pan,rate:0.78,lp:1400,prio:3});
+  softDrum(delay+0.08,0.18*v);}
+ else if(type==='thichkhach'){swing(delay,0.3*v,pan);
+  play(pick(CLASHES),{delay:delay+0.05,vol:0.42*v,pan,rate:1.3,prio:2});}
+ else if(type==='trong'){softDrum(delay,0.2*v);softDrum(delay+0.18,0.16*v);
+  softDrum(delay+0.36,0.2*v);}
+ else if(type==='y'){play('magic',{delay,vol:0.26*v,rate:1.18,pan,prio:1});}
+ else if(type==='thuy'){softNoise(delay,0.06*v,800,0.3,350);
+  swing(delay+0.04,0.34*v,pan);clash(delay+0.14,0.48*v,pan,2);}
+ else{ // bộ/thuẫn/trọng giáp/song đao: vung + thép chạm hai lớp
+  swing(delay,0.38*v,pan);clash(delay+0.07,0.55*v,pan,3);
+  clash(delay+0.19,0.4*v,-pan,2);if(type==='songdao')swing(delay+0.2,0.3*v,pan);}
+}
+SFX.march=()=>{ // mở màn: trống dồn tăng dần + rút kiếm
+ duckMusic(600);
+ [0,0.14,0.26,0.36].forEach((d,i)=>softDrum(d,0.08+i*0.025));
+ play('unsheathe',{delay:0.1,vol:0.42,prio:3});
+ swing(0.3,0.3,-0.25);swing(0.38,0.3,0.25);};
+SFX.charge=()=>{for(let i=0;i<8;i++)softDrum(i*0.065,0.05+i*0.014);
+ swing(0.12,0.34,-0.3);swing(0.3,0.38,0.3);swing(0.44,0.34,0);};
+SFX.warCry=()=>{play('unsheathe',{vol:0.48,prio:3});
+ softDrum(0,0.16);softDrum(0.14,0.13);softDrum(0.28,0.17);swing(0.22,0.36,0);};
+SFX.clash=()=>{clash(0,0.66,-0.15,3);clash(0.09,0.54,0.18,3);
+ clash(0.2,0.44,-0.05);softDrum(0,0.18);};
 SFX.melee=()=>{
- // hỗn chiến ~1,4s: cặp vung -> thép chạm so le hai phía, trống nhịp,
- // số tiếng bị giới hạn ở play() nên không thành một cục ồn
- for(let i=0;i<9;i++){
-  const d=i*0.15+Math.random()*0.05,pan=(i%2?0.35:-0.35)+(Math.random()-0.5)*0.2;
-  swing(d,0.34,pan);
-  clash(d+0.07,0.46,pan,i<2?3:2);
- }
- [0,0.36,0.72,1.08].forEach((d,i)=>softDrum(d,i%2?0.09:0.13));
+ for(let i=0;i<8;i++){
+  const d=i*0.13+Math.random()*0.04,pan=(i%2?0.38:-0.38)+(Math.random()-0.5)*0.2;
+  swing(d,0.36,pan);clash(d+0.07,0.5,pan,i<2?3:2);}
+ [0,0.34,0.68].forEach((d,i)=>softDrum(d,i%2?0.1:0.14));};
+// va chạm chính từng hiệp: hiệp 2 nặng hơn hiệp 1 rõ rệt
+SFX.battleRound=(round,opt)=>{
+ opt=opt||{};const r2=round===2;
+ duckMusic(r2?950:700);
+ softDrum(0,r2?0.24:0.17);softDrum(0.12,r2?0.17:0.12);
+ if(opt.attGen||opt.defGen)play('unsheathe',{vol:r2?0.5:0.42,prio:3});
+ typeHit(opt.attType,0,-0.28,opt.attGen?1.25:1,round);
+ if(opt.counter)typeHit(opt.defType,0.05,0.28,opt.defGen?1.25:1,round);
+ // lớp thép nền hỗn chiến so le hai phía, hiệp 2 dày và trầm hơn
+ const pairs=r2?5:4;
+ for(let i=0;i<pairs;i++){
+  const d=0.08+i*(r2?0.11:0.12)+Math.random()*0.03;
+  const pan=(i%2?0.42:-0.42)+(Math.random()-0.5)*0.18;
+  swing(d,r2?0.4:0.34,pan);
+  play(pick(CLASHES),{delay:d+0.06,vol:r2?0.58:0.48,pan,
+   rate:r2?0.86:1,lp:r2?2600:undefined,prio:i<2?3:2});}
+ if(opt.crit||opt.kill){ // tiếng chốt sâu cho chí mạng/kết liễu
+  const d=r2?0.3:0.22;
+  play(pick(CLASHES),{delay:d,vol:0.85,pan:0,rate:0.74,lp:1600,prio:3});
+  softDrum(d,0.3);softNoise(d,0.06,420,0.3,140);
+  if(opt.kill)play('unsheathe',{delay:d+0.18,vol:0.4,rate:0.85,prio:3});}
 };
-SFX.steel=(delay)=>{swing(delay||0,0.3,0);clash((delay||0)+0.06,0.4,0);};
-SFX.hit=()=>{swing(0,0.36,0);clash(0.06,0.55,0,3);softDrum(0.05,0.13);};
-SFX.genBlow=()=>{play('unsheathe',{vol:0.45,prio:3});
- swing(0.05,0.5,0);clash(0.14,0.72,0,3);softDrum(0.12,0.2);};
+SFX.roundBreak=()=>{ // tách ra lấy đà: trống nhịp + hơi trận lắng xuống
+ softDrum(0,0.15);softDrum(0.22,0.11);
+ softNoise(0.02,0.04,520,0.4,220);swing(0.3,0.2,0);};
+SFX.roundCharge=(attType,defType)=>{ // lao vào hiệp 2: trống dồn nhanh
+ duckMusic(500);
+ for(let i=0;i<6;i++)softDrum(i*0.055,0.06+i*0.02);
+ swing(0.14,0.36,-0.3);swing(0.28,0.38,0.3);
+ if(attType==='ky'||defType==='ky')
+  for(let i=0;i<4;i++)softDrum(0.05+i*0.07,0.06+i*0.02);};
+SFX.steel=(delay)=>{swing(delay||0,0.32,0);clash((delay||0)+0.06,0.44,0);};
+SFX.hit=()=>{swing(0,0.38,0);clash(0.06,0.58,0,3);softDrum(0.05,0.14);};
+SFX.genBlow=()=>{play('unsheathe',{vol:0.48,prio:3});
+ swing(0.05,0.54,0);clash(0.14,0.76,0,3);softDrum(0.12,0.22);};
 SFX.thud=()=>{
  const now=performance.now();
  if(now-lastThud<90)return;lastThud=now;
- softDrum(0,0.11);softNoise(0,0.035,380,0.12);};
-SFX.bow=()=>{swing(0,0.20,0);softNoise(0.03,0.045,1500,0.2);
- clash(0.22,0.16,0.1,1);};
-SFX.fire=()=>{play('magic',{vol:0.34,rate:0.85,prio:2});
- softNoise(0,0.05,600,0.3);};
-SFX.boom=()=>{play('magic',{vol:0.5,rate:0.7,prio:3});
- softDrum(0,0.24);clash(0.1,0.35,0,2);softNoise(0,0.07,320,0.4);};
-// hiệu ứng địa hình/kỹ năng: bản mềm, kỹ năng nổi hơn đòn thường
+ softDrum(0,0.12);softNoise(0,0.04,380,0.12,180);};
+SFX.bow=()=>{ // dây cung + tên vút (loạt bắn từng hiệp)
+ softNoise(0,0.05,2600,0.07,1400);swing(0.02,0.18,0);
+ softNoise(0.05,0.055,1700,0.24,700);clash(0.3,0.18,0.1,1);};
+SFX.fire=()=>{play('magic',{vol:0.38,rate:0.85,prio:2});
+ softNoise(0,0.055,600,0.3,240);};
+SFX.boom=()=>{duckMusic(800);play('magic',{vol:0.54,rate:0.7,prio:3});
+ softDrum(0,0.26);clash(0.1,0.38,0,2);softNoise(0,0.075,320,0.4,130);};
 const _fx=SFX.fx;
 SFX.fx=(kind)=>{
  switch(kind){
   case 'dragonSkill':
-   play('unsheathe',{vol:0.5,prio:3});swing(0.08,0.5,-0.2);
-   clash(0.3,0.7,0.15,3);softDrum(0.28,0.2);return;
+   duckMusic(800);play('unsheathe',{vol:0.54,prio:3});swing(0.08,0.54,-0.2);
+   clash(0.3,0.76,0.15,3);softDrum(0.28,0.22);return;
   case 'roarSkill':
-   softDrum(0,0.22);softDrum(0.16,0.18);
-   play('magic',{vol:0.3,rate:0.6,prio:3});return;
+   duckMusic(700);softDrum(0,0.24);softDrum(0.16,0.2);softDrum(0.32,0.24);
+   play('magic',{vol:0.32,rate:0.6,prio:3});return;
   case 'talismanSkill':case 'talisman':case 'dragon':case 'petal':
-   play('magic',{vol:0.42,prio:3});swing(0.15,0.26,0.15);return;
+   play('magic',{vol:0.44,prio:3});swing(0.15,0.28,0.15);return;
   case 'chargeSkill':
-   for(let i=0;i<6;i++)softDrum(i*0.07,0.07+i*0.014);
-   swing(0.12,0.4,-0.25);clash(0.42,0.6,0.1,3);return;
+   duckMusic(700);
+   for(let i=0;i<6;i++)softDrum(i*0.07,0.07+i*0.016);
+   swing(0.12,0.44,-0.25);clash(0.42,0.66,0.1,3);softDrum(0.42,0.2);return;
   case 'arrowRain':
-   for(let i=0;i<6;i++){swing(i*0.09,0.2,(i%2?0.3:-0.3));
-    clash(i*0.09+0.16,0.18,(i%2?-0.2:0.2),1);}return;
+   for(let i=0;i<6;i++){softNoise(i*0.09,0.04,2400,0.08,1300);
+    swing(i*0.09,0.2,(i%2?0.3:-0.3));
+    clash(i*0.09+0.18,0.2,(i%2?-0.2:0.2),1);}return;
   case 'heal':
-   play('magic',{vol:0.3,rate:1.15,prio:2});return;
+   play('magic',{vol:0.32,rate:1.15,prio:2});return;
   case 'kill':
-   clash(0,0.75,0,3);softDrum(0,0.26);swing(0.05,0.45,0);return;
+   duckMusic(800);clash(0,0.8,0,3);softDrum(0,0.28);swing(0.05,0.48,0);
+   play(pick(CLASHES),{delay:0.16,vol:0.6,rate:0.76,lp:1500,prio:3});return;
   case 'counter':
-   swing(0,0.36,0.2);clash(0.07,0.55,0.1,3);return;
+   swing(0,0.38,0.2);clash(0.07,0.58,0.1,3);return;
   case 'boltFx':case 'ice':case 'hail':case 'whirl':case 'roar':
-   play('magic',{vol:0.36,rate:kind==='roar'?0.65:1,prio:2});
-   softNoise(0,0.04,700,0.3);return;
+   play('magic',{vol:0.38,rate:kind==='roar'?0.65:1,prio:2});
+   softNoise(0,0.045,700,0.3,300);return;
   default:
-   // địa hình (rừng/núi/sông/làng/trại/đồng): tiếng nền rất nhẹ
    softNoise(0,0.03,650,0.35);softDrum(0.05,0.05);return;
  }
 };
 window.__BATTLE_SOUND={decode:decodeAll,
  get ready(){return Object.keys(buffers).length;},
- get voices(){return voices;},
+ get voices(){const now=performance.now();
+  return voiceSlots.filter(v=>v.start<=now&&v.end>now).length;},
+ get log(){return playLog.slice();},
+ clearLog:()=>{playLog.length=0;},
  test:()=>{SFX.melee();return Object.keys(buffers).length;}};
 })();
 
