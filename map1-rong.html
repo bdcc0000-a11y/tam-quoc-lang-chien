@@ -8584,7 +8584,7 @@ let _bigForceDraw=true,_bigSig='',_bigDraws=0,_bigLastDraw=0;
 // dấu phiên bản nhìn thấy được: TINA mở trong Messenger dễ dính cache
 // bản cũ, nhìn góc phải trên biết ngay đang ở bản nào
 const _vBadge=document.createElement('div');
-_vBadge.id='big5Version';_vBadge.textContent='bản thử v4';
+_vBadge.id='big5Version';_vBadge.textContent='bản thử v5';
 _vBadge.style.cssText='position:absolute;right:8px;top:50px;z-index:22;'+
  'padding:2px 8px;border-radius:999px;background:rgba(20,26,12,.78);'+
  'border:1px solid rgba(255,216,115,.85);color:#ffe9a8;'+
@@ -8627,7 +8627,17 @@ drawMap=function(){
  _drawMapBig();
  // vòng vàng quanh đúng quân đang chọn + ô gốc của nó: vùng ô đi bị
  // quân mình chặn một phía cũng thấy rõ quân xuất phát từ đâu
- try{const sel=UI.selected;
+ try{
+  if(B()&&B().prep){ // vùng xuất phát sáng nhẹ lúc chuẩn bị trên map
+   const c=$('map'),ctx=c.getContext('2d');
+   ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+   for(let zy=21;zy<=28;zy++)for(let zx=6;zx<=18;zx++){
+    const t=MAP[zy]&&MAP[zy][zx];if(t==='~'||t==='m')continue;
+    ctx.fillStyle='rgba(255,214,90,.20)';
+    ctx.fillRect(zx*tile+1,zy*tile+1,tile-2,tile-2);
+    ctx.strokeStyle='rgba(255,230,150,.55)';ctx.lineWidth=1.2;
+    ctx.strokeRect(zx*tile+1.5,zy*tile+1.5,tile-3,tile-3);}}
+  const sel=UI.selected;
   if(sel&&!sel.dead&&B().phase==='player'){
    const c=$('map'),ctx=c.getContext('2d');
    ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
@@ -8646,7 +8656,7 @@ drawMap=function(){
 // ---------- nhãn bản thử ở màn chính ----------
 function demoTitle(){
  const tag=document.querySelector('#scr-title .sampleTag');
- if(tag)tag.textContent='BẢN THỬ v4 · MAP 1 RỘNG GẤP 5';
+ if(tag)tag.textContent='BẢN THỬ v5 · MAP 1 RỘNG GẤP 5';
  const sub=document.querySelector('#scr-title .subtitle');
  if(sub)sub.textContent='Bản thử riêng cho anh coi: map 1 rộng gấp 5, địch đông hơn, kéo/chụm/minimap — bản chính không đổi';
  document.title='Tam Quốc Lang Chiến — Thử Map 1 rộng gấp 5';
@@ -8664,6 +8674,457 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
    enemyTroops:c.enemies.reduce((s,e)=>s+e.troops.length,0),
    reinforceTroops:c.reinforce.list.reduce((s,e)=>s+e.troops.length,0),
    turns:c.turns};}};
+
+// ---------- v5: CHUẨN BỊ NGAY TRÊN MAP (kiểu FE/Langrisser) ----------
+// TINA 2026-12-19: "bỏ phần chuẩn bị xuất quân, chuẩn bị ngay tại trên
+// map luôn, giống như game FE hay langrisser". Thoại xong vào thẳng bản
+// đồ: quân ta đứng sẵn vùng xuất phát sáng, địch đứng yên; chạm tướng mở
+// bảng gọn trên map để dời vị trí/đổi chỗ, thuê/giải tán lính (lính hiện
+// ngay quanh tướng), mua trang bị/vật phẩm, đưa tướng vào/rút dự bị;
+// hoàn lại được từng thao tác; bấm Bắt đầu trận mới khóa chuẩn bị.
+// Chỉ áp chương 1 map rộng (bản thử), chương khác giữ màn chuẩn bị cũ.
+const P5={sel:null,mode:null,view:null,undo:[],enemy:null};
+const p5Active=()=>!!(typeof G!=='undefined'&&G&&G.battle&&G.battle.prep&&W>=20);
+const p5Avail=()=>G.gold-hireCost();
+const p5Lord=()=>G.roster.liubei&&G.roster.liubei.joined?'liubei':G.deploy[0];
+const p5GenUnit=k=>alive().find(u=>u.faction==='player'&&u.general&&u.genId===k);
+const p5Zone=(x,y)=>x>=6&&x<=18&&y>=21&&y<=28&&MAP[y]&&MAP[y][x]!=='~'&&MAP[y][x]!=='m';
+const p5Css=document.createElement('style');
+p5Css.textContent=`
+#big5PrepBar{position:absolute;left:6px;right:6px;top:48px;z-index:30;display:none;
+ background:linear-gradient(rgba(43,32,16,.96),rgba(28,20,9,.97));
+ border:2px solid #c9a24d;border-radius:13px;padding:6px 7px;
+ box-shadow:0 6px 20px rgba(0,0,0,.55);color:#f5e6c4;
+ font-family:'TLSans',system-ui,sans-serif}
+#big5PrepBar.on{display:block}
+#big5PrepBar .row{display:flex;gap:5px;align-items:center;flex-wrap:nowrap}
+#big5PrepBar .ttl{font-weight:800;color:#ffd873;font-size:12.5px;white-space:nowrap}
+#big5PrepBar .gold{font-weight:800;color:#ffe9a8;font-size:14px;white-space:nowrap;
+ background:rgba(0,0,0,.32);border:1px solid rgba(255,216,115,.5);
+ border-radius:999px;padding:4px 7px}
+#big5PrepBar button{min-height:40px;border-radius:10px;border:1.5px solid #c9a24d;
+ background:#3a2a14;color:#ffe9b0;font-weight:700;font-size:12.5px;padding:4px 5px;white-space:nowrap}
+#big5PrepBar button:disabled{opacity:.42}
+#big5PrepBar #p5Start{flex:none;min-width:128px;background:linear-gradient(#a83c1e,#7e2a12);
+ border-color:#ffb03a;color:#fff3d6;font-size:13.5px}
+#big5PrepHint{font-size:12.5px;color:#e8d5a8;margin-top:4px;line-height:1.3}
+#big5PrepSheet{position:absolute;left:6px;right:6px;bottom:6px;z-index:31;display:none;
+ max-height:58%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ background:linear-gradient(rgba(43,32,16,.97),rgba(26,19,8,.98));
+ border:2px solid #c9a24d;border-radius:14px;padding:8px 10px 10px;
+ box-shadow:0 -6px 24px rgba(0,0,0,.6);color:#f5e6c4;
+ font-family:'TLSans',system-ui,sans-serif;font-size:13.5px}
+#big5PrepSheet.on{display:block}
+#big5PrepSheet .hd{display:flex;gap:9px;align-items:center}
+#big5PrepSheet .port{width:46px;height:46px;border-radius:10px;flex:none;
+ border:1.5px solid #c9a24d;background-color:#1c2a3a}
+#big5PrepSheet .nm{font-weight:800;color:#ffd873;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#big5PrepSheet .sub{font-size:12.5px;color:#e8d5a8;line-height:1.35}
+#big5PrepSheet .acts{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 2px}
+#big5PrepSheet .acts button{flex:1;min-height:38px;white-space:nowrap;min-width:70px;border-radius:10px;
+ border:1.5px solid #c9a24d;background:#3a2a14;color:#ffe9b0;
+ font-weight:700;font-size:13px;padding:4px 6px}
+#big5PrepSheet .acts button.sel{background:#8a5a16;color:#fff3d6}
+#big5PrepSheet .acts button:disabled{opacity:.42}
+#big5PrepSheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
+#big5PrepSheet .cell{display:flex;align-items:center;gap:5px;
+ background:rgba(0,0,0,.28);border:1px solid rgba(201,162,77,.45);
+ border-radius:10px;padding:4px 6px;min-height:44px}
+#big5PrepSheet .cell .ti{flex:1;min-width:0;line-height:1.25;font-size:12px}
+#big5PrepSheet .cell .ti small{color:#cbb98a}
+#big5PrepSheet .pm{width:30px;height:36px;flex:none;border-radius:9px;
+ border:1.5px solid #c9a24d;background:#4a3517;color:#ffe9b0;
+ font-size:17px;font-weight:800;padding:0}
+#big5PrepSheet .pm:disabled{opacity:.35}
+#big5PrepSheet .cnt{min-width:17px;text-align:center;font-weight:800;color:#ffd873}
+#big5PrepSheet .wide{width:100%;min-height:42px;margin-top:7px;border-radius:10px;
+ border:1.5px solid #c9a24d;background:#3a2a14;color:#ffe9b0;
+ font-weight:700;font-size:13.5px}
+#big5PrepSheet .x{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;
+ border:1.5px solid #c9a24d;background:#3a2a14;color:#ffe9b0;font-size:15px}`;
+document.head.appendChild(p5Css);
+const p5Bar=document.createElement('div');
+p5Bar.id='big5PrepBar';
+p5Bar.innerHTML=`<div class="row"><span class="ttl">⚑ Chuẩn bị v5</span>
+ <span class="gold" id="p5Gold">💰 0</span>
+ <button id="p5Undo" title="Hoàn lại thao tác chuẩn bị">↩ Hoàn lại</button>
+ <button id="p5Gens">👥 Tướng</button></div>
+ <div class="row" style="margin-top:5px">
+ <div id="big5PrepHint" style="flex:1;margin-top:0"></div>
+ <button id="p5Start">⚔ Bắt đầu trận</button></div>`;
+$('scr-battle').appendChild(p5Bar);
+const p5Sheet=document.createElement('div');
+p5Sheet.id='big5PrepSheet';
+$('scr-battle').appendChild(p5Sheet);
+function p5Hint(t){$('big5PrepHint').textContent=t;}
+function p5RefreshBar(){
+ $('p5Gold').textContent='💰 '+p5Avail();
+ $('p5Undo').disabled=!P5.undo.length;
+ const troops=G.deploy.reduce((s,k)=>s+(G.hires[k]||[]).length,0);
+ $('p5Start').disabled=troops<3||p5Avail()<0||!G.deploy.includes(p5Lord());
+ _bigForceDraw=true;
+}
+function p5Snapshot(){
+ return JSON.stringify({gold:G.gold,deploy:G.deploy,hires:G.hires,
+  inventory:G.inventory,
+  equip:Object.fromEntries(Object.keys(GENS).map(k=>[k,[...(G.roster[k].equip||[])]])),
+  pos:Object.fromEntries(G.deploy.map(k=>{const u=p5GenUnit(k);
+   return[k,u?[u.x,u.y]:null];}))});
+}
+function p5PushUndo(){P5.undo.push(p5Snapshot());if(P5.undo.length>30)P5.undo.shift();}
+function p5MakeGen(k,x,y){
+ const g=GENS[k],form=classFormOf(k),cs=genClassStats(k);
+ const u=makeUnit({genId:k,name:g.name,title:formTitle(k,form),faction:'player',
+  general:true,type:'gen',maxHp:cs.hp,at:cs.at,df:cs.df,move:cs.move,
+  minR:1,maxR:1,aura:cs.radius,auraBonus:cs.aura,skillName:cs.skill,
+  skillPow:cs.skillPow,cdCut:cs.cdCut,x,y,
+  sprite:(typeof ART!=='undefined'&&ART[k])||k,portrait:(typeof ART!=='undefined'&&ART[k])||k,
+  classForm:form});
+ u.mp=cs.mp;u.maxMp=cs.mp;return u;
+}
+function p5RebuildPlayer(posMap){
+ const b=B();
+ b.units=b.units.filter(u=>u.faction!=='player');
+ const slots=curChapter().slots||[[12,25],[10,26],[14,26]];
+ G.deploy.forEach((k,i)=>{
+  let p=(posMap&&posMap[k])||slots[i%slots.length];
+  if(unitAt(p[0],p[1])||!p5Zone(p[0],p[1])){
+   p=null;
+   outer:for(let y=28;y>=21;y--)for(let x=6;x<=18;x++)
+    if(p5Zone(x,y)&&!unitAt(x,y)){p=[x,y];break outer;}
+   if(!p)p=slots[i%slots.length];}
+  const gu=p5MakeGen(k,p[0],p[1]);b.units.push(gu);
+  for(const t of(G.hires[k]||[]))
+   b.units.push(makeTroopUnit(k,'player',t,p[0],p[1]));});
+ spreadBigFormation();
+}
+function p5Restore(snap){
+ const s=JSON.parse(snap);
+ G.gold=s.gold;G.deploy=s.deploy;G.hires=s.hires;G.inventory=s.inventory;
+ for(const k in s.equip)if(G.roster[k])G.roster[k].equip=s.equip[k];
+ p5RebuildPlayer(s.pos);
+ if(!G.deploy.includes(P5.sel))P5.sel=G.deploy[0];
+ UI.selected=p5GenUnit(P5.sel)||null;
+}
+function p5After(msg){
+ save();p5RefreshBar();p5RenderSheet();
+ if(msg)toast(msg);
+ _bigForceDraw=true;
+}
+function p5RefreshStats(k){
+ const u=p5GenUnit(k);if(!u)return;
+ const cs=genClassStats(k);
+ u.maxHp=cs.hp;u.hp=cs.hp;u.at=cs.at;u.df=cs.df;u.move=cs.move;
+ u.aura=cs.radius;u.auraBonus=cs.aura;u.mp=cs.mp;u.maxMp=cs.mp;
+ u.skillName=cs.skill;u.skillPow=cs.skillPow;u.cdCut=cs.cdCut;
+}
+function p5RenderSheet(){
+ const view=P5.view;
+ if(!p5Active()||!view){p5Sheet.classList.remove('on');return;}
+ p5Sheet.classList.add('on');
+ if(view==='enemy'&&P5.enemy){
+  const u=P5.enemy;
+  const troops=alive().filter(t=>t.faction==='enemy'&&t.genId===u.genId&&!t.general).length;
+  p5Sheet.innerHTML=`<div class="hd"><div>
+   <div class="nm">⚔ ${u.name} — ${u.title||''}</div>
+   <div class="sub">Máu ${u.hp}/${u.maxHp} · Công ${u.at} · Thủ ${u.df} · Đi ${u.move}
+   · ${troops} đội lính<br>Kỹ năng: <b>${u.skillName||''}</b>
+   · Địch đứng yên trong lúc chuẩn bị.</div></div>
+   <button class="x" id="p5Close">✕</button></div>`;
+  $('p5Close').onclick=()=>{P5.view=null;p5RenderSheet();};
+  return;
+ }
+ if(view==='gens'){
+  const joined=Object.keys(GENS).filter(k=>G.roster[k]&&G.roster[k].joined);
+  const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():5;
+  p5Sheet.innerHTML=`<div class="hd"><div>
+   <div class="nm">👥 Đội hình ra trận ${G.deploy.length}/${max}</div>
+   <div class="sub">Chạm để đưa tướng vào / rút về dự bị. Chủ công bắt buộc ra trận.</div></div>
+   <button class="x" id="p5Close">✕</button></div>
+   <div class="grid">${joined.map(k=>{
+    const dep=G.deploy.includes(k),lord=k===p5Lord();
+    return `<div class="cell"><div class="ti"><b>${dep?'⭐':'☆'} ${GENS[k].name}</b>
+     Lv${G.roster[k].level}${lord?' · chủ công':''}<br>
+     <small>${dep?(G.hires[k]||[]).length+' đội lính':'dự bị'}</small></div>
+     <button class="pm" data-p5dep="${k}" style="width:auto;padding:0 9px;font-size:12.5px"
+      ${lord?'disabled':''}>${dep?'Rút':'Vào'}</button></div>`;}).join('')}</div>`;
+  $('p5Close').onclick=()=>{P5.view=P5.sel?'gen':null;p5RenderSheet();};
+  p5Sheet.querySelectorAll('[data-p5dep]').forEach(b=>b.onclick=()=>{
+   const k=b.dataset.p5dep,dep=G.deploy.includes(k);
+   if(dep){
+    p5PushUndo();
+    G.deploy=G.deploy.filter(x=>x!==k);
+    B().units=B().units.filter(u=>!(u.faction==='player'&&u.genId===k));
+    if(P5.sel===k)P5.sel=G.deploy[0];
+    UI.selected=p5GenUnit(P5.sel)||null;
+    p5After(GENS[k].name+' về dự bị');
+   }else{
+    if(G.deploy.length>=max){toast('Tối đa '+max+' tướng ra trận');return;}
+    const cost=(G.hires[k]||[]).reduce((a,t)=>
+     a+troopGradeInfo(t,troopGradeFor(k,'player')).cost,0);
+    if(cost>p5Avail()){toast('Không đủ vàng thuê lính của '+GENS[k].name);return;}
+    p5PushUndo();
+    G.deploy.push(k);
+    const pos={};for(const g of G.deploy){const u=p5GenUnit(g);
+     if(u)pos[g]=[u.x,u.y];}
+    p5RebuildPlayer(pos);
+    P5.sel=k;UI.selected=p5GenUnit(k);
+    p5After(GENS[k].name+' vào đội hình — chạm tướng để thuê lính/dời vị trí');
+   }
+   SFX.tap();});
+  return;
+ }
+ const k=P5.sel;
+ if(!k||!GENS[k]){p5Sheet.classList.remove('on');return;}
+ const g=GENS[k],cs=genClassStats(k),r=G.roster[k],form=classFormOf(k);
+ const dep=G.deploy.includes(k);
+ const eq=(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có';
+ const head=`<div class="hd">
+  <div class="port" style="${classPortraitStyle(k,portraitFormOfBattle(form),54)}"></div>
+  <div><div class="nm">${g.name} Lv${r.level} — ${formTitle(k,form)}</div>
+  <div class="sub">Máu ${cs.hp} · Công ${cs.at} · Thủ ${cs.df} · Đi ${cs.move} · MP ${cs.mp}
+  · Vùng ${cs.radius} ô (+${cs.aura}) · tối đa ${cs.cap} đội<br>
+  Kỹ năng: <b>${cs.skill}</b> · Trang bị: ${eq}</div></div>
+  <button class="x" id="p5Close">✕</button></div>`;
+ if(view==='shop'){
+  const avail=p5Avail();
+  p5Sheet.innerHTML=head+`<div class="sub" style="margin-top:5px">
+   🛒 Cửa hàng — vàng khả dụng <b>${avail}</b> (đã trừ tiền thuê lính) ·
+   tối đa 2 món trang bị · Hồi Xuân Đan đang có ×${G.inventory.hoixuan||0}</div>
+   <div class="grid">${Object.entries(ITEMS).map(([id,it])=>{
+    const owned=it.kind==='equip'&&(r.equip||[]).includes(id);
+    return `<div class="cell"><div class="ti">${it.icon} <b>${it.name}</b><br>
+     <small>${it.desc} · ${it.price} vàng</small></div>
+     ${owned?`<button class="pm" data-p5uneq="${id}" style="width:auto;padding:0 8px;font-size:12px">Tháo</button>`
+      :`<button class="pm" data-p5buy="${id}" style="width:auto;padding:0 8px;font-size:12px"
+        ${avail<it.price?'disabled':''}>Mua</button>`}</div>`;}).join('')}</div>
+   <button class="wide" id="p5Back">← Về bảng tướng</button>`;
+  $('p5Close').onclick=()=>{P5.view=null;p5RenderSheet();};
+  $('p5Back').onclick=()=>{P5.view='gen';p5RenderSheet();};
+  p5Sheet.querySelectorAll('[data-p5buy]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.p5buy,it=ITEMS[id];
+   if(p5Avail()<it.price){toast('Không đủ vàng khả dụng');return;}
+   if(it.kind==='equip'&&(r.equip||[]).length>=2){toast('Tối đa 2 món trang bị');return;}
+   p5PushUndo();
+   G.gold-=it.price;
+   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);}
+   else G.inventory[id]=(G.inventory[id]||0)+1;
+   SFX.coin();p5After('Đã mua '+it.icon+' '+it.name+' cho '+g.name);});
+  p5Sheet.querySelectorAll('[data-p5uneq]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.p5uneq;
+   p5PushUndo();
+   r.equip=r.equip.filter(x=>x!==id);
+   G.gold+=Math.floor(ITEMS[id].price/2);
+   p5RefreshStats(k);SFX.coin();
+   p5After('Đã tháo '+ITEMS[id].name+' (+'+Math.floor(ITEMS[id].price/2)+' vàng)');});
+  return;
+ }
+ // view 'gen': dời vị trí / đổi chỗ / cửa hàng / dự bị + thuê lính
+ const allowRows=[...new Set([...cs.allow.filter(t=>TROOPS[t]),...(G.hires[k]||[])])];
+ p5Sheet.innerHTML=head+`<div class="acts">
+   <button id="p5Move" class="${P5.mode==='move'?'sel':''}" ${dep?'':'disabled'}>👣 Dời vị trí</button>
+   <button id="p5Swap" class="${P5.mode==='swap'?'sel':''}" ${dep?'':'disabled'}>⇄ Đổi chỗ</button>
+   <button id="p5Shop">🛒 Cửa hàng</button>
+   <button id="p5Reserve" ${k===p5Lord()?'disabled':''}>${dep?'☆ Dự bị':'⭐ Ra trận'}</button>
+  </div>
+  <div class="sub">${dep
+   ?'Đội lính '+(G.hires[k]||[]).length+'/'+cs.cap+' — bấm + thuê, − giải tán, lính hiện ngay quanh tướng.'
+   :'Tướng dự bị — bấm ⭐ Ra trận để đưa vào vùng xuất phát.'}</div>
+  ${dep?`<div class="grid">${allowRows.map(t=>{
+   const info=troopGradeInfo(t,troopGradeFor(k,'player'));
+   const n=(G.hires[k]||[]).filter(x=>x===t).length;
+   return `<div class="cell"><div class="ti">${TROOPS[t].icon} <b>${info.name}</b><br>
+    <small>${info.cost} vàng · Máu ${info.maxHp} · Công ${info.at} · Thủ ${info.df}</small></div>
+    <button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
+    <div class="cnt">${n}</div>
+    <button class="pm" data-p5inc="${t}"
+     ${(G.hires[k]||[]).length>=cs.cap||p5Avail()<info.cost?'disabled':''}>+</button></div>`;
+  }).join('')}</div>`:''}`;
+ $('p5Close').onclick=()=>{P5.view=null;P5.mode=null;p5RenderSheet();p5Hint(p5HintDefault());};
+ $('p5Move').onclick=()=>{SFX.tap();
+  P5.mode=P5.mode==='move'?null:'move';
+  p5Hint(P5.mode?'👣 Chạm ô sáng trong vùng xuất phát để dời '+g.name+' (chạm tướng khác để đổi chỗ)':p5HintDefault());
+  p5RenderSheet();};
+ $('p5Swap').onclick=()=>{SFX.tap();
+  P5.mode=P5.mode==='swap'?null:'swap';
+  p5Hint(P5.mode?'⇄ Chạm tướng khác để đổi chỗ với '+g.name:p5HintDefault());
+  p5RenderSheet();};
+ $('p5Shop').onclick=()=>{SFX.tap();P5.view='shop';P5.mode=null;p5RenderSheet();};
+ $('p5Reserve').onclick=()=>{SFX.tap();P5.view='gens';p5RenderSheet();};
+ p5Sheet.querySelectorAll('[data-p5inc]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.p5inc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
+  if((G.hires[k]||[]).length>=cs.cap){toast('Tối đa '+cs.cap+' đội lính');return;}
+  if(p5Avail()<info.cost){toast('Không đủ vàng');return;}
+  p5PushUndo();
+  G.hires[k].push(t);
+  const gu=p5GenUnit(k);
+  B().units.push(makeTroopUnit(k,'player',t,gu.x,gu.y));
+  spreadBigFormation();
+  const nu=B().units[B().units.length-1];
+  if(alive().some(u=>u!==nu&&u.x===nu.x&&u.y===nu.y)){
+   B().units=B().units.filter(u=>u!==nu);G.hires[k].pop();P5.undo.pop();
+   toast('Quanh tướng hết chỗ đứng');p5RefreshBar();p5RenderSheet();return;}
+  SFX.coin();p5After('Đã thuê '+info.name+' cho '+g.name);});
+ p5Sheet.querySelectorAll('[data-p5dec]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.p5dec,i=(G.hires[k]||[]).lastIndexOf(t);
+  if(i<0)return;
+  p5PushUndo();
+  G.hires[k].splice(i,1);
+  const units=alive().filter(u=>u.faction==='player'&&!u.general&&
+   u.genId===k&&u.type===t);
+  if(units.length)B().units=B().units.filter(u=>u!==units[units.length-1]);
+  spreadBigFormation();
+  SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
+}
+function p5HintDefault(){
+ return 'Vùng sáng là nơi xuất phát · chạm tướng để thuê lính/dời vị trí · kéo/chụm/🗺 xem địch · địch đứng yên.';
+}
+function p5Enter(){
+ const b=B();if(!b)return;
+ b.prep=true;P5.undo=[];P5.mode=null;P5.view=null;P5.enemy=null;
+ P5.sel=G.deploy[0];UI.selected=null;UI.moveTiles=null;UI.mode=null;
+ p5Bar.classList.add('on');
+ $('btnEndTurn').style.display='none';
+ _vBadge.style.display='none';
+ mm.style.top='132px';
+ panelIdle();
+ p5Hint(p5HintDefault());
+ p5RefreshBar();p5RenderSheet();
+ save();_bigForceDraw=true;
+ toast('⚑ Chuẩn bị ngay trên map — chạm tướng để thuê lính, dời vị trí');
+}
+function p5Begin(){
+ if(!p5Active())return;
+ const troops=G.deploy.reduce((s,k)=>s+(G.hires[k]||[]).length,0);
+ if(troops<3){toast('Cần ít nhất 3 đội lính');return;}
+ if(p5Avail()<0){toast('Không đủ vàng thuê lính — giải tán bớt đội lính');return;}
+ if(!G.deploy.includes(p5Lord())){toast('Chủ công bắt buộc ra trận');return;}
+ B().prep=false;P5.mode=null;P5.view=null;
+ p5Bar.classList.remove('on');p5Sheet.classList.remove('on');
+ $('btnEndTurn').style.display='';
+ _vBadge.style.display='';
+ mm.style.top='50px';
+ // snapshot chơi lại phải khớp đội hình/vàng sau chuẩn bị
+ G.snapshot=JSON.stringify({gold:G.gold,roster:G.roster,classState:G.classState,
+  deploy:G.deploy,hires:G.hires,inventory:G.inventory,flags:G.flags,
+  route:G.route,pos:G.pos});
+ UI.selected=null;UI.moveTiles=null;UI.mode=null;
+ panelIdle();updateTop();save();_bigForceDraw=true;
+ SFX.tap();
+ toast('⚔ Bắt đầu trận! '+curChapter().obj);
+}
+$('p5Start').onclick=p5Begin;
+$('p5Gens').onclick=()=>{SFX.tap();P5.view='gens';P5.mode=null;p5RenderSheet();};
+$('p5Undo').onclick=()=>{
+ if(!P5.undo.length)return;
+ p5Restore(P5.undo.pop());
+ P5.mode=null;if(P5.view==='shop')P5.view='gen';
+ SFX.tap();p5After('↩ Đã hoàn lại thao tác chuẩn bị');};
+// thoại xong -> thẳng map chuẩn bị, bỏ màn chuẩn bị xuất quân riêng
+const _showPrepP5=showPrep;
+showPrep=function(){
+ const ch=curChapter();
+ if(!ch||!ch._big5){_showPrepP5();return;}
+ ensureRoster();
+ for(const k of ch.join||[])recruit(k);
+ const lord=p5Lord();
+ if(G.roster[lord])G.roster[lord].joined=true;
+ G.deploy=(G.deploy||[]).filter(k=>G.roster[k]&&G.roster[k].joined);
+ if(!G.deploy.includes(lord))G.deploy.unshift(lord);
+ const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():5;
+ for(const k in GENS)
+  if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<max)G.deploy.push(k);
+ G.deploy=G.deploy.slice(0,max);
+ for(const k of G.deploy)if(!(G.hires[k]||[]).length)
+  G.hires[k]=['bo','thuong','cung'].filter(t=>genClassStats(k).allow.includes(t));
+ let guard=0;
+ while(hireCost()>G.gold&&guard++<300){
+  let done=false;
+  for(let i=G.deploy.length-1;i>=0;i--){const k=G.deploy[i];
+   if(G.hires[k]&&G.hires[k].length>1){G.hires[k].pop();done=true;break;}}
+  if(!done)break;}
+ if(!G.deploy.includes(UI.selGen))UI.selGen=G.deploy[0];
+ startBattle();
+ p5Enter();
+};
+// chạm trên map lúc chuẩn bị: chọn tướng / dời / đổi chỗ / xem địch
+function p5Tap(x,y){
+ let u=unitAt(x,y)||unitAt(x,y+1);
+ if(P5.mode&&P5.sel){
+  const gu=p5GenUnit(P5.sel);
+  if(u&&u.faction==='player'&&u.general&&u.genId!==P5.sel){
+   p5PushUndo();
+   const other=u,ox=other.x,oy=other.y;
+   other.x=gu.x;other.y=gu.y;other.rx=other.x;other.ry=other.y;
+   gu.x=ox;gu.y=oy;gu.rx=gu.x;gu.ry=gu.y;
+   spreadBigFormation();P5.mode=null;
+   p5Hint(p5HintDefault());
+   p5After('⇄ '+GENS[P5.sel].name+' đổi chỗ với '+other.name);
+   return;
+  }
+  if(P5.mode==='move'&&p5Zone(x,y)){
+   const occ=unitAt(x,y);
+   if(occ&&occ.faction==='enemy'){toast('Ô đó có địch');return;}
+   if(terrainCost(gu,x,y)>50){toast('Địa hình đó tướng không đứng được');return;}
+   p5PushUndo();
+   if(occ&&occ!==gu){occ.x=gu.x;occ.y=gu.y;occ.rx=occ.x;occ.ry=occ.y;}
+   gu.x=x;gu.y=y;gu.rx=x;gu.ry=y;
+   spreadBigFormation();P5.mode=null;
+   p5Hint(p5HintDefault());
+   p5After('👣 '+GENS[P5.sel].name+' dời tới vị trí mới');
+   return;
+  }
+  if(P5.mode==='move'){toast('Chỉ dời trong vùng xuất phát sáng');return;}
+  if(P5.mode==='swap'){toast('Chạm tướng khác để đổi chỗ');return;}
+ }
+ if(u&&u.faction==='player'){
+  P5.sel=u.genId;P5.view='gen';P5.enemy=null;
+  UI.selected=p5GenUnit(u.genId)||u;
+  SFX.tap();p5RenderSheet();_bigForceDraw=true;return;
+ }
+ if(u&&u.faction==='enemy'){
+  P5.enemy=u.general?u:alive().find(t=>t.faction==='enemy'&&t.general&&t.genId===u.genId)||u;
+  P5.view='enemy';UI.selected=P5.enemy;
+  SFX.tap();p5RenderSheet();_bigForceDraw=true;return;
+ }
+ P5.view=null;UI.selected=null;p5RenderSheet();_bigForceDraw=true;
+}
+const _handleTapP5=handleTap;
+handleTap=function(x,y){
+ if(p5Active()){p5Tap(x,y);return;}
+ return _handleTapP5(x,y);};
+const _selectUnitP5=selectUnit;
+selectUnit=function(u){
+ if(p5Active()&&u){
+  if(u.faction==='player'){P5.sel=u.genId;P5.view='gen';UI.selected=p5GenUnit(u.genId)||u;}
+  else{P5.enemy=u;P5.view='enemy';UI.selected=u;}
+  p5RenderSheet();_bigForceDraw=true;return;
+ }
+ return _selectUnitP5(u);};
+const _enemyTurnP5=enemyTurn;
+enemyTurn=async function(){
+ if(p5Active()){toast('Đang chuẩn bị — bấm ⚔ Bắt đầu trận khi sẵn sàng');return;}
+ return _enemyTurnP5();};
+// tải lại giữa lúc chuẩn bị: khôi phục thanh/bảng chuẩn bị
+setInterval(()=>{
+ if(p5Active()&&$('scr-battle').classList.contains('on')&&
+    !p5Bar.classList.contains('on')){
+  P5.sel=P5.sel||G.deploy[0];
+  p5Bar.classList.add('on');
+  $('btnEndTurn').style.display='none';
+  _vBadge.style.display='none';mm.style.top='132px';
+  p5Hint(p5HintDefault());p5RefreshBar();p5RenderSheet();
+ }
+ if(!p5Active()&&p5Bar.classList.contains('on')){
+  p5Bar.classList.remove('on');p5Sheet.classList.remove('on');
+  $('btnEndTurn').style.display='';_vBadge.style.display='';mm.style.top='50px';
+ }
+},400);
+window.__BIG5.prep={get active(){return p5Active();},
+ get sel(){return P5.sel;},get view(){return P5.view;},
+ get mode(){return P5.mode;},get undo(){return P5.undo.length;},
+ avail:p5Avail,begin:p5Begin};
+
 })();
 
 </script></body></html>
