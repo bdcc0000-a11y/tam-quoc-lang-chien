@@ -1343,7 +1343,7 @@ function drawMap(){const c=$('map');if(!c||!B())return;const ctx=c.getContext('2
  }
  // V28: huy hiệu/thanh máu vẽ sau mọi sprite, thu gọn ở góc ô, không che thân
  for(const[u,cx,cy]of overlays){
-  if(!u.general)drawTypeBadge(ctx,u.type,u.faction,cx,cy,tile);
+  
   if(drumBonusOf(u)){ctx.save();
    ctx.fillStyle=u.faction==='player'?'rgba(14,58,110,.94)':'rgba(110,26,14,.94)';
    ctx.beginPath();ctx.arc(cx-tile*0.38,cy-tile*0.36,6,0,7);ctx.fill();
@@ -1358,19 +1358,12 @@ function drawMap(){const c=$('map');if(!c||!B())return;const ctx=c.getContext('2
    ctx.fillText(u.stance==='battle'?'⚔':'🛡',cx-tile*0.38,cy-tile*0.34);}
   // thanh máu mảnh dưới chân, viền tối + màu phe sáng
   const frac=Math.max(0,Math.min(1,u.hp/u.maxHp));
-  const bw=tile*0.58,bx0=cx-bw/2,by0=Math.min(H*tile-4,cy+tile*0.45);
-  ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,4);
+  const bw=tile*0.72,bx0=cx-bw/2,by0=Math.min(H*tile-4,cy+tile*0.45);
+  ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,5);
   ctx.fillStyle=frac>0.5?(u.faction==='player'?'#5ee07a':'#ff8a5c')
    :frac>0.25?'#ffc14d':'#ff5040';
-  ctx.fillRect(bx0,by0,bw*frac,3);
-  // huy hiệu số quân gọn góc dưới phải
-  const hp10=Math.max(1,Math.ceil(u.hp/u.maxHp*10));
-  const bx=Math.min(W*tile-14,cx+tile*0.24),by=Math.min(H*tile-11,cy+tile*0.30);
-  ctx.fillStyle=u.faction==='player'?'#0e3a6e':'#6e1a0e';
-  ctx.fillRect(bx,by,13,10);
-  ctx.strokeStyle='#fff4c8';ctx.lineWidth=1.2;ctx.strokeRect(bx+.6,by+.6,11.8,8.8);
-  ctx.fillStyle='#fff';ctx.font='bold 10px TLSerif';ctx.textAlign='center';
-  ctx.fillText(hp10,bx+6.5,by+8);}
+  ctx.fillRect(bx0,by0,bw*frac,4);
+  }
  if(sel){const x=sel.x*tile,y=sel.y*tile,L=10;
   for(const[lw,col]of[[5,'rgba(18,16,6,.9)'],[2.8,'#ffe14d']]){
    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();
@@ -4160,7 +4153,7 @@ function drawTopDown(){
    u.general?null:u.type,u.faction,!!u.general);
   ctx.restore();ctx.globalAlpha=1;overlays.push([u,cx,cy]);}
  for(const[u,cx,cy]of overlays){
-  if(!u.general)drawTypeBadge(ctx,u.type,u.faction,cx,cy,T);
+  
   if(drumBonusOf(u)){ctx.save();
    ctx.fillStyle=u.faction==='player'?'rgba(14,58,110,.94)':'rgba(110,26,14,.94)';
    ctx.beginPath();ctx.arc(cx-T*0.38,cy-T*0.36,6,0,7);ctx.fill();
@@ -4174,18 +4167,12 @@ function drawTopDown(){
    ctx.font='10px TLSerif';ctx.textAlign='center';
    ctx.fillText(u.stance==='battle'?'⚔':'🛡',cx-T*0.38,cy-T*0.34);}
   const frac=Math.max(0,Math.min(1,u.hp/u.maxHp));
-  const bw=T*0.58,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*0.45);
-  ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,4);
+  const bw=T*0.72,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*0.45);
+  ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,5);
   ctx.fillStyle=frac>0.5?(u.faction==='player'?'#5ee07a':'#ff8a5c')
    :frac>0.25?'#ffc14d':'#ff5040';
-  ctx.fillRect(bx0,by0,bw*frac,3);
-  const hp10v=Math.max(1,Math.ceil(u.hp/u.maxHp*10));
-  const bx=Math.min(W*T-14,cx+T*0.24),by=Math.min(H*T-11,cy+T*0.30);
-  ctx.fillStyle=u.faction==='player'?'#0e3a6e':'#6e1a0e';
-  ctx.fillRect(bx,by,13,10);
-  ctx.strokeStyle='#fff4c8';ctx.lineWidth=1.2;ctx.strokeRect(bx+.6,by+.6,11.8,8.8);
-  ctx.fillStyle='#fff';ctx.font='bold 10px TLSerif';ctx.textAlign='center';
-  ctx.fillText(hp10v,bx+6.5,by+8);}
+  ctx.fillRect(bx0,by0,bw*frac,4);
+  }
  if(sel){const x=sel.x*T,y=sel.y*T,L=10;
   for(const[lw,col]of[[5,'rgba(18,16,6,.9)'],[2.8,'#ffe14d']]){
    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();
@@ -5911,13 +5898,14 @@ sheet.innerHTML=`<div id="itemCard"><div class="fsHead">VẬT PHẨM</div>
  <button class="btn" id="itClose">✕ Đóng</button></div>`;
 $('scr-battle').appendChild(sheet);
 
-let cur=null,raf=null,targeting=null,savedMoveTiles=null;
+let cur=null,raf=null,targeting=null,movingPick=null,stashTiles=null,stashUnit=null;
 // TINA: ô tròn nhỏ thôi, không chữ, chỉ icon; sau đó nhỏ hơn một nửa nữa:
 // nút 26px ở 375 (27 ở 390, 28 khung máy tính), vùng chạm vô hình nới 6px
-// mỗi phía (~38px), bán kính vòng = nút + 16 nên nút kề không chồng vùng chạm.
+// mỗi phía (~38px). Vòng nay 7 nút (thêm Di chuyển) nên bán kính = nút + 20
+// để dây cung giữa hai nút kề (~40px) vẫn lớn hơn vùng chạm, không bấm nhầm.
 function metrics(vw){
  const btn=Math.round(Math.max(24,Math.min(28,vw*0.07)));
- return{btn,R:btn+16};}
+ return{btn,R:btn+20};}
 function unitScreen(u){
  const wrap=$('mapWrap');
  return{x:(u.rx+0.5)*tile-camX,y:(u.ry+0.5)*tile-camY,
@@ -5962,6 +5950,7 @@ function reason(u,kind){
  if(u.faction!=='player')return'Quân địch';
  if(B().phase!=='player')return'Lượt địch';
  if(u.acted)return'Đã hành động';
+ if(kind==='move'&&u.moved)return'Đã di chuyển';
  if(kind==='attack'&&!allTargets(u).length)return'Ngoài tầm';
  if(kind==='skill'){
   if(!u.general)return'Lính không có';
@@ -6009,12 +5998,15 @@ function showRadial(u){
  cur=u;
  const stanceIc={battle:'⚔',defend:'🛡',manual:'✋'}[u.stance||'manual'];
  const stanceLb={battle:'Lệnh Battle',defend:'Lệnh Phòng thủ',manual:'Lệnh Thủ công'}[u.stance||'manual'];
+ // 7 nút đều quanh quân: Di chuyển trên cùng, rồi Đánh/Kỹ năng/Đội hình
+ // theo chiều kim đồng hồ, Hủy dưới, Chờ/Vật phẩm bên trái.
  const defs=[
-  {id:'attack',ang:-90,ic:'⚔',lb:'Đánh'},
-  {id:'skill',ang:-30,ic:'✦',lb:'Kỹ năng'},
-  {id:'form',ang:30,ic:u.general?'⚑':stanceIc,lb:u.general?'Đội hình':stanceLb},
-  {id:'wait',ang:150,ic:'⏳',lb:'Chờ'},
-  {id:'item',ang:210,ic:'🎒',lb:'Vật phẩm'},
+  {id:'move',ang:-90,ic:'👣',lb:'Di chuyển'},
+  {id:'attack',ang:-38.6,ic:'⚔',lb:'Đánh'},
+  {id:'skill',ang:12.9,ic:'✦',lb:'Kỹ năng'},
+  {id:'form',ang:64.3,ic:u.general?'⚑':stanceIc,lb:u.general?'Đội hình':stanceLb},
+  {id:'wait',ang:167.1,ic:'⏳',lb:'Chờ'},
+  {id:'item',ang:218.6,ic:'🎒',lb:'Vật phẩm'},
  ];
  // chỉ icon tượng trưng, không chữ trên nút; tên/lý do nằm ở aria + toast
  radial.innerHTML=defs.map(d=>{
@@ -6022,7 +6014,7 @@ function showRadial(u){
   return`<button class="rBtn${rs?' off':''}" data-act="${d.id}" data-ang="${d.ang}"
    data-label="${d.lb}" data-reason="${rs||''}" aria-label="${d.lb}${rs?' — '+rs:''}"
    title="${d.lb}"><span class="ic">${d.ic}</span></button>`;
- }).join('')+`<button class="rBtn rX" data-act="close" data-ang="90"
+ }).join('')+`<button class="rBtn rX" data-act="close" data-ang="115.7"
    data-label="Hủy" aria-label="Hủy" title="Hủy"><span class="ic">✕</span></button>`;
  radial.classList.add('on');
  // thẻ thông tin thu gọn 1 dòng + nút hoàn lại nước đi nếu có
@@ -6041,10 +6033,18 @@ function showRadial(u){
    if(act==='close'){SFX.tap();panelIdle();return;}
    if(rs){toast(b.dataset.label+': '+rs);return;}
    SFX.tap();
-   if(act==='attack'){
+   if(act==='move'){
+    // ấn Di chuyển mới hiện ô đi; vòng + thẻ tên ẩn để chọn ô đích thoáng
+    UI.mode='move';
+    UI.moveTiles=(stashUnit===u&&stashTiles)?stashTiles:reachable(u);
+    UI.targets=null;movingPick=u;
+    radial.classList.remove('on');chip.classList.remove('on');sheet.classList.remove('on');
+    cur=null;if(raf)cancelAnimationFrame(raf);raf=null;
+    toast('Chạm ô xanh để di chuyển — chạm ô trống/chính quân để hủy');
+   }else if(act==='attack'){
     // ấn Đánh: vòng tròn + thẻ tên biến mất để chọn mục tiêu thoáng
     UI.mode='attack';UI.targets=allTargets(u);
-    savedMoveTiles=UI.moveTiles;UI.moveTiles=null;targeting=u;
+    UI.moveTiles=null;targeting=u;
     radial.classList.remove('on');chip.classList.remove('on');sheet.classList.remove('on');
     cur=null;if(raf)cancelAnimationFrame(raf);raf=null;
     toast('Chạm địch viền đỏ để đánh — chạm ô trống/chính tướng để hủy');
@@ -6066,11 +6066,18 @@ function showRadial(u){
 
 // panelUnit -> menu tròn (thẻ nổi dưới chỉ còn dùng cho dự báo)
 const _panelUnit=panelUnit,_panelIdle=panelIdle,_panelForecast=panelForecast;
-panelUnit=function(u){targeting=null;_panelUnit(u);
+panelUnit=function(u){targeting=null;movingPick=null;_panelUnit(u);
  $('panel').classList.remove('fsShow');
  if(u&&B()&&!B().over)showRadial(u);else hideRadial();};
-panelIdle=function(){targeting=null;hideRadial();_panelIdle();};
-panelForecast=function(a,d){targeting=null;hideRadial();_panelForecast(a,d);};
+panelIdle=function(){targeting=null;movingPick=null;hideRadial();_panelIdle();};
+panelForecast=function(a,d){targeting=null;movingPick=null;hideRadial();_panelForecast(a,d);};
+// Chọn quân chỉ hiện vòng menu, KHÔNG hiện ô di chuyển ngay: cất ô đi vào
+// stash, chỉ nút Di chuyển mới bày ra. Đội hình (mode formation) giữ nguyên
+// hành vi cũ vì pbForm tự đặt moveTiles rồi gọi panelUnit, không qua đây.
+const _selectUnit=selectUnit;
+selectUnit=function(u){_selectUnit(u);
+ stashTiles=UI.moveTiles;stashUnit=u;
+ if(UI.mode!=='formation')UI.moveTiles=null;};
 
 // chạm ra ngoài menu (ô trống) đóng menu qua panelIdle sẵn có;
 // kéo bản đồ thì menu bám theo quân (loop layout mỗi khung).
@@ -6189,6 +6196,23 @@ function pickUnit(px,py){
  return best;}
 const _handleTap=handleTap;
 handleTap=function(x,y){
+ if(movingPick&&B()&&!UI.lock&&!UI.forecast){
+  const sel=movingPick;let tx=x,ty=y;
+  if(lastDown&&Date.now()-lastDown.t<1500){
+   const r=$('map').getBoundingClientRect();
+   const cand=pickUnit(lastDown.x-r.left+camX,lastDown.y-r.top+camY);
+   if(cand){tx=cand.x;ty=cand.y;}}
+  const tapped=unitAt(tx,ty);
+  if(!tapped&&UI.moveTiles&&UI.moveTiles[tx+','+ty]&&
+   !(tx===sel.x&&ty===sel.y)){ // ô đích hợp lệ: đi, xong vòng hiện lại
+   movingPick=null;UI.mode=null;return _handleTap(tx,ty);}
+  if(!tapped||tapped===sel){ // hủy chọn ô đi, vòng hiện lại, chưa tốn lượt
+   movingPick=null;UI.mode=null;UI.moveTiles=null;
+   selectUnit(sel);return;}
+  if(tapped.faction==='player'){ // chuyển sang quân ta khác, không hiện ô đi
+   movingPick=null;UI.mode=null;UI.moveTiles=null;
+   return _handleTap(tx,ty);}
+  toast('Chạm ô xanh để di chuyển — chạm ô trống/chính quân để hủy');return;}
  if(targeting&&B()&&!UI.lock&&!UI.forecast){
   const sel=targeting;let tx=x,ty=y;
   if(lastDown&&Date.now()-lastDown.t<1500){
@@ -6197,9 +6221,9 @@ handleTap=function(x,y){
    if(cand){tx=cand.x;ty=cand.y;}}
   const tapped=unitAt(tx,ty);
   if(tapped&&UI.targets&&UI.targets.includes(tapped)){
-   targeting=null;UI.moveTiles=savedMoveTiles;return _handleTap(tx,ty);}
+   targeting=null;UI.moveTiles=null;return _handleTap(tx,ty);}
   if(!tapped||tapped===sel){ // hủy chọn mục tiêu, vòng hiện lại
-   targeting=null;UI.mode=null;UI.moveTiles=savedMoveTiles;
+   targeting=null;UI.mode=null;UI.moveTiles=null;
    selectUnit(sel);return;}
   if(tapped.faction==='player'){targeting=null;UI.mode=null;
    return _handleTap(tx,ty);}
@@ -6222,6 +6246,7 @@ window.__RADIAL={
  get visible(){return radial.classList.contains('on');},
  get unit(){return cur?cur.name:null;},
  get targeting(){return targeting?targeting.name:null;},
+ get moving(){return movingPick?movingPick.name:null;},
  buttons:()=>[...radial.querySelectorAll('.rBtn')].map(b=>{
   const r=b.getBoundingClientRect();
   return{act:b.dataset.act,lb:b.dataset.label,text:b.textContent.trim(),
