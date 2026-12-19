@@ -9159,8 +9159,7 @@ function p5RenderSheet(){
  if(view==='shop'){
   const avail=p5Avail();
   p5Sheet.innerHTML=head+`<div class="sub" style="margin-top:5px">
-   🛒 Cửa hàng — vàng khả dụng <b>${avail}</b> (đã trừ tiền thuê lính) ·
-   tối đa 2 món trang bị · Hồi Xuân Đan đang có ×${G.inventory.hoixuan||0}</div>
+   🛒 Cửa hàng — vàng khả dụng <b>${avail}</b> · tối đa 2 món trang bị</div>
    <div class="grid">${Object.entries(ITEMS).map(([id,it])=>{
     const owned=it.kind==='equip'&&(r.equip||[]).includes(id);
     return `<div class="cell"><div class="ti">${it.icon} <b>${it.name}</b><br>
@@ -10582,9 +10581,7 @@ function renderDetail(){
       'có (+'+auraBonusOf(u)+')':'không')+'</b></span>'}
   </div>
   <div class="box">${u.general?
-    (window.__SKILLTREE?window.__SKILLTREE.detailHtml(u):
-     '✦ <b>'+esc(info?info.name:'Kỹ năng')+'</b><br>'+esc(info?info.desc:''))+
-    (eq!==null?'<br>🎒 Trang bị: '+esc(eq):'')
+    (eq!==null?'🎒 Trang bị: '+esc(eq):'🎒 Trang bị: chưa có')
    :esc(TROOPS[u.type]?TROOPS[u.type].desc:'')+'<br>'+
     (typeof counterText==='function'?counterText(u.type):'')}
    ${status.length?'<br>Trạng thái: '+esc(status.join(' · ')):''}</div>`;
@@ -12015,6 +12012,133 @@ sheet.style.cssText='position:absolute;left:6px;right:6px;bottom:8px;z-index:58;
 try{$('scr-battle').appendChild(sheet);}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,
  c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+// ---------- chọn mục tiêu -> hỏi OK/Hủy mới xuất skill (TINA 2026-12-19) ----------
+let pickState=null,confirmState=null;
+const confirmBar=document.createElement('div');
+confirmBar.id='skillConfirm';
+confirmBar.style.cssText='position:absolute;left:6px;right:6px;bottom:8px;z-index:72;display:none;'+
+ 'background:linear-gradient(180deg,rgba(43,47,109,.98),rgba(24,26,64,.98));'+
+ 'border:2px solid #ffd873;border-radius:14px;padding:9px 10px;color:#fff;'+
+ "font-family:'TLSans',system-ui,sans-serif;box-shadow:0 14px 36px rgba(0,0,0,.8)";
+try{$('scr-battle').appendChild(confirmBar);}catch(e){}
+function amtOf(u,d){
+ const rank=(talentOfUnit(u)[d.node]||1);
+ return d.amt+Math.max(0,rank-1)+
+  (passiveOf(u)&&passiveOf(u).type==='skillDmg'&&
+   !['heal','shield','atkUp','cleanse','summon'].includes(d.effect)?1:0);
+}
+function forecastText(u,slot,d,target){
+ if(slot==='base'){
+  const info=skillInfoFor(u);
+  const who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
+  return '✦ <b>'+esc(info.name)+'</b>'+who+'<br><span style="font-size:12.5px">'+
+   esc(info.desc)+'</span><br><span style="color:#ffd873">Tốn 3 MP · hồi chiêu ~3 lượt</span>';
+ }
+ const amt=amtOf(u,d),targets=targetsFor(u,d,target);
+ const allyFx=['heal','shield','atkUp','cleanse','summon'].includes(d.effect);
+ let eff;
+ if(d.effect==='heal')eff='Hồi <b>'+amt+' HP</b> cho '+targets.length+' quân';
+ else if(d.effect==='shield')eff='Khiên <b>+'+amt+' Thủ</b> cho '+targets.length+' quân';
+ else if(d.effect==='atkUp')eff='Tăng Công cho '+targets.length+' quân';
+ else if(d.effect==='cleanse')eff='Hồi '+amt+' HP + giải trạng thái cho '+targets.length+' quân';
+ else if(d.effect==='summon')eff='Gọi <b>'+amt+' đội viện binh</b> quanh tướng';
+ else eff='Gây <b>'+amt+' sát thương</b>'+(targets.length>1?' (mục tiêu chính, quân kề -2)':'')+
+  ' lên '+targets.length+' mục tiêu';
+ const who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
+ const cd=Math.max(2,d.cd-(((talentOfUnit(u)[d.node]||1)>=3)?1:0));
+ return '✦ <b>'+esc(d.name)+'</b>'+who+'<br><span style="font-size:13px">'+eff+'</span>'+
+  '<br><span style="color:#ffd873">Tốn '+d.mp+' MP (đang có '+(u.mp||0)+') · hồi chiêu '+cd+' lượt</span>';
+}
+function hideConfirm(){confirmBar.style.display='none';confirmState=null;}
+function showConfirm(u,slot,d,target,pool){
+ confirmState={u,slot,d,target,pool:pool||null};
+ // highlight quân sẽ trúng để người chơi thấy rõ trước khi OK
+ try{UI.selected=u;UI.targets=slot==='base'?(target?[target]:[u]):targetsFor(u,d,target);
+  UI.mode='skillConfirm';UI.moveTiles=null;}catch(e){}
+ confirmBar.innerHTML='<div style="font-size:14px;line-height:1.45">'+
+  forecastText(u,slot,d,target)+'</div>'+
+  '<div style="display:flex;gap:8px;margin-top:8px">'+
+  '<button id="skOk" style="flex:1;min-height:46px;border-radius:11px;border:2px solid #ffe9a8;'+
+  'background:linear-gradient(180deg,#b8860b,#8a5f06);color:#fff;font-weight:900;font-size:16px;font-family:inherit">✓ OK — Xuất skill</button>'+
+  '<button id="skCancel" style="flex:0 0 104px;min-height:46px;border-radius:11px;border:1.5px solid #cfd3ee;'+
+  'background:rgba(20,20,50,.7);color:#fff;font-weight:800;font-size:15px;font-family:inherit">✕ Hủy</button></div>';
+ confirmBar.style.display='block';
+ document.getElementById('skOk').onclick=async()=>{
+  const cs=confirmState;hideConfirm();pickState=null;
+  pending={uid:cs.u.uid,slot:cs.slot};
+  await castSkill(cs.u,cs.target||null);
+ };
+ document.getElementById('skCancel').onclick=()=>{
+  const cs=confirmState;hideConfirm();
+  // Hủy: không tốn MP/hồi chiêu; skill có mục tiêu quay lại chọn mục tiêu,
+  // skill diện rộng/tự thân quay lại danh sách skill
+  if(cs.pool&&cs.pool.length)startPick(cs.u,cs.slot,cs.d,cs.pool);
+  else{UI.mode=null;UI.targets=null;showSkillList(cs.u);}
+ };
+}
+function startPick(u,slot,d,pool){
+ pickState={u,slot,d,pool};
+ UI.selected=u;UI.targets=pool;UI.mode='skill';UI.moveTiles=null;
+ toast('Chạm mục tiêu cho ✦ '+(slot==='base'?skillInfoFor(u).name:d.name)+' · chạm ô trống để hủy');
+ try{panelUnit(u);}catch(e){}
+}
+function chooseSkill(u,slot){
+ sheet.style.display='none';hideConfirm();
+ if(slot==='base'){
+  const info=skillInfoFor(u),kind=info.kind;
+  if(kind==='heal'){
+   const allies=alive().filter(t=>t.faction===u.faction&&dist(t,u)<=u.aura);
+   showConfirm(u,'base',null,null,null);return;
+  }
+  if(kind==='roar'){
+   const foes=alive().filter(t=>t.faction!==u.faction&&dist(t,u)<=1);
+   if(!foes.length){toast('Không có địch kề bên để gầm');return;}
+   showConfirm(u,'base',null,foes[0],null);return;
+  }
+  const range=u.genId==='huangzhong'?3:2;
+  const pool=alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=range);
+  if(!pool.length){toast('Không có địch trong tầm '+range+' ô');return;}
+  startPick(u,'base',null,pool);return;
+ }
+ const d=skillDef(u.genId,slot);
+ if(['A','F','J','U'].includes(d.shape)){
+  if(d.shape==='J'&&!targetsFor(u,d,null).length){
+   toast('Không có địch kề bên cho '+d.name);return;}
+  if(d.shape==='F'&&!targetsFor(u,d,null).length){
+   toast('Không có địch trong vùng chỉ huy cho '+d.name);return;}
+  showConfirm(u,slot,d,null,null);return;
+ }
+ const pool=d.shape==='H'
+  ?alive().filter(t=>t.faction===u.faction&&dist(u,t)<=d.range)
+  :alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=d.range);
+ if(!pool.length){
+  toast('Không có mục tiêu trong tầm '+d.range+' ô cho '+d.name);return;}
+ startPick(u,slot,d,pool);
+}
+// chạm mục tiêu khi đang chọn skill: hiện hỏi OK/Hủy, chưa xuất skill;
+// chạm ô trống/không phải mục tiêu: hủy chọn, không tốn gì
+const _handleTapSkill=handleTap;
+handleTap=async function(x,y){
+ if(pickState&&!confirmState){
+  const tapped=(typeof unitAt==='function')?unitAt(x,y):null;
+  const ps=pickState;
+  if(tapped&&ps.pool.includes(tapped)){
+   pickState=null;
+   showConfirm(ps.u,ps.slot,ps.d,tapped,ps.pool);
+  }else{
+   pickState=null;UI.mode=null;UI.targets=null;
+   toast('Đã hủy chọn skill — chưa tốn MP');
+   try{panelUnit(ps.u);}catch(e){}
+  }
+  return;
+ }
+ if(confirmState)return; // đang hỏi OK/Hủy: khóa chạm bản đồ
+ return _handleTapSkill(x,y);
+};
+window.__SKILL_CONFIRM={get pick(){return pickState;},
+ get confirm(){return confirmState;},choose:chooseSkill};
+
 function showSkillList(u){
  const list=unlockedSkills(u),pass=passiveOf(u);
  sheet.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
@@ -12050,31 +12174,7 @@ function showSkillList(u){
  sheet.style.display='block';
  document.getElementById('skClose').onclick=()=>{sheet.style.display='none';};
  sheet.querySelectorAll('[data-slot]').forEach(b=>{
-  b.onclick=async()=>{
-   const slot=b.dataset.slot;
-   sheet.style.display='none';
-   if(slot==='base'){pending={uid:u.uid,slot:'base'};
-    await castSkill(u,null);return;}
-   const d=skillDef(u.genId,slot);
-   if(['A','F','J','U'].includes(d.shape)){
-    if(d.shape==='J'&&!targetsFor(u,d,null).length){
-     toast('Không có địch kề bên cho '+d.name);return;}
-    if(d.shape==='F'&&!targetsFor(u,d,null).length){
-     toast('Không có địch trong vùng chỉ huy cho '+d.name);return;}
-    pending={uid:u.uid,slot};
-    await castSkill(u,null);return;
-   }
-   // chọn mục tiêu trên bản đồ
-   const pool=d.shape==='H'
-    ?alive().filter(t=>t.faction===u.faction&&dist(u,t)<=d.range)
-    :alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=d.range);
-   if(!pool.length){
-    toast('Không có mục tiêu trong tầm '+d.range+' ô cho '+d.name);return;}
-   pending={uid:u.uid,slot};
-   UI.selected=u;UI.targets=pool;UI.mode='skill';UI.moveTiles=null;
-   toast('Chạm mục tiêu để tung ✦ '+d.name);
-   try{panelUnit(u);}catch(e){}
-  };
+  b.onclick=()=>chooseSkill(u,b.dataset.slot);
  });
 }
 
@@ -12286,10 +12386,10 @@ function build(chapter){
  #storyCut canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
  #storyCut .sc-scrim{position:absolute;left:0;right:0;bottom:0;height:35%;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,0));pointer-events:none}
  #storyCut .sc-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s ease}
- #storyCut .sc-head{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px;gap:8px}
- #storyCut .sc-title{color:#F5D98B;font-size:12px;font-weight:700;letter-spacing:.6px;white-space:nowrap;text-shadow:0 2px 6px #000;padding-top:6px}
- #storyCut .sc-btns{display:flex;gap:6px}
- #storyCut .sc-btns button{background:rgba(10,12,18,.55);color:#EDE6D6;border:1px solid rgba(245,217,139,.45);border-radius:8px;padding:8px 9px;font-size:11.5px;white-space:nowrap;font-weight:700;min-height:36px}
+ #storyCut .sc-head{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;gap:6px;z-index:5}
+ #storyCut .sc-title{color:#F5D98B;font-size:10px;max-width:46%;white-space:normal;line-height:1.3;font-weight:700;letter-spacing:.4px;text-shadow:0 2px 6px #000;padding-top:6px}
+ #storyCut .sc-btns{display:flex;gap:4px;flex:none}
+ #storyCut .sc-btns button{background:rgba(10,12,18,.55);color:#EDE6D6;border:1px solid rgba(245,217,139,.45);border-radius:7px;padding:4px 6px;font-size:10px;white-space:nowrap;font-weight:700;min-height:26px;line-height:1.2}
  #storyCut .sc-btns button.act{background:rgba(245,217,139,.85);color:#241a05}
  #storyCut .sc-box{position:absolute;left:10px;right:10px;bottom:10px;height:22%;min-height:118px;background:rgba(10,12,18,.82);border:1px solid rgba(212,175,55,.55);border-radius:12px;padding:20px 16px 14px;box-sizing:border-box}
  #storyCut .sc-tag{position:absolute;top:-13px;left:14px;background:#14100a;padding:3px 12px;border-radius:6px;font-size:14px;font-weight:800;letter-spacing:.5px;border-bottom:2px solid}
@@ -12482,6 +12582,109 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else bind();
 window.__STORY_CUTSCENE={play,advance,CHAPTER_CUTSCENES,
  get playing(){return playing;},get state(){return {...state};}};
+})();
+
+// ===== SỬA SHOP/TRANG BỊ/BATTLE (TINA 2026-12-19) =====
+// "trang bị mới vào bán 1 2 món thường thôi, với trang bị có hp chả nhẽ
+//  tăng máu lên hơn 10 à. 1 số cutscene chữ bỏ qua bị che làm nhỏ lại,
+//  bỏ phần kỹ năng ở dưới mục chi tiết exp, chọn skill ra chọn mục tiêu
+//  rồi hỏi ok hay ko mới xuất skill" + đính chính "battle ko để nút bỏ
+//  qua nhanh" (nút BỎ QUA cutscene thu nhỏ ở story_cutscene.js, bỏ kỹ
+//  năng chi tiết EXP ở talent_exp.js, OK/Hủy skill ở skill_tree.js).
+(function(){
+'use strict';
+
+// ---------- 1) Cửa hàng mở dần: chương 1 chỉ 2 món thường ----------
+const UNLOCK={tiepkiem:1,thietgiap:1,          // chương 1: kiếm + giáp thường
+ ngocboi:2,chienma:2,hoixuan:2,               // chương 2
+ thanhlongdao:3,lenhbai:3,                    // chương 3
+ huyenwugiap:4,                                // chương 4
+ phuongthien:5};                              // chương 5, chương 6+ đủ
+function progress(){
+ try{const c=curChapter();if(!c)return 1;
+  return c.route==='common'?(c.pos||1):8+(c.pos||1);}catch(e){return 1;}
+}
+function shopFilter(){
+ if(!document.querySelector('#big5PrepSheet [data-p5buy], #shopList [data-buy]'))return;
+ const prog=progress();
+ // cả cửa hàng nổi lúc chuẩn bị trên map lẫn màn shop chương 6+
+ document.querySelectorAll('#big5PrepSheet .cell, #shopList .cell, #shopList > div')
+  .forEach(cell=>{
+   const txt=cell.textContent||'';
+   for(const id in ITEMS){
+    if(!txt.includes(ITEMS[id].name))continue;
+    const owned=/Tháo/.test(txt);
+    const locked=(UNLOCK[id]||1)>prog&&!owned;
+    cell.style.display=locked?'none':'';
+    break;
+   }
+  });
+ // ghi chú mở dần (chỉ thêm một lần cho mỗi lần render shop)
+ const sheet=document.getElementById('big5PrepSheet');
+ if(sheet&&sheet.querySelector('[data-p5buy], [data-p5uneq]')&&
+    !sheet.querySelector('#shopUnlockNote')){
+  const note=document.createElement('div');
+  note.id='shopUnlockNote';note.className='sub';
+  note.style.cssText='margin-top:5px;color:#ffd873';
+  note.textContent=prog<5?'🔒 Chương sau mở thêm trang bị mới.':'';
+  if(note.textContent)sheet.appendChild(note);
+ }
+}
+new MutationObserver(()=>{try{shopFilter();}catch(e){}})
+ .observe(document.body,{childList:true,subtree:true});
+
+// ---------- 2) Trang bị không tăng máu vượt trần 10 ----------
+// Huyền Vũ Giáp bỏ +6 Máu -> khiên chắn 2 sát thương đầu trận (1 lần).
+try{
+ const hv=ITEMS.huyenwugiap;
+ if(hv){delete hv.hp;hv.shield=2;
+  hv.desc='+4 Thủ · khiên chắn 2 sát thương đầu trận';}
+ if(ITEMS.hoixuan)ITEMS.hoixuan.desc='Trong trận: hồi 3 máu cho đội đang chọn';
+}catch(e){}
+function wearingShield(u){
+ try{return !!(u&&u.general&&u.faction==='player'&&G&&G.roster&&
+  G.roster[u.genId]&&(G.roster[u.genId].equip||[]).includes('huyenwugiap'));}
+ catch(e){return false;}
+}
+const _dealDamageFix=dealDamage;
+dealDamage=function(u,dmg){
+ if(dmg>0&&u&&!u.dead){
+  if(u._equipShield===undefined&&wearingShield(u))u._equipShield=2;
+  if(u._equipShield>0){
+   const absorbed=Math.min(u._equipShield,dmg);
+   u._equipShield-=absorbed;dmg-=absorbed;
+   try{addFloat(u.x,u.y,'🛡 khiên -'+absorbed,'#7ec8ff');}catch(e){}
+   if(dmg<=0)return;
+  }
+ }
+ _dealDamageFix(u,dmg);
+ // trần máu tuyệt đối: không quân nào vượt maxHp, map rộng tối đa 10
+ try{if(u.hp>u.maxHp)u.hp=u.maxHp;}catch(e){}
+};
+// ván cũ đã đeo đồ +HP / máu lưu >10: kẹp lại khi vào trận + lúc chuẩn bị
+function clampHp(){
+ try{
+  if(!B())return;
+  const big=curChapter()&&curChapter()._big5;
+  for(const u of B().units){
+   if(big&&u.maxHp>10){u.maxHp=10;}
+   if(u.hp>u.maxHp)u.hp=u.maxHp;
+  }
+ }catch(e){}
+}
+setInterval(clampHp,1500);
+
+// ---------- 3) Battle không để nút bỏ qua nhanh (đính chính TINA) ----------
+function removeDuelSkip(){
+ const b=document.getElementById('duelSkip');
+ if(b)b.remove();
+}
+removeDuelSkip();
+const _hideSkip=document.createElement('style');
+_hideSkip.textContent='#duelSkip{display:none!important}';
+document.head.appendChild(_hideSkip);
+
+window.__FIXES_SHOP={UNLOCK,progress,shopFilter,clampHp,wearingShield};
 })();
 
 </script></body></html>
