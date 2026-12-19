@@ -12206,20 +12206,22 @@ const STAGE_INTROS={
  1:{
   stage:'STAGE 01',
   title:'Vườn Đào Kết Nghĩa',
-  tagline:'Cuối Đông Hán — giặc Khăn Vàng nổi dậy, ba huynh đệ xuất sơn.',
-  duration:9.0,
+  tagline:'Ba anh em, một vườn đào — và cả một trời giặc.',
+  duration:10.4,
   boss:{x:12,y:3,name:'Trương Bảo'},       // trại Khăn Vàng + bóng boss xa
   spawn:{x:12,y:25},                       // điểm xuất phát quân ta
   heroes:['liubei','guanyu','zhangfei'],
-  weather:{rain:0.55,embers:0.5,fog:0.6},
+  weather:{rain:0.4,embers:0.55,fog:0.55,petals:0.9},
   dialogue:[
-   {who:'liubei',text:'Giặc Khăn Vàng đốt làng cướp của… Bị nguyện cùng nhị đệ cứu dân!'},
-   {who:'guanyu',text:'Quan mỗ theo đại ca, quyết không hai lòng.'},
-   {who:'zhangfei',text:'Ha ha! Trương Phi ta tới — giặc nào dám tới!'},
+   {who:'zhangfei',text:'Đại ca! Bọn Khăn Vàng đông như *kiến cỏ*, đánh sao cho hết?'},
+   {who:'liubei',text:'Đông thì đánh *từng cụm*. Ăn bánh cũng phải cắn từng miếng, tam đệ.'},
+   {who:'zhangfei',text:'Thế miếng đầu để ta cắn thử! *Ngon* hay dở tính sau!'},
+   {who:'guanyu',text:'Đao của ta… *thích miếng to*.'},
+   {who:'liubei',text:'Nhị đệ giữ cầu, tam đệ đừng ham đuổi xa. *Cứu dân trước* — đánh xong về uống rượu!'},
   ],
   // 5 nhịp: [bắt đầu, kết thúc] giây
-  beats:{letterbox:[0,1.2],establishing:[1.2,3.4],entrance:[3.4,5.4],
-         title:[5.4,8.2],handoff:[8.2,9.0]},
+  beats:{letterbox:[0,1.1],establishing:[1.1,3.6],entrance:[3.6,5.8],
+         title:[5.8,9.6],handoff:[9.6,10.4]},
  },
  // 2:{...}, 3:{...}, 4:{...}, 5:{...}  // điền dữ liệu là mở rộng được
 };
@@ -12376,14 +12378,57 @@ const Audio8={
    src.stop(c.currentTime+1.05);
   }catch(e){}
  },
- blip(){
+ blip(who){
   const c=this.ensure();if(!c)return;
+  // ba giọng riêng: Bị ấm vừa, Vũ trầm lạnh, Phi ồm bỗ bã
+  const V={liubei:[620,'triangle',0.035],guanyu:[330,'sine',0.04],
+           zhangfei:[185,'sawtooth',0.03]}[who]||[700,'square',0.03];
   try{
    const o=c.createOscillator(),g=c.createGain();
-   o.type='square';o.frequency.value=880+Math.random()*220;
-   g.gain.setValueAtTime(0.028,c.currentTime);
-   g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.045);
-   o.connect(g);g.connect(this.master);o.start();o.stop(c.currentTime+0.05);
+   o.type=V[1];o.frequency.value=V[0]*(0.94+Math.random()*0.14);
+   g.gain.setValueAtTime(V[2],c.currentTime);
+   g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.055);
+   o.connect(g);g.connect(this.master);o.start();o.stop(c.currentTime+0.06);
+  }catch(e){}
+ },
+ crow(){
+  const c=this.ensure();if(!c)return;
+  try{for(let i=0;i<3;i++){
+   const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*0.22;
+   o.type='sawtooth';
+   o.frequency.setValueAtTime(1250-i*90,t);
+   o.frequency.exponentialRampToValueAtTime(720,t+0.13);
+   g.gain.setValueAtTime(0.0001,t);
+   g.gain.exponentialRampToValueAtTime(0.045,t+0.03);
+   g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+   o.connect(g);g.connect(this.master);o.start(t);o.stop(t+0.18);
+  }}catch(e){}
+ },
+ drum(){
+  const c=this.ensure();if(!c)return;
+  try{[0,0.16,0.34].forEach((dt,i)=>{
+   const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+dt;
+   o.type='sine';
+   o.frequency.setValueAtTime(i===2?98:76,t);
+   o.frequency.exponentialRampToValueAtTime(40,t+0.22);
+   g.gain.setValueAtTime(i===2?0.4:0.26,t);
+   g.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+   o.connect(g);g.connect(this.master);o.start(t);o.stop(t+0.32);
+  });}catch(e){}
+ },
+ unsheath(){
+  const c=this.ensure();if(!c)return;
+  try{
+   const src=c.createBufferSource();src.buffer=this.noiseBuf();
+   const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=6;
+   f.frequency.setValueAtTime(5200,c.currentTime);
+   f.frequency.exponentialRampToValueAtTime(1500,c.currentTime+0.24);
+   const g=c.createGain();
+   g.gain.setValueAtTime(0.0001,c.currentTime);
+   g.gain.exponentialRampToValueAtTime(0.13,c.currentTime+0.05);
+   g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.3);
+   src.connect(f);f.connect(g);g.connect(this.master);src.start();
+   src.stop(c.currentTime+0.32);
   }catch(e){}
  },
 };
@@ -12435,12 +12480,15 @@ const Manager={
  seedParticles(){
   this.particles=[];
   const w=this.data.weather;
-  const nR=Math.floor(90*w.rain),nE=Math.floor(46*w.embers),nF=Math.floor(26*w.fog);
+  const nR=Math.floor(90*w.rain),nE=Math.floor(46*w.embers),nF=Math.floor(26*w.fog),nP=Math.floor(52*(w.petals||0));
   for(let i=0;i<nR;i++)this.particles.push({k:'rain',
    x:Math.random(),y:Math.random(),v:0.55+Math.random()*0.5});
   for(let i=0;i<nE;i++)this.particles.push({k:'ember',
    x:Math.random(),y:Math.random(),v:0.05+Math.random()*0.09,
    ph:Math.random()*6.28});
+  for(let i=0;i<nP;i++)this.particles.push({k:'petal',
+   x:Math.random(),y:Math.random(),v:0.03+Math.random()*0.045,
+   ph:Math.random()*6.28,s:3+Math.floor(Math.random()*3)});
   for(let i=0;i<nF;i++)this.particles.push({k:'fog',
    x:Math.random(),y:0.55+Math.random()*0.45,v:0.008+Math.random()*0.014,
    r:46+Math.random()*70});
@@ -12483,15 +12531,17 @@ const Manager={
    camX=bossCam.x;camY=bossCam.y;
   }else if(t<B.establishing[1]){
    this.cue('whoosh',()=>Audio8.whoosh());
-   const p=easeInOut(seg(t,B.establishing[0],B.establishing[1]));
+   const rawP=seg(t,B.establishing[0],B.establishing[1]);
+   const p=easeInOut(rawP<0.42?rawP*0.62:rawP<0.58?0.26:0.26+(rawP-0.58)/0.42*0.74); // dừng nhịp ngắm trại địch
    camX=Math.floor(lerp(bossCam.x,spawnCam.x,p));
    camY=Math.floor(lerp(bossCam.y,spawnCam.y,p));
    // sét nhấn giữa nhịp lia
-   if(t>2.15&&t<2.3)this.cue('thunder',()=>Audio8.thunder());
+   this.cue('crow',()=>Audio8.crow());
+   if(t>2.5&&t<2.65)this.cue('thunder',()=>Audio8.thunder());
   }else{
    camX=spawnCam.x;camY=spawnCam.y;
    // rung nguyên khi đáp đất / title impact
-   const landT=B.entrance[0]+1.25,titleT=B.title[0]+0.15;
+   const landT=B.entrance[0]+1.45,titleT=B.title[0]+0.15;
    for(const t0 of[landT,titleT]){
     const q=t-t0;
     if(q>=0&&q<0.32){
@@ -12510,18 +12560,21 @@ const Manager={
   }else if(t<B.entrance[1]){
    const p=seg(t,B.entrance[0],B.entrance[1]);
    heroes.forEach((u,i)=>{
-    const lp=clamp01(p*1.25-i*0.12);
+    // Phi (i=2) nhảy xổ tới đạp đất bụi bay; Vũ (i=1) bước chậm uy nghi;
+    // Bị (i=0) bước lên trước giơ kiếm
+    const delay=[0.08,0.22,0][i],speed=[1.18,1.02,1.3][i];
+    const lp=clamp01((p-delay)*speed);
     const e=easeOut(lp);
-    const hop=Math.sin(lp*Math.PI)*(i===1?0.55:0.34); // Quan Vũ nhảy cao hơn
+    const hop=Math.sin(lp*Math.PI)*[0.3,0.16,0.72][i];
     u.rx=u._csHome.x+Math.sin(lp*9+i)*0.045*(lp<1?1:0);
     u.ry=lerp(u._csHome.y+3.2,u._csHome.y,e)-hop;
     if(lp>=1&&!u._csLanded){
      u._csLanded=true;
-     this.cue('land'+i,()=>{Audio8.thud();});
-     this.burstDust(u);
+     this.cue('land'+i,()=>{Audio8.thud();if(i===2)Audio8.drum();});
+     this.burstDust(u);if(i===2)this.burstDust(u);
     }
    });
-   if(p>0.72)this.cue('glint',()=>Audio8.glint()); // rút vũ khí glint
+   if(p>0.66)this.cue('unsheath',()=>{Audio8.unsheath();Audio8.glint();});
   }else{
    for(const u of heroes){u.rx=u._csHome.x;u.ry=u._csHome.y;}
   }
@@ -12531,7 +12584,7 @@ const Manager={
   const barH=Math.floor(54*lbIn*(1-lbOut));
   barTop.style.height=barH+'px';barBot.style.height=barH+'px';
   if(t>=B.title[0]&&t<B.handoff[0]){
-   this.cue('impact',()=>Audio8.impact());
+   this.cue('impact',()=>{Audio8.impact();Audio8.drum();});
    const p=easeOut(seg(t,B.title[0],B.title[0]+0.55));
    const fade=1-seg(t,B.handoff[0]-0.35,B.handoff[0]);
    titleEl.style.opacity=String(Math.min(p,fade));
@@ -12542,19 +12595,23 @@ const Manager={
      '<div style="letter-spacing:.42em;font-size:13px;font-weight:800">'+d.stage+'</div>'+
      '<div style="font:800 34px \'TLSerif\',serif;line-height:1.15;'+
      'text-shadow:0 3px 14px rgba(0,0,0,.8)">'+d.title+'</div>'+
-     '<div style="margin:7px auto;width:150px;height:2px;'+
-     'background:linear-gradient(90deg,transparent,#ffd873,transparent)"></div>'+
+     '<div id="csDivider" style="margin:8px auto;width:10px;height:3px;'+
+     'background:linear-gradient(90deg,transparent,#ffd873,#fff3cf,#ffd873,transparent);'+
+     'box-shadow:0 0 12px rgba(255,216,115,.8)"></div>'+
      '<div style="font-size:13.5px;color:#fff3cf;text-shadow:0 2px 8px rgba(0,0,0,.85)">'+
      d.tagline+'</div>';
    }
-   // thoại ngắn typewriter, portrait chớp mắt/nhép miệng theo nhịp chữ
-   const dlgStart=B.title[0]+0.75,per=0.62;
+   const divEl=titleEl.querySelector('#csDivider');
+   if(divEl)divEl.style.width=Math.floor(10+easeOut(seg(t,B.title[0]+0.1,B.title[0]+0.9))*230)+'px';
+   // thoại dân dã typewriter, từ khóa *...* đổi màu + rung chữ
+   const dlgStart=B.title[0]+0.65,per=0.7;
    const idx=Math.min(d.dialogue.length-1,
     Math.floor((t-dlgStart)/per));
    if(t>=dlgStart){
     const line=d.dialogue[idx];
     const lp=seg(t,dlgStart+idx*per,dlgStart+(idx+1)*per);
-    const chars=Math.floor(line.text.length*clamp01(lp*1.7));
+    const plain=line.text.replace(/\*/g,'');
+    const chars=Math.floor(plain.length*clamp01(lp*2.3));
     dlgEl.style.display='flex';
     const gen=GENS[line.who];
     whoEl.textContent=gen?gen.name:line.who;
@@ -12562,13 +12619,21 @@ const Manager={
      this.cues['dlg'+idx]=1;
      try{portEl.style.cssText+=';'+portraitStyle(line.who,54);}catch(e){}
     }
-    const shown=line.text.slice(0,chars);
-    if(textEl.textContent!==shown){
-     textEl.textContent=shown;
-     if(chars%3===0)Audio8.blip();
+    // dựng HTML typewriter: *từ khóa* vàng + rung nhẹ
+    let html='',count=0,inKey=false;
+    for(const ch of line.text){
+     if(ch==='*'){inKey=!inKey;continue;}
+     if(count>=chars)break;
+     count++;
+     const esc=ch==='<'?'&lt;':ch;
+     html+=inKey?'<span style="color:#ffd873;font-weight:800;display:inline-block;'+
+       'transform:translateY('+(Math.floor(t*14)%2?0:-1)+'px)">'+esc+'</span>':esc;
     }
-    // nhép miệng: portrait nhún 1px nguyên theo nhịp, chớp mắt mờ nhẹ
-    const talk=chars<line.text.length;
+    if(textEl.innerHTML!==html){
+     textEl.innerHTML=html;
+     if(chars%3===0)Audio8.blip(line.who);
+    }
+    const talk=chars<plain.length;
     portEl.style.transform='translateY('+(talk&&Math.floor(t*9)%2?1:0)+'px)';
     portEl.style.filter=(Math.floor(t*1.7)%4===0&&Math.floor(t*10)%10<1)
      ?'brightness(.72)':'';
@@ -12661,6 +12726,14 @@ const Manager={
     fctx.fillStyle='rgba(255,150,60,.85)';
     const s=2+(Math.floor(pt.ph)%2);
     fctx.fillRect(Math.floor(pt.x*Wpx),Math.floor(pt.y*Hpx),s,s);
+   }else if(pt.k==='petal'){
+    pt.y+=pt.v*dt;pt.x+=Math.sin(t*1.6+pt.ph)*dt*0.05+dt*0.014;
+    if(pt.y>1.02){pt.y=-0.02;pt.x=Math.random();}
+    if(pt.x>1.02)pt.x=-0.02;
+    fctx.fillStyle='rgba(255,183,197,.92)';
+    const px=Math.floor(pt.x*Wpx),py=Math.floor(pt.y*Hpx);
+    const sw=Math.floor(Math.sin(t*3+pt.ph)*2);
+    fctx.fillRect(px,py,pt.s+sw,2);fctx.fillRect(px+1,py+2,pt.s-1,2);
    }else if(pt.k==='fog'){
     pt.x+=pt.v*dt;if(pt.x>1.25)pt.x=-0.25;
     const g=fctx.createRadialGradient(pt.x*Wpx,pt.y*Hpx,0,
@@ -12681,6 +12754,158 @@ const Manager={
    }
   }
   this.particles=this.particles.filter(p=>p.k!=='dust'||p.life>0);
+  // ===== lớp cảnh điện ảnh: hoàng hôn, parallax, trại cờ vàng, sông, đào =====
+  const estP=seg(t,B.establishing[0],B.establishing[1]);
+  const sceneA=t<B.title[0]?1:Math.max(0,1-seg(t,B.title[0],B.title[0]+0.8));
+  if(sceneA>0.02){
+   // trời hoàng hôn phủ nhẹ phía trên
+   const sky=fctx.createLinearGradient(0,0,0,Hpx*0.55);
+   sky.addColorStop(0,'rgba(64,38,84,'+(0.42*sceneA)+')');
+   sky.addColorStop(0.55,'rgba(214,110,64,'+(0.26*sceneA)+')');
+   sky.addColorStop(1,'rgba(255,190,110,0)');
+   fctx.fillStyle=sky;fctx.fillRect(0,0,Wpx,Math.floor(Hpx*0.55));
+   // mặt trời lặn + quầng
+   const sunX=Math.floor(Wpx*0.78),sunY=Math.floor(Hpx*0.2);
+   const sg=fctx.createRadialGradient(sunX,sunY,2,sunX,sunY,90);
+   sg.addColorStop(0,'rgba(255,214,140,'+(0.75*sceneA)+')');
+   sg.addColorStop(1,'rgba(255,150,80,0)');
+   fctx.fillStyle=sg;fctx.fillRect(sunX-90,sunY-90,180,180);
+   fctx.fillStyle='rgba(255,226,160,'+(0.95*sceneA)+')';
+   fctx.beginPath();fctx.arc(sunX,sunY,17,0,7);fctx.fill();
+   // núi xa silhouette 2 lớp parallax (lớp xa trôi chậm, lớp gần nhanh)
+   const ridge=(base,amp,col,off)=>{
+    fctx.fillStyle=col;fctx.beginPath();fctx.moveTo(0,base);
+    for(let x=0;x<=Wpx;x+=24){
+     const y=base-amp*(0.45+0.55*Math.abs(Math.sin((x+off)*0.011)));
+     fctx.lineTo(x,Math.floor(y));
+    }
+    fctx.lineTo(Wpx,base);fctx.closePath();fctx.fill();
+   };
+   ridge(Hpx*0.30,44,'rgba(74,52,96,'+(0.34*sceneA)+')',estP*30);
+   ridge(Hpx*0.36,36,'rgba(46,42,66,'+(0.42*sceneA)+')',estP*80);
+   // trại Khăn Vàng silhouette + cờ vàng bay + khói bếp (nhịp establishing)
+   if(t<B.entrance[0]){
+    const ca=sceneA*(1-estP*0.55);
+    const gy=Math.floor(Hpx*0.42);
+    fctx.fillStyle='rgba(28,24,30,'+(0.88*ca)+')';
+    const tents=[[0.12,64],[0.34,84],[0.58,72],[0.8,92]];
+    for(const[fx2,tw]of tents){
+     const tx=Math.floor(Wpx*fx2-estP*46),th=Math.floor(tw*0.52);
+     fctx.beginPath();fctx.moveTo(tx-tw/2,gy);fctx.lineTo(tx,gy-th);
+     fctx.lineTo(tx+tw/2,gy);fctx.closePath();fctx.fill();
+     fctx.fillRect(tx-2,gy-th-26,4,28); // cột cờ
+     // cờ vàng bay sóng pixel
+     fctx.fillStyle='rgba(244,196,48,'+(0.96*ca)+')';
+     for(let i=0;i<5;i++){
+      const fy=gy-th-26+Math.floor(Math.sin(t*7+i*0.9+fx2*9)*2);
+      fctx.fillRect(tx+2+i*6,fy,6,11-Math.floor(i*1.2));
+     }
+     fctx.fillStyle='rgba(28,24,30,'+(0.88*ca)+')';
+     // cửa lều sáng lửa
+     fctx.fillStyle='rgba(255,166,66,'+(0.9*ca)+')';
+     fctx.fillRect(tx-5,gy-15,10,15);
+     fctx.fillStyle='rgba(28,24,30,'+(0.88*ca)+')';
+     // khói bếp cuộn lên
+     for(let i=0;i<4;i++){
+      const sy=gy-th-14-i*15-Math.floor((t*14+i*9)%15);
+      fctx.fillStyle='rgba(225,220,215,'+(0.2*ca*(1-i/4))+')';
+      fctx.beginPath();
+      fctx.ellipse(tx+16+Math.floor(Math.sin(t*1.4+i)*4),sy,7+i*3,5+i*2,0,0,7);
+      fctx.fill();
+     }
+    }
+    // bóng Trương Bảo đứng trên đồi xa
+    const bx=Math.floor(Wpx*0.58-estP*46),by=gy-92;
+    fctx.fillStyle='rgba(16,12,20,'+(0.95*ca)+')';
+    fctx.fillRect(bx-4,by,9,30);fctx.beginPath();
+    fctx.arc(bx,by-6,7,0,7);fctx.fill();
+    fctx.fillStyle='rgba(244,196,48,'+(0.95*ca)+')';
+    fctx.fillRect(bx-8,by-13,16,5); // khăn vàng
+   }
+   // sông phản chiếu hoàng hôn (dải sáng lấp lánh giữa cảnh)
+   if(t>=B.establishing[0]){
+    const ry=Math.floor(Hpx*0.56),ra=sceneA*0.5;
+    for(let i=0;i<26;i++){
+     const rx=Math.floor(((i*67+t*36*(i%3+1))%(Wpx+60))-30);
+     fctx.fillStyle='rgba(255,196,120,'+(ra*(0.35+0.4*Math.abs(Math.sin(t*3+i))))+')';
+     fctx.fillRect(rx,ry+((i*13)%26),18+(i%4)*7,2);
+    }
+   }
+   // cành đào hai góc tiền cảnh + hoa
+   const branch=(flip)=>{
+    fctx.save();
+    if(flip){fctx.translate(Wpx,0);fctx.scale(-1,1);}
+    fctx.strokeStyle='rgba(38,24,18,'+(0.94*sceneA)+')';
+    fctx.lineWidth=7;fctx.lineCap='round';
+    fctx.beginPath();fctx.moveTo(-6,8);
+    fctx.quadraticCurveTo(70,26,128,66);fctx.stroke();
+    fctx.lineWidth=4;
+    fctx.beginPath();fctx.moveTo(52,20);
+    fctx.quadraticCurveTo(96,16,132,34);fctx.stroke();
+    fctx.beginPath();fctx.moveTo(84,40);
+    fctx.quadraticCurveTo(112,58,124,88);fctx.stroke();
+    const blooms=[[26,14],[58,22],[92,34],[122,58],[104,24],[70,12],[128,84],[44,30]];
+    for(const[bx2,by2]of blooms){
+     fctx.fillStyle='rgba(255,170,190,'+(0.95*sceneA)+')';
+     fctx.fillRect(bx2-5,by2-3,11,7);fctx.fillRect(bx2-3,by2-6,7,12);
+     fctx.fillStyle='rgba(255,226,235,'+(0.95*sceneA)+')';
+     fctx.fillRect(bx2-2,by2-2,4,4);
+    }
+    fctx.restore();
+   };
+   branch(false);branch(true);
+  }
+  // ===== bóng đổ dài + rim light + emote + đạo cụ ba huynh đệ =====
+  if(t>=B.entrance[0]-0.2){
+   const heroes=this.heroUnits();
+   const emotes=['♥','…','!'];
+   heroes.forEach((u,i)=>{
+    const sx=Math.floor((u.rx+0.5)*tile-camX),sy=Math.floor((u.ry+0.5)*tile-camY);
+    if(sx<-60||sx>Wpx+60||sy<-80||sy>Hpx+60)return;
+    // bóng đổ dài hoàng hôn chếch phải
+    fctx.fillStyle='rgba(20,14,26,.34)';
+    fctx.beginPath();
+    fctx.ellipse(sx+22,sy+8,34,7,-0.12,0,7);fctx.fill();
+    // rim light vàng viền trái nhân vật
+    fctx.strokeStyle='rgba(255,205,110,.75)';fctx.lineWidth=2;
+    fctx.beginPath();fctx.arc(sx,sy-26,17,Math.PI*0.72,Math.PI*1.42);fctx.stroke();
+    // đạo cụ diễn: Phi vò rượu, Vũ vuốt râu/đao, Bị giơ kiếm
+    const act=seg(t,B.entrance[0]+0.9,B.entrance[1]);
+    if(act>0&&act<1){
+     if(i===2){ // vò rượu pixel cạnh Phi, nảy theo nhịp đáp
+      const jy=sy+2-Math.floor(Math.abs(Math.sin(t*9))*5);
+      fctx.fillStyle='#8a5a2b';fctx.fillRect(sx+16,jy-14,13,15);
+      fctx.fillStyle='#c98d45';fctx.fillRect(sx+18,jy-18,9,5);
+      fctx.fillStyle='#5e3c1a';fctx.fillRect(sx+20,jy-9,5,6);
+     }else if(i===1){ // vệt đao lóe khi vuốt râu xong
+      fctx.strokeStyle='rgba(160,255,220,'+(0.85*Math.sin(act*Math.PI))+')';
+      fctx.lineWidth=3;fctx.beginPath();
+      fctx.arc(sx+8,sy-24,26,-0.9+act*1.7,-0.2+act*1.7);fctx.stroke();
+     }else{ // kiếm Bị giơ cao tia sáng
+      fctx.strokeStyle='rgba(255,240,190,'+(0.9*Math.sin(act*Math.PI))+')';
+      fctx.lineWidth=3;fctx.beginPath();
+      fctx.moveTo(sx+10,sy-34);fctx.lineTo(sx+22,sy-62);fctx.stroke();
+      fctx.fillStyle='#fff3cf';
+      fctx.fillRect(sx+19,sy-66,7,7);
+     }
+    }
+    // emote pixel nảy trên đầu theo lượt thoại
+    if(t>=B.title[0]+0.7){
+     const dlgIdx=Math.min(4,Math.floor((t-(B.title[0]+0.65))/0.7));
+     const speaker=[2,0,2,1,0][dlgIdx];
+     if(i===speaker){
+      const bob=Math.floor(Math.abs(Math.sin(t*7))*4);
+      fctx.fillStyle='rgba(255,251,238,.96)';
+      const ex=sx+14,ey=sy-78-bob;
+      fctx.fillRect(ex-11,ey-13,23,21);
+      fctx.fillRect(ex-3,ey+8,6,6);
+      fctx.fillStyle=i===0?'#d6455a':i===1?'#3a4a5a':'#c23b22';
+      fctx.font='800 15px system-ui';fctx.textAlign='center';
+      fctx.fillText(emotes[i],ex,ey+3);
+     }
+    }
+   });
+  }
   // vignette điện ảnh
   const vg=fctx.createRadialGradient(Wpx/2,Hpx/2,Hpx*0.34,Wpx/2,Hpx/2,Hpx*0.78);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.42)');
@@ -12781,6 +13006,30 @@ replayBtn.onclick=()=>{
   showPrep();
  }catch(e){console.error(e);}
 };
+
+// ===== THOẠI DÂN DÃ HÀI HƯỚC CHƯƠNG 1-5 (TINA 2026-12-19) =====
+// Ngắn gọn 1 màn, đúng tính cách, giữ cốt truyện/mục tiêu rõ.
+try{
+ const FOLK={
+  1:[{who:'zhangfei',text:'Vườn đào hoa nở đẹp thế này, không kết nghĩa thì phí của trời!'},
+     {who:'liubei',text:'Kết nghĩa xong là phải làm việc nghĩa. Giặc cướp làng, ta đi cứu dân trước.'},
+     {who:'guanyu',text:'Quan mỗ đi đầu. Lính nhớ đứng quanh tướng, xa tướng là yếu như… mất mẹ.'}],
+  2:[{who:'zhangbao',text:'Trời xanh đã chết, trời vàng sẽ lập! Đồi này của Khăn Vàng, ai lên ta chém!'},
+     {who:'zhangfei',text:'Trời vàng hay trời xanh mặc kệ, ngươi xuống đồi nói chuyện với xà mâu của ta!'},
+     {who:'liubei',text:'Địch giữ chỗ cao, ta chia hai cánh vòng rừng. Đừng lao thẳng cho người ta bắn như bia tập.'}],
+  3:[{who:'zhangfei',text:'Lữ Bố kia! Yến Nhân Trương Phi đây, đấu ba trăm hiệp, thua ta mời rượu!'},
+     {who:'lubu',text:'Ba tên vô danh cũng dám gọi tên ta? Kích của ta không chém kẻ yếu… mà thôi, ngoại lệ.'},
+     {who:'guanyu',text:'Tam đệ bớt nóng. Một mình hắn mạnh, ba huynh đệ ta… mạnh hơn.'}],
+  4:[{who:'liubei',text:'Từ Châu bốn phía bị vây. Thành còn, dân còn; thành mất, ta biết ăn nói sao với Đào công?'},
+     {who:'chuthuong',text:'Chu Thương theo chủ công giữ thành. Địch tới cổng nào, ta chặn cổng đó!'},
+     {who:'zhangfei',text:'Thủ thành thì thủ, nhưng rượu trong thành còn không? Không còn ta ra ngoài cướp… à, đánh!'}],
+  5:[{who:'liubei',text:'Đêm nay đốt kho Ô Sào. Lửa cháy kho lương, Viên Thiệu đói thì tự rút.'},
+     {who:'zhangfei',text:'Đốt kho người ta mà như đi hội. Ta mang sẵn mồi lửa đây, ai cản ta nướng luôn!'},
+     {who:'guanyu',text:'Nhanh, gọn, rút trước khi viện binh tới. Ham đánh là ở lại… ăn khói.'}],
+ };
+ for(const ch of TD_CHAPTERS)
+  if(ch.route==='common'&&FOLK[ch.pos])ch.dlg=FOLK[ch.pos];
+}catch(e){console.error(e);}
 
 window.__CUTSCENE={
  STAGE_INTROS,
