@@ -15485,4 +15485,209 @@ window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>rend
  toggleGrid:()=>{gridOn=!gridOn;try{drawMap();}catch(e){}return gridOn;}};
 })();
 
+// ===== CO TRANG TAM QUOC: son mai go dam, vang dong, do son (TINA 2026-12-19) =====
+// Chi lop trinh bay menu/popup; khong doi logic/tuong/cay/map.
+(function(){
+'use strict';
+const css=document.createElement('style');css.id='ancientUiCss';
+css.textContent=`
+:root{--lacquer1:#261B12;--lacquer2:#1B140E;--inner:#120D09;--bronze:#C89B4B;
+--paper:#F3E7CE;--paper2:#B5A082;--gold:#F6C967;--son1:#A83226;--son2:#6E1B14;
+--btn2:#241A12;--line:rgba(205,162,86,.28)}
+#talentDetail{background:rgba(10,6,3,.68);backdrop-filter:blur(4px)}
+#talentCard,#big5PrepSheet,#big5PrepBar,#guideCard,#fsSheet,#itemCard,#big5DetailCard{
+ background:linear-gradient(180deg,rgba(38,27,18,.94),rgba(27,20,14,.96))!important;
+ border:1.5px solid var(--bronze)!important;border-radius:6px!important;
+ box-shadow:inset 0 0 0 2px rgba(200,155,75,.22),0 12px 36px rgba(0,0,0,.75)!important;
+ color:var(--paper)!important;backdrop-filter:blur(4px);
+ font-family:'Be Vietnam Pro','TLSans',system-ui,sans-serif!important}
+#talentCard{position:absolute}
+#talentCard .corner{position:absolute;width:18px;height:18px;pointer-events:none;z-index:2}
+#talentCard .corner.tl{left:3px;top:3px;border-left:2px solid #E0B45C;border-top:2px solid #E0B45C}
+#talentCard .corner.tr{right:3px;top:3px;border-right:2px solid #E0B45C;border-top:2px solid #E0B45C}
+#talentCard .corner.bl{left:3px;bottom:3px;border-left:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
+#talentCard .corner.br{right:3px;bottom:3px;border-right:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
+#talentCard .nm,#big5PrepSheet .nm,#guideHead,.topbar .ttl{
+ font-family:'Noto Serif','TLSerif','TLSans',serif!important;font-weight:700;color:var(--gold)!important}
+#talentCard .sub,#big5PrepSheet .sub{color:var(--paper2)!important}
+#talentCard .port,#big5PrepSheet .port{border-radius:4px!important;border-color:var(--bronze)!important;background-color:#120D09!important}
+#talentCard .x,#big5PrepSheet .x{border-radius:4px!important;background:var(--btn2)!important;
+ border:1px solid rgba(200,155,75,.38)!important;color:#D8C3A0!important}
+#talentCard .tabs button,#big5PrepSheet .acts button,#big5PrepBar button{
+ border-radius:4px!important;background:var(--btn2)!important;
+ border:1px solid rgba(200,155,75,.38)!important;color:#D8C3A0!important;
+ font-family:'Noto Serif','TLSerif','TLSans',serif!important}
+#talentCard .tabs button.on,#big5PrepSheet .acts button.sel{
+ background:linear-gradient(180deg,var(--son1),var(--son2))!important;
+ border-color:#E6B85C!important;color:#FFF5DC!important}
+#talentCard .box,#big5PrepSheet .cell{background:var(--inner)!important;
+ border:1px solid var(--line)!important;border-radius:4px!important;color:var(--paper)!important}
+#talentCard .box span,#talentCard .box small{color:var(--paper2)!important}
+#talentCard .bar{height:9px;border-radius:4px!important;background:#0D0906!important;
+ border:1px solid rgba(200,155,75,.45)!important}
+#talentCard .hpbar i{background:linear-gradient(90deg,#C83E32,#E85B48)!important}
+#talentCard .mpbar i{background:linear-gradient(90deg,#2A7E78,#46B5A8)!important}
+#talentCard .xpbar i{background:linear-gradient(90deg,#D49B35,#F6C967)!important}
+#talentCard .stats{grid-template-columns:repeat(3,1fr)!important;gap:5px!important}
+#talentCard .stats>span{background:var(--inner);border:1px solid var(--line);border-radius:4px;
+ padding:5px 6px;display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--paper2);min-height:30px}
+#talentCard .stats b{color:var(--gold)!important;font-size:13px;margin-left:auto}
+.ancIco{width:15px;height:15px;flex:none;color:#D9AA52;vertical-align:-3px}
+#talentCard .node .ancIco{width:19px;height:19px}
+#talentCard .equipSlots{display:flex;gap:6px;margin-top:5px}
+#talentCard .equipSlot{width:64px;min-height:52px;border:1.5px solid rgba(200,155,75,.55);
+ border-radius:4px;background:#0D0906;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:2px;padding:4px;font-size:10.5px;color:var(--paper);text-align:center}
+#talentCard .equipSlot.empty{color:#6E5B3E;border-style:dashed}
+#talentCard .equipSlot button{border-radius:4px!important;background:linear-gradient(180deg,#D9A441,#9A6820)!important;
+ color:#1A1006!important;border:1px solid #E6B85C!important;font-weight:700;padding:1px 8px}
+#talentCard .branches{gap:6px}
+#talentCard .branch{background:#140F0B!important;border:1px solid var(--line);border-radius:4px!important;padding:0 2px 2px!important;overflow:hidden}
+#talentCard .bhead{border-radius:0!important;margin:0 -2px 2px!important;padding:5px 4px!important;
+ font-family:'Noto Serif','TLSerif','TLSans',serif!important;color:#FFF5DC!important;
+ border-bottom:1px solid rgba(200,155,75,.4)}
+#talentCard .branch.combat .bhead{background:#5E1E18!important}
+#talentCard .branch.command .bhead{background:#18423B!important}
+#talentCard .tree svg line{stroke:#4A3A28}
+#talentCard .tree svg line.open{stroke:#F2C15A;filter:drop-shadow(0 0 3px rgba(242,193,90,.8))}
+#talentCard .node{background:#211912!important;border:2px solid #5C4934!important;color:#D9AA52!important}
+#talentCard .node.locked{opacity:1!important;filter:none!important}
+#talentCard .node.locked .ancIco,#talentCard .node.locked{color:rgba(217,170,82,.55)}
+#talentCard .node.has{background:linear-gradient(180deg,var(--son1),var(--son2))!important;border-color:#E6B85C!important;color:#FFF5DC!important}
+#talentCard .node.maxed{background:linear-gradient(180deg,#D9A441,#9A6820)!important;border-color:#FFD86B!important;color:#1A1006!important}
+#talentCard .node.gold{background:radial-gradient(circle at 35% 30%,#F6C967,#9A6820 75%)!important;color:#1A1006!important}
+#talentCard .node.sel{outline:none!important;border-color:#FFD86B!important;
+ box-shadow:0 0 12px rgba(255,216,107,.55)!important}
+#talentCard .node .rk{background:#120D09!important;color:var(--gold)!important;border:1px solid rgba(200,155,75,.5);border-radius:4px!important}
+#talentCard .node .up{color:#FFD86B!important}
+#talentCard .act button{border-radius:4px!important;
+ background:linear-gradient(180deg,var(--son1),var(--son2))!important;
+ border:1.5px solid #E6B85C!important;color:#FFF5DC!important}
+#talentCard .act button.ghost{background:linear-gradient(180deg,#D9A441,#9A6820)!important;color:#1A1006!important}
+#talentCard .act button:disabled{opacity:.5!important;color:#FFF5DC!important}
+#talentCard .act button.ghost:disabled{color:#1A1006!important}
+#big5PrepSheet .pm{border-radius:4px!important;background:linear-gradient(180deg,#D9A441,#9A6820)!important;
+ color:#1A1006!important;border-color:#E6B85C!important}
+#big5PrepSheet .pm:disabled{opacity:.5!important}
+#big5PrepSheet .cnt{color:var(--gold)!important}
+#big5PrepSheet .wide,#big5PrepBar #p5Start{border-radius:4px!important;
+ background:linear-gradient(180deg,var(--son1),var(--son2))!important;
+ border:1.5px solid #E6B85C!important;color:#FFF5DC!important}
+#big5PrepBar .gold{border-radius:4px!important;background:var(--inner)!important;
+ border:1px solid var(--line)!important;color:var(--gold)!important}
+#big5PrepBar .ttl{font-family:'Noto Serif','TLSerif','TLSans',serif!important;color:var(--gold)!important}
+#radial .rBtn.rInfo{background:radial-gradient(circle at 35% 30%,#A83226,#6E1B14 70%)!important;
+ border-color:#E6B85C!important;color:#FFF5DC!important}
+button{border-radius:4px}
+.modal,.popup,.sheet,.card{border-radius:6px}
+`;
+document.head.appendChild(css);
+
+// --- icon SVG don sac vang dong thay emoji ---
+const P={
+ sword:'M4 20L16 8M14 4l6 6-3 1-4-4zM4 16l4 4',
+ shield:'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',
+ boot:'M7 3v10l-3 5h13v-4H9V3z',
+ target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+ flag:'M6 21V4m0 1h11l-3 4 3 4H6',
+ star:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',
+ leaf:'M5 19C5 10 11 4 20 4c0 9-6 15-15 15zm0 0c3-6 7-10 12-12',
+ bag:'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',
+ eye:'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+ wind:'M3 8h10a3 3 0 1 0-3-3M2 13h14a3 3 0 1 1-3 3M4 18h7',
+ heart:'M12 20S4 15 4 9a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
+ spark:'M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z',
+ crown:'M4 18h16M4 18l-1-9 6 4 3-7 3 7 6-4-1 9z',
+ horse:'M6 20v-6l-2-5 5-6 4 2 5 6v3h-4v6h-3v-6H8v6z',
+ pawn:'M12 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm-5 16c0-4 2-6 5-6s5 2 5 6z',
+ undo:'M8 6L4 10l4 4M4 10h9a6 6 0 0 1 0 12h-3',
+ flame:'M12 3s5 5 5 10a5 5 0 0 1-10 0c0-3 2-5 3-7 0 2 1 3 2 3 0-2 0-4 0-6z',
+ orb:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-3 3a3 3 0 0 1 3 3',
+ medal:'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm-3 4l-2 4 5-2 5 2-2-4',
+ scroll:'M7 4h11v13a3 3 0 0 1-3 3H7zM7 4a3 3 0 0 0-3 3v10h3'};
+const EMO={'⚔':'sword','🛡':'shield','🛡️':'shield','👣':'boot','◎':'target','⚑':'flag',
+ '⭐':'star','🌿':'leaf','🎒':'bag','🎯':'target','🔮':'orb','💨':'wind','❤':'heart',
+ '❤️':'heart','⚜':'medal','🏆':'medal','👑':'crown','🐎':'horse','♟':'pawn','↩':'undo',
+ '↪️':'undo','🔥':'flame','✦':'spark','🥊':'sword','🧲':'orb','🟣':'orb','👁':'eye'};
+function ico(name){return '<svg class="ancIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+ 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+
+ (P[name]||P.spark)+'"/></svg>';}
+function swapEmoji(root){
+ if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const n of nodes){
+  let t=n.nodeValue,hit=false;
+  for(const e in EMO)if(t.includes(e)){hit=true;break;}
+  if(!hit)continue;
+  const span=document.createElement('span');span.className='ancSwap';
+  let html=t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  for(const e in EMO)html=html.split(e).join(ico(EMO[e]));
+  span.innerHTML=html;n.parentNode.replaceChild(span,n);
+ }
+}
+function dress(){
+ const card=document.getElementById('talentCard');
+ if(card&&card.innerHTML){
+  if(!card.querySelector('.corner'))['tl','tr','bl','br'].forEach(c=>{
+   const s=document.createElement('span');s.className='corner '+c;card.appendChild(s);});
+  // nhanh: header do son / xanh ngoc, duong noi vang khi mo
+  card.querySelectorAll('.branch').forEach((b,i)=>{
+   b.classList.add(i===0?'combat':'command');
+   b.querySelectorAll('line').forEach(l=>{
+    const st=l.getAttribute('stroke')||'';
+    if(st.includes('7ee2a8'))l.classList.add('open');});
+  });
+  // chi so crit/khang/ne: them ten ngan
+  const LB={'Công':'Công','Thủ':'Thủ','Di chuyển':'Di chuyển','Tầm đánh':'Tầm',
+   'Vùng chỉ huy':'Vùng','Hồi chiêu':'Hồi chiêu','Trong vùng chỉ huy':'Trong vùng',
+   'Tỉ lệ chí mạng':'Chí mạng','Kháng skill: giảm sát thương skill':'Kháng',
+   'Tỉ lệ né tránh':'Né'};
+  card.querySelectorAll('.stats>span').forEach(s=>{
+   const lb=LB[s.title];if(!lb||s.textContent.includes(lb))return;
+   const b=s.querySelector('b');
+   const t=document.createElement('span');t.textContent=lb;
+   if(b)s.insertBefore(t,b);else s.appendChild(t);
+  });
+  // thanh MP ngoc co
+  const hp=card.querySelector('.hpbar');
+  if(hp&&!card.querySelector('.mpbar')){
+   const m=card.textContent.match(/MP\s*(\d+)\/(\d+)/);
+   if(m){const pct=Math.max(0,Math.min(100,m[1]/m[2]*100));
+    hp.insertAdjacentHTML('afterend',
+     '<div class="bar mpbar"><i style="width:'+pct+'%"></i></div>');}
+  }
+  // trang bi: o slot vuong vien vang
+  card.querySelectorAll('.box').forEach(box=>{
+   if(box.dataset.ancEquip||!box.textContent.includes('Trang bị'))return;
+   box.dataset.ancEquip='1';
+   const btns=[...box.querySelectorAll('[data-unequip-detail]')];
+   const names=box.textContent.replace(/Trang bị:?/,'').split('·')
+    .map(s=>s.replace(/Tháo.*/s,'').replace(/[^\p{L}\p{N} ]/gu,'').trim()).filter(s=>s&&s!=='chưa có');
+   const slots=document.createElement('div');slots.className='equipSlots';
+   for(let i=0;i<3;i++){
+    const d=document.createElement('div');
+    d.className='equipSlot'+(names[i]?'':' empty');
+    d.innerHTML=ico('bag')+'<span>'+(names[i]||'Ô trống')+'</span>';
+    if(btns[i])d.appendChild(btns[i]);
+    slots.appendChild(d);
+   }
+   box.innerHTML='<b>Trang bị</b>';
+   box.appendChild(slots);
+   box.insertAdjacentHTML('beforeend',
+    '<small>Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.</small>');
+  });
+  swapEmoji(card);
+ }
+ const prep=document.getElementById('big5PrepSheet');
+ if(prep&&prep.innerHTML)swapEmoji(prep);
+}
+let queued=false;
+const obs=new MutationObserver(()=>{if(queued)return;queued=true;
+ requestAnimationFrame(()=>{queued=false;try{dress();}catch(e){}});});
+obs.observe(document.body,{childList:true,subtree:true});
+try{dress();}catch(e){}
+window.__ANCIENT_UI={dress};
+})();
+
 </script></body></html>
