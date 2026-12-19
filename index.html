@@ -13113,6 +13113,11 @@ css.textContent=`
 #skillCutin .sc-tag{display:inline-block;margin-top:5px;padding:2px 9px;font-size:11px;font-weight:900;
  letter-spacing:1.5px;color:#fff8dc;background:linear-gradient(90deg,#8a4d06,#c9820e);
  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+#skillCutin .sc-shine{position:absolute;top:-30%;bottom:-30%;width:64px;left:-90px;
+ background:linear-gradient(100deg,transparent,rgba(255,252,225,.85),transparent);
+ transform:skewX(-18deg);pointer-events:none}
+#skillCutin .sc-spark{position:absolute;width:5px;height:5px;border-radius:1px;
+ background:#ffd541;box-shadow:0 0 8px 2px rgba(255,180,50,.9);pointer-events:none}
 #skillCutin .sc-skip{position:absolute;right:12px;bottom:12px;font-size:11px;font-weight:800;
  letter-spacing:1px;color:rgba(255,248,220,.85);text-shadow:0 1px 4px rgba(0,0,0,.8)}
 `;
@@ -13121,7 +13126,7 @@ const root=document.createElement('div');
 root.id='skillCutin';
 root.innerHTML='<div class="sc-flash"></div><div class="sc-wrap"><div class="sc-bg">'+
  '<div class="sc-streak" style="top:15px"></div>'+
- '<div class="sc-streak" style="bottom:15px"></div></div>'+
+ '<div class="sc-streak" style="bottom:15px"></div><div class="sc-shine"></div></div>'+
  '<div class="sc-char"></div><div class="sc-txt">'+
  '<div class="sc-gen"></div><div class="sc-skill"></div>'+
  '<div><span class="sc-tag"></span></div></div></div>'+
@@ -13130,7 +13135,7 @@ scr.appendChild(root);
 const band=root.querySelector('.sc-wrap'),charEl=root.querySelector('.sc-char'),
  txtEl=root.querySelector('.sc-txt'),genEl=root.querySelector('.sc-gen'),
  skillEl=root.querySelector('.sc-skill'),tagEl=root.querySelector('.sc-tag'),
- flashEl=root.querySelector('.sc-flash');
+ flashEl=root.querySelector('.sc-flash'),shineEl=root.querySelector('.sc-shine');
 let anims=[],hideTimer=0,last={name:'',at:0},queue=[];
 function accentOf(u,name){
  if(/hồi|xuân|nhân đức|an dân|cứu|hộ/i.test(name))return'#0e9e7a';
@@ -13172,26 +13177,50 @@ function show(u,skillName,ult){
  tagEl.textContent=ult?'★ TUYỆT KỸ ULT ★':(enemy?'KỸ NĂNG ĐỊCH':'KỸ NĂNG');
  tagEl.style.background='linear-gradient(90deg,'+acc+',#c9820e)';
  root.classList.add('on');
- const dir=enemy?1:-1,dur=ult?1180:950;
+ const dir=enemy?1:-1,dur=ult?2200:1750;
  try{
   anims.push(band.animate([
    {transform:'rotate(-4deg) translateX('+(dir*-112)+'%)',opacity:0},
-   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.2},
-   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.78},
+   {transform:'rotate(-4deg) translateX('+(dir*2.2)+'%)',opacity:1,offset:0.16},
+   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.24},
+   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.84},
    {transform:'rotate(-4deg) translateX('+(dir*112)+'%)',opacity:0}
   ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
   anims.push(charEl.animate([
-   {translate:(dir*-46)+'px 16px',scale:'1.06',opacity:0},
-   {translate:'0 0',scale:'1',opacity:1,offset:0.24},
-   {translate:'0 0',scale:'1',opacity:1,offset:0.8},
-   {translate:(dir*30)+'px 8px',opacity:0}
+   {translate:(dir*-52)+'px 18px',scale:'1.08',opacity:0},
+   {translate:'0 0',scale:'1',opacity:1,offset:0.22},
+   {translate:'0 -3px',scale:'1.045',opacity:1,offset:0.62},
+   {translate:'0 -4px',scale:'1.06',opacity:1,offset:0.84},
+   {translate:(dir*34)+'px 8px',scale:'1.06',opacity:0}
   ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
   anims.push(txtEl.animate([
-   {opacity:0,translate:(dir*-26)+'px 0'},
-   {opacity:1,translate:'0 0',offset:0.3},
-   {opacity:1,translate:'0 0',offset:0.8},
-   {opacity:0,translate:(dir*20)+'px 0'}
+   {opacity:0,translate:(dir*-30)+'px 0',scale:'1.35'},
+   {opacity:1,translate:'0 0',scale:'0.96',offset:0.3},
+   {opacity:1,translate:'0 0',scale:'1',offset:0.42},
+   {opacity:1,translate:'0 0',scale:'1',offset:0.84},
+   {opacity:0,translate:(dir*22)+'px 0',scale:'1'}
   ],{duration:dur,easing:'ease-out',fill:'forwards'}));
+  // tia sáng chạy dọc dải băng trong lúc giữ ngắm
+  if(shineEl)anims.push(shineEl.animate([
+   {left:'-90px',opacity:0},{left:'-90px',opacity:0,offset:0.3},
+   {opacity:1,offset:0.38},{left:'110%',opacity:0,offset:0.72},
+   {left:'110%',opacity:0}],{duration:dur,easing:'ease-in-out',fill:'forwards'}));
+  // hạt vàng bay lên quanh chân dung
+  for(let i=0;i<(ult?26:16);i++){
+   const sp=document.createElement('div');sp.className='sc-spark';
+   const sx=enemy?72+Math.random()*26:2+Math.random()*26;
+   sp.style.left=sx+'%';sp.style.top=(38+Math.random()*55)+'%';
+   const sz=3+Math.random()*4;sp.style.width=sz+'px';sp.style.height=sz+'px';
+   root.appendChild(sp);
+   const a=sp.animate([
+    {transform:'translate(0,0) rotate(0deg)',opacity:0},
+    {opacity:1,offset:0.25},
+    {transform:'translate('+((Math.random()*44-22)|0)+'px,'+
+      (-(46+Math.random()*70)|0)+'px) rotate(160deg)',opacity:0}],
+    {duration:dur*(0.55+Math.random()*0.4),delay:dur*0.14*Math.random(),
+     easing:'ease-out',fill:'forwards'});
+   anims.push(a);a.onfinish=()=>sp.remove();a.oncancel=()=>sp.remove();
+  }
   if(ult){
    anims.push(flashEl.animate([{opacity:0.85},{opacity:0}],
     {duration:340,easing:'ease-out'}));
@@ -13422,6 +13451,141 @@ loadSave=function(){
  }catch(e){}
  return ok;};
 window.__LOAD_FIX={version:1};
+})();
+
+// ===== MENU SẠCH + HƯỚNG DẪN/KÝ HIỆU (TINA 2026-12-19) =====
+// "tắt phần test với chuyển chức trong menu đi, mở bằng mẹo mới ra,
+//  thêm mục hướng dẫn và các loại ký hiệu trong game"
+// Test/chuyển chức demo chỉ hiện khi đã mở mẹo Dễ/Thường/Khó 3-3-3
+// (body.testUnlocked). Chuyển chức THẬT trong trận/chuẩn bị giữ nguyên.
+(function(){
+'use strict';
+const st=document.createElement('style');
+st.textContent=
+ 'body:not(.testUnlocked) #btnClassTest,'+
+ 'body:not(.testUnlocked) #btnMapTest,'+
+ 'body:not(.testUnlocked) #btnCfx2Demo,'+
+ 'body:not(.testUnlocked) #btnCfx2DemoRoster,'+
+ 'body:not(.testUnlocked) #btnReplayCut,'+
+ 'body:not(.testUnlocked) #btnEndClassTest,'+
+ 'body:not(.testUnlocked) #btnEndMapTest,'+
+ 'body:not(.testUnlocked) #btnResultTestReplay,'+
+ 'body:not(.testUnlocked) #btnResultTestExit,'+
+ 'body:not(.testUnlocked) #fsClass{display:none!important}'+
+ // hàng chứa Test chuyển chức + Cách chơi cũ: ẩn cả hàng khi chưa mở
+ // mẹo để không còn khoảng trống lệch menu (Cách chơi cũ thay bằng
+ // mục Hướng dẫn mới bên dưới)
+ 'body:not(.testUnlocked) #btnHelp{display:none!important}'+
+ '#guideOverlay{position:fixed;inset:0;z-index:200;display:none;'+
+ 'background:rgba(8,6,3,.72);align-items:center;justify-content:center;padding:14px}'+
+ '#guideOverlay.on{display:flex}'+
+ '#guideCard{width:100%;max-width:400px;max-height:92%;display:flex;flex-direction:column;'+
+ 'background:linear-gradient(180deg,#2e2110,#1d1408);border:2px solid #c9a24d;'+
+ 'border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);overflow:hidden;'+
+ 'font-family:TLSans,system-ui,sans-serif}'+
+ '#guideHead{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;'+
+ 'border-bottom:1px solid rgba(201,162,77,.45)}'+
+ '#guideHead h3{margin:0;flex:1;font-family:TLSerif,serif;font-size:20px;color:#ffe9a8}'+
+ '#guideClose{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid #c9a24d;'+
+ 'background:#3a2a12;color:#ffe9a8;font-size:17px;font-weight:900}'+
+ '#guideBody{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 16px;'+
+ 'color:#fdf3da;font-size:14.5px;line-height:1.5}'+
+ '#guideBody h4{margin:14px 0 6px;font-size:15.5px;color:#ffd873;letter-spacing:.4px}'+
+ '#guideBody h4:first-child{margin-top:2px}'+
+ '#guideBody p{margin:0 0 7px}'+
+ '#guideBody b{color:#ffe9a8}'+
+ '.gRow{display:flex;gap:10px;align-items:flex-start;padding:5px 0;'+
+ 'border-bottom:1px dashed rgba(201,162,77,.22)}'+
+ '.gIco{flex:0 0 40px;text-align:center;font-size:19px;line-height:1.35}'+
+ '.gRow div{flex:1}'+
+ '.gSw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;'+
+ 'border:1.5px solid rgba(255,240,200,.75)}';
+document.head.appendChild(st);
+
+const GUIDE_HTML=
+ '<h4>⚔ Cách chơi</h4>'+
+ '<p><b>1. Chuẩn bị trên bản đồ:</b> đầu trận chỉ có tướng. Chạm tướng để <b>thuê lính</b> đứng sát bên (mỗi tướng 2–3 loại lính riêng, đem 2–3 đội), mở <b>cửa hàng</b> mua trang bị, xong bấm <b>Bắt đầu trận</b>.</p>'+
+ '<p><b>2. Điều quân:</b> chạm quân của mình → <b>vòng menu icon</b> hiện quanh quân. Ấn 👣 mới hiện ô đi; đi xong vòng menu hiện lại để đánh/dùng skill/chờ.</p>'+
+ '<p><b>3. Đánh:</b> ấn ⚔, địch trong tầm hiện <b>viền đỏ</b>, chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.</p>'+
+ '<p><b>4. Skill:</b> ấn ✦ chọn kỹ năng → chạm <b>mục tiêu</b> → hộp <b>OK/Hủy</b> hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).</p>'+
+ '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng.</p>'+
+ '<p><b>6. Khắc chế:</b> Bộ ▶ Thương ▶ Kỵ ▶ Bộ, Cung ▶ Mưu, cận chiến áp sát ▶ Cung… Đánh đúng hệ mạnh hơn hẳn, bị khắc yếu đi rõ.</p>'+
+ '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
+ '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).</p>'+
+ '<p><b>9. Máu thang 10:</b> mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
+ '<h4>🧭 Ký hiệu vòng menu</h4>'+
+ '<div class="gRow"><span class="gIco">👣</span><div><b>Di chuyển</b> — hiện các ô đi được</div></div>'+
+ '<div class="gRow"><span class="gIco">⚔</span><div><b>Đánh</b> — địch trong tầm viền đỏ</div></div>'+
+ '<div class="gRow"><span class="gIco">✦</span><div><b>Kỹ năng</b> — chọn skill rồi chọn mục tiêu, OK mới xuất</div></div>'+
+ '<div class="gRow"><span class="gIco">⚑</span><div><b>Đội hình / lệnh lính</b> — dàn quân quanh tướng</div></div>'+
+ '<div class="gRow"><span class="gIco">⏳</span><div><b>Chờ</b> — kết thúc hành động của quân này</div></div>'+
+ '<div class="gRow"><span class="gIco">🎒</span><div><b>Vật phẩm</b> — dùng đan/trống trận trong túi</div></div>'+
+ '<div class="gRow"><span class="gIco">!</span><div><b>Chi tiết</b> — chỉ số, EXP, cây kỹ năng của tướng/lính</div></div>'+
+ '<div class="gRow"><span class="gIco">✕</span><div><b>Hủy</b> — đóng vòng menu</div></div>'+
+ '<h4>📊 Chỉ số trong mục !</h4>'+
+ '<div class="gRow"><span class="gIco">⚔ 🛡</span><div><b>Công / Thủ</b> — sức đánh và sức chịu đòn</div></div>'+
+ '<div class="gRow"><span class="gIco">👣 ◎</span><div><b>Di chuyển / Tầm đánh</b> — số ô đi và tầm ra đòn</div></div>'+
+ '<div class="gRow"><span class="gIco">⚑ ✦</span><div><b>Vùng chỉ huy / MP</b> — bán kính buff lính, điểm dùng skill</div></div>'+
+ '<div class="gRow"><span class="gIco">🎯</span><div><b>Chí mạng %</b> — cơ hội đòn chí mạng, màn hình zoom rung mạnh</div></div>'+
+ '<div class="gRow"><span class="gIco">🔮</span><div><b>Kháng skill %</b> — giảm sát thương kỹ năng phải chịu</div></div>'+
+ '<div class="gRow"><span class="gIco">💨</span><div><b>Né %</b> — cơ hội né đòn/skill, hiện chữ NÉ</div></div>'+
+ '<h4>🗺 Ký hiệu trên bản đồ</h4>'+
+ '<div class="gRow"><span class="gIco"><span class="gSw" style="background:#2e7dd8"></span></span><div><b>Đế xanh</b> — quân của mình</div></div>'+
+ '<div class="gRow"><span class="gIco"><span class="gSw" style="background:#c23a22"></span></span><div><b>Đế đỏ</b> — quân địch</div></div>'+
+ '<div class="gRow"><span class="gIco">▬</span><div><b>Thanh máu dưới chân</b> — máu còn lại trên thang 10</div></div>'+
+ '<div class="gRow"><span class="gIco"><span class="gSw" style="background:rgba(90,180,255,.55)"></span></span><div><b>Ô xanh sáng</b> — ô di chuyển tới được</div></div>'+
+ '<div class="gRow"><span class="gIco"><span class="gSw" style="background:transparent;border-color:#ff4b3a"></span></span><div><b>Viền đỏ quanh địch</b> — mục tiêu đánh/skill chọn được</div></div>'+
+ '<div class="gRow"><span class="gIco">👁</span><div><b>Trinh sát</b> — dấu bẫy/phục binh/viện binh sắp xảy ra</div></div>'+
+ '<div class="gRow"><span class="gIco">🗺</span><div><b>Minimap góc màn hình</b> — chấm xanh quân ta, chấm đỏ địch/biến cố; chạm để xem toàn cảnh</div></div>'+
+ '<div class="gRow"><span class="gIco">🔥</span><div><b>Điểm dầu / kho lương</b> — chạm để đốt, gây sát thương vùng</div></div>'+
+ '<div class="gRow"><span class="gIco">🏘</span><div><b>Làng / trại</b> — đứng vào hồi máu, cứu dân được thưởng vàng</div></div>'+
+ '<div class="gRow"><span class="gIco">🌉 ⛰ 🌲</span><div><b>Cầu / núi / rừng</b> — địa hình cộng Thủ, giữ cầu và điểm cao rất lợi</div></div>'+
+ '<p style="margin-top:10px">Chúc anh đánh đâu thắng đó — nhớ cứu dân trước, rượu kết nghĩa tính sau! 🍶</p>';
+
+const ov=document.createElement('div');
+ov.id='guideOverlay';
+ov.innerHTML='<div id="guideCard"><div id="guideHead"><h3>📖 Hướng dẫn & ký hiệu</h3>'+
+ '<button id="guideClose" aria-label="Đóng">✕</button></div>'+
+ '<div id="guideBody">'+GUIDE_HTML+'</div></div>';
+document.body.appendChild(ov);
+function openGuide(){ov.classList.add('on');
+ const b=document.getElementById('guideBody');if(b)b.scrollTop=0;}
+function closeGuide(){ov.classList.remove('on');}
+document.getElementById('guideClose').addEventListener('click',closeGuide);
+ov.addEventListener('pointerdown',e=>{if(e.target===ov)closeGuide();});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&ov.classList.contains('on'))closeGuide();});
+
+function addGuideBtn(){
+ const tb=document.getElementById('titleBtns');
+ if(!tb||document.getElementById('btnGuide'))return;
+ const b=document.createElement('button');
+ b.className='btn';b.id='btnGuide';b.textContent='📖 Hướng dẫn & ký hiệu';
+ b.addEventListener('click',()=>{try{SFX.tap();}catch(e){}openGuide();});
+ // đặt sau Chơi mới/Tiếp tục, trước Sổ tướng nếu có
+ const roster=document.getElementById('btnRoster');
+ if(roster&&roster.parentNode===tb)tb.insertBefore(b,roster);
+ else tb.appendChild(b);
+}
+addGuideBtn();
+// Hướng dẫn trong menu lúc đi map (MENU TRẬN ĐẤU ☰)
+function addGuideBtnMap(){
+ const sheet=document.getElementById('fsSheet');
+ if(!sheet||document.getElementById('fsGuide'))return;
+ const b=document.createElement('button');
+ b.className='btn';b.id='fsGuide';b.textContent='📖 Hướng dẫn & ký hiệu';
+ b.addEventListener('click',()=>{
+  const m=document.getElementById('fsMenu');if(m)m.classList.remove('on');
+  try{SFX.tap();}catch(e){}openGuide();});
+ const help=document.getElementById('fsHelp');
+ if(help&&help.parentNode===sheet)help.after(b);else sheet.appendChild(b);
+}
+addGuideBtnMap();
+// nút Sổ tướng/test tạo động sau: giữ Hướng dẫn ở vị trí gọn, không trùng
+new MutationObserver(()=>{addGuideBtn();addGuideBtnMap();})
+ .observe(document.body,{childList:true,subtree:true});
+window.__GUIDE={open:openGuide,close:closeGuide,
+ get open_(){return ov.classList.contains('on');}};
 })();
 
 </script></body></html>
