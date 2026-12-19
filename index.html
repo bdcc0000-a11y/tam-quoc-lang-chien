@@ -7964,9 +7964,9 @@ if(ch){
   E('dengmou',4,20,['bo']),
   E('trinhvienchi',20,20,['cung']),
   E('zhangliang',6,14,['muu']),
-  E('lithoi',18,14,['thuong']),
-  E('huaxiong',5,5,['ky']),
-  E('vienthuat',19,5,['muu']),
+  E('batai',18,14,['thuong']),
+  E('caothang',5,5,['ky']),
+  E('truongmanthanh',19,5,['muu']),
   E('zhangbao',12,3,['cung'])];
  ch.reinforce={turn:16,list:[E('zhangjiao',12,0,['muu'])]};
  ch.bosses=[...ch.enemies.map(e=>e.id),'zhangjiao'];
@@ -8042,7 +8042,7 @@ function setupBig(idx,map,slots,zone,enemies,reinforce,turns,obj,sub,points){
 if(CHS[0])CHS[0]._zone=[6,21,18,28];
 setupBig(1,buildMap2(),SOUTH_SLOTS,[6,21,18,28],[
   E('dengmou',5,19,['ky','thuong']),E('trinhvienchi',19,19,['cung','bo']),
-  E('lithoi',6,12,['thuong','bo']),E('zhangliang',18,12,['muu','bo']),
+  E('banhthoat',6,12,['thuong','bo']),E('zhangliang',18,12,['muu','bo']),
   E('zhangbao',12,4,['muu','cung','bo'])],
  {turn:9,list:[E('zhangjiao',12,1,['muu','ky','cung'])]},30,
  'Đánh lên đồi phía bắc, phá các cụm Khăn Vàng và hạ Trương Bảo',
@@ -9978,10 +9978,10 @@ animateMove=async function(u,path){
  return _animateMoveCam(u,path);
 };
 const _playDuelCam=playDuel;
-playDuel=async function(att,def,f){
+playDuel=async function(att,def,f,skillName,skillOpts){
  if(att&&att.faction==='enemy'&&def)
   await panToTile((att.x+def.x)/2,(att.y+def.y)/2,'duel:'+att.name);
- return _playDuelCam(att,def,f);
+ return _playDuelCam(att,def,f,skillName,skillOpts);
 };
 const _castSkillCam=castSkill;
 castSkill=async function(u,def,extra){
@@ -13586,6 +13586,176 @@ new MutationObserver(()=>{addGuideBtn();addGuideBtnMap();})
  .observe(document.body,{childList:true,subtree:true});
 window.__GUIDE={open:openGuide,close:closeGuide,
  get open_(){return ov.classList.contains('on');}};
+})();
+
+// ===== SỬA BATTLE ĐEN MÀN HÌNH + ROSTER KHĂN VÀNG (TINA 2026-12-19) =====
+// TINA: "có nhiều trận battle bị lỗi, sáp vào đánh là đen màn hình.
+// với map 1 khăn vàng sao địch có viên thuật nữa"
+// Nguyên nhân đen: playDuel gốc không có try/finally — bất kỳ ngoại lệ
+// nào lúc vẽ (ảnh sprite/nền chưa decode xong trên điện thoại, drawImage
+// cắt ngoài ảnh giữ chỗ 1px, tiếng sample) đều để overlay #duel tối
+// kẹt trên màn hình + UI.lock không mở. Lớp này: chặn drawImage không
+// hợp lệ, chờ ảnh battle nạp xong (tối đa 900ms), bọc playDuel bằng
+// try/catch/finally luôn tắt overlay + áp sát thương dự phòng đúng 1
+// lần, watchdog ép bỏ qua/đóng nếu duel treo quá lâu, SFX lỗi không
+// được làm sập battle.
+(function(){
+'use strict';
+// ---------- 1) Tướng Khăn Vàng đúng truyện thay Viên Thuật/Lý Thôi/Hoa Hùng ----------
+const NEW_GENS={
+ batai:{name:'Ba Tài',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,
+  skill:'Hoàng Cân Thương Trận',skillDesc:'Thương trận Khăn Vàng đâm xuyên tuyến',art:'lithoi',hue:18},
+ caothang:{name:'Cao Thăng',title:'Tướng Khăn Vàng',hp:29,at:12,df:8,move:6,aura:2,
+  skill:'Hoàng Cân Thiết Kỵ',skillDesc:'Kỵ binh Khăn Vàng lao xuyên tuyến, đòn nặng',art:'huaxiong',hue:24},
+ truongmanthanh:{name:'Trương Mạn Thành',title:'Thái Thủ Khăn Vàng',hp:27,at:11,df:8,move:4,aura:3,
+  skill:'Thái Bình Yêu Thuật',skillDesc:'Bùa vàng gọi sét đánh một đội quân',art:'vienthuat',hue:30},
+ banhthoat:{name:'Bành Thoát',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:5,aura:2,
+  skill:'Hoàng Cân Đột Kích',skillDesc:'Đột kích bất ngờ, hất lùi mục tiêu',art:'dengmou',hue:-22}};
+try{
+ for(const id in NEW_GENS){
+  const d=NEW_GENS[id];
+  if(typeof ENEMY_DEFS!=='undefined'&&!ENEMY_DEFS[id])
+   ENEMY_DEFS[id]={name:d.name,title:d.title,hp:d.hp,at:d.at,df:d.df,
+    move:d.move,aura:d.aura,skill:d.skill,skillDesc:d.skillDesc};
+ }
+}catch(e){}
+// chân dung/sprite tướng mới mượn nguyên mẫu Khăn Vàng + đổi sắc độ
+const artOf=id=>(NEW_GENS[id]&&NEW_GENS[id].art)||id;
+const hueOf=id=>(NEW_GENS[id]&&NEW_GENS[id].hue)||0;
+try{
+ const _ps=portraitStyle;
+ portraitStyle=function(key,size){
+  const s=_ps(artOf(key),size);
+  return hueOf(key)?s+';filter:hue-rotate('+hueOf(key)+'deg) saturate(1.15)':s;};
+}catch(e){}
+try{
+ const _dps=duelPortraitStyle;
+ duelPortraitStyle=function(key){
+  const s=_dps(artOf(key));
+  return hueOf(key)?s+';filter:hue-rotate('+hueOf(key)+'deg) saturate(1.15)':s;};
+}catch(e){}
+try{
+ const _ss=spriteStyle;
+ spriteStyle=function(key,frame,w){
+  const s=_ss(artOf(key),frame,w);
+  return hueOf(key)?s+';filter:hue-rotate('+hueOf(key)+'deg) saturate(1.15)':s;};
+}catch(e){}
+// ván cũ đang dở chương 1-2 còn Viên Thuật/Lý Thôi/Hoa Hùng: đổi tại chỗ
+const SWAP={vienthuat:'truongmanthanh',lithoi:'batai',huaxiong:'caothang'};
+function fixOldRoster(){
+ try{
+  const ch=typeof curChapter==='function'?curChapter():null;
+  if(!ch||!ch._big5||!(ch.id===1||ch.id===2))return;
+  if(typeof B!=='function'||!B()||!B().units)return;
+  for(const u of B().units){
+   const nid=SWAP[u.genId];
+   if(!nid)continue;
+   const d=NEW_GENS[nid];
+   u.genId=nid;
+   if(u.general){u.name=d.name;u.title=d.title;u.skillName=d.skill;
+    u.sprite=nid;u.portrait=nid;}
+  }
+ }catch(e){}
+}
+setInterval(fixOldRoster,1200);
+
+// ---------- 2) drawImage an toàn: ảnh chưa nạp/cắt ngoài ảnh thì bỏ qua ----------
+try{
+ const proto=CanvasRenderingContext2D.prototype;
+ const _draw=proto.drawImage;
+ proto.drawImage=function(img,...a){
+  try{
+   if(!img)return;
+   const iw=img.naturalWidth||img.width||0,ih=img.naturalHeight||img.height||0;
+   if(!iw||!ih)return;
+   if(img.complete===false)return;
+   if(a.length===8){ // drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh)
+    let[sx,sy,sw,sh,dx,dy,dw,dh]=a;
+    if(!(sw>0&&sh>0&&dw!==0&&dh!==0))return;
+    if(sx>=iw||sy>=ih||sx+sw<=0||sy+sh<=0)return; // cắt hẳn ngoài ảnh
+    // kẹp phần nguồn vào trong ảnh, chỉnh đích tương ứng
+    if(sx<0){dx+=dw*(-sx/sw);dw*= (sw+sx)/sw;sw+=sx;sx=0;}
+    if(sy<0){dy+=dh*(-sy/sh);dh*= (sh+sy)/sh;sh+=sy;sy=0;}
+    if(sx+sw>iw){dw*=(iw-sx)/sw;sw=iw-sx;}
+    if(sy+sh>ih){dh*=(ih-sy)/sh;sh=ih-sy;}
+    if(!(sw>0&&sh>0))return;
+    return _draw.call(this,img,sx,sy,sw,sh,dx,dy,dw,dh);
+   }
+   return _draw.call(this,img,...a);
+  }catch(e){/* vẽ lỗi một sprite không được sập cả battle */}
+ };
+}catch(e){}
+
+// ---------- 3) SFX lỗi không sập battle ----------
+try{
+ if(typeof SFX!=='undefined')for(const k in SFX){
+  if(typeof SFX[k]!=='function'||SFX[k]._safe)continue;
+  const fn=SFX[k];
+  const safe=function(...a){try{return fn.apply(this,a);}catch(e){}};
+  safe._safe=1;SFX[k]=safe;
+ }
+}catch(e){}
+
+// ---------- 4) playDuel có lưới an toàn + watchdog ----------
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitDuelAssets(){
+ const t0=performance.now();
+ while(performance.now()-t0<900){
+  try{
+   const need=['battle_sprites','bg_duel_plain','class_battle_sprites'];
+   const ok=need.every(k=>{
+    const im=typeof IMG!=='undefined'&&IMG[k];
+    return !im||(im.complete&&im.naturalWidth>10);});
+   if(ok)return true;
+  }catch(e){return false;}
+  await sleepMs(60);
+ }
+ return false;
+}
+function closeDuelOverlay(){
+ try{
+  const d=document.getElementById('duel');
+  if(d)d.classList.remove('on');
+  const card=document.getElementById('duelSkillCard');
+  if(card)card.classList.remove('on');
+  const cv=document.getElementById('duelCanvas');
+  if(cv)cv.style.transform='';
+  const fr=document.getElementById('duelFrame');
+  if(fr)fr.style.transform='';
+ }catch(e){}
+}
+if(typeof playDuel==='function'){
+ const _playDuelSafe=playDuel;
+ playDuel=async function(att,def,f,skillName,skillOpts){
+  fixOldRoster();
+  await waitDuelAssets();
+  const hpAtt=att?att.hp:null,hpDef=def?def.hp:null;
+  let watchdog1=0,watchdog2=0;
+  try{
+   watchdog1=setTimeout(()=>{try{duelSkip=true;}catch(e){}},9000);
+   watchdog2=setTimeout(closeDuelOverlay,13000);
+   return await _playDuelSafe(att,def,f,skillName,skillOpts);
+  }catch(err){
+   // dự phòng: áp sát thương đúng một lần nếu battle chưa áp,
+   // không để trận kẹt/đen màn hình
+   try{
+    if(skillOpts&&typeof skillOpts.apply==='function'){
+     if(def&&def.hp===hpDef)skillOpts.apply();
+    }else if(f){
+     if(def&&def.hp===hpDef&&f.dmg>0)dealDamage(def,f.dmg);
+     if(att&&att.hp===hpAtt&&f.counter>0&&!att.dead)dealDamage(att,f.counter);
+    }
+   }catch(e){}
+   try{if(typeof toast==='function')toast('Battle gặp trục trặc hiển thị — đã áp sát thương và tiếp tục');}catch(e){}
+  }finally{
+   clearTimeout(watchdog1);clearTimeout(watchdog2);
+   closeDuelOverlay();
+   try{if(typeof UI!=='undefined')UI.lock=false;}catch(e){}
+  }
+ };
+}
+window.__BATTLE_FIX={newGens:Object.keys(NEW_GENS),fixOldRoster,
+ closeDuelOverlay,waitDuelAssets};
 })();
 
 </script></body></html>
