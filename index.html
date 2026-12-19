@@ -8063,7 +8063,7 @@ setupBig(3,buildMap4(),[[12,14],[10,15],[14,15],[12,12],[10,13],[14,13],[12,16]]
  'Map rộng: quân ta đứng trong thành, địch vây 4 phía đánh vào ngay từ đầu');
 setupBig(4,buildMap5(),SOUTH_SLOTS,[6,21,18,28],[
   E('thuanvuquynh',7,13,['ky','bo']),E('caolam',17,13,['bo','thuong']),
-  E('hanmanh',4,6,['ky','bo']),E('thamphoi',20,6,['thuong','cung']),
+  E('guotu',4,6,['muu','bo']),E('phungky',20,6,['muu','cung']),
   E('yuanshao',12,5,['bo','thuan','cung'])],
  {turn:8,list:[E('zhanghe',22,2,['bo','ky'])]},30,
  'Đốt 3 kho lương Ô Sào phía bắc (chạm ô kho vàng)',
@@ -9998,7 +9998,7 @@ setup('common',6,riverMap(),SOUTH,[6,21,18,28],[
 // Chương 7 — Xích Bích: đốt 3 dãy thuyền, Khổng Minh + Chu Du gia nhập
 setup('common',7,fleetMap(),SOUTH,[6,21,18,28],[
  E('taonhan',4,11,['bo','thuong']),E('hahoudon',20,11,['ky','bo']),
- E('thaimo',12,8,['thuy','cung']),E('xunyu',8,2,['muu','cung']),
+ E('thaimo',12,8,['thuy','cung']),E('trinhduc',8,2,['muu','cung']),
  E('caocao',16,2,['bo','thuan','cung'])],
  {turn:7,list:[E('taothuan',24,12,['ky','kyxa'])]},32,
  'Đốt 3 dãy thuyền xích sắt của quân Tào trên sông',
@@ -10006,7 +10006,7 @@ setup('common',7,fleetMap(),SOUTH,[6,21,18,28],[
  [[4,4],[12,4],[20,4]]);
 // Chương 8 — Kinh Châu: chiếm thành trung tâm giữ qua lượt địch
 setup('common',8,cityMap(),SOUTH,[6,21,18,28],[
- E('taonhan',5,7,['bo','thuan']),E('caocao',12,6,['bo','muu','cung']),
+ E('taonhan',5,7,['bo','thuan']),E('taohong',12,6,['bo','muu','cung']),
  E('lumeng',20,7,['thuy','bo']),E('chudu',20,21,['muu','cung']),
  E('ganning',4,21,['thuy','songdao'])],
  {turn:6,list:[E('lingtong',24,14,['thuy','bo'])]},32,
@@ -10015,9 +10015,9 @@ setup('common',8,cityMap(),SOUTH,[6,21,18,28],[
  [[12,14]],true);
 // Chương 9 theo phe
 setup('shu',1,palaceMap(),SOUTH,[6,21,18,28],[
- E('liaohua',4,17,['bo','thuong']),E('fazheng',20,17,['muu','bo']),
- E('weiyan',12,8,['bo','thuan','cung']),E('pangtong',4,8,['muu','cung']),
- E('jiangwei',20,8,['bo','cung'])],
+ E('lynghiem',4,17,['bo','thuong']),E('truongnhiem',20,17,['bo','thuong']),
+ E('hoangquyen',12,8,['muu','thuan','cung']),E('luuchuong',4,8,['bo','thuan','muu']),
+ E('ngoy',20,8,['bo','cung'])],
  {turn:7,list:[E('machao',0,12,['ky','bo'])]},32,
  'Chiếm phủ Thành Đô ở phía bắc, giữ qua 1 lượt địch',
  'Chương 9 · Map rộng trong thành: phố hẹp, phủ thành tường cao — Mã Siêu viện binh lượt 7',
@@ -10026,40 +10026,41 @@ setup('wei',1,passMap(true),NORTH,[6,0,18,7],[
  E('weiyan',9,14,['bo','thuong']),E('liaohua',15,14,['bo','thuan']),
  E('zhaoyun',10,20,['ky','bo']),E('huangzhong',12,25,['cung','bo','no']),
  E('machao',14,20,['ky','bo'])],
- {turn:7,list:[E('jiangwei',24,24,['bo','cung'])]},32,
+ {turn:7,list:[E('guanping',24,24,['bo','thuong'])]},32,
  'Đánh xuống đèo Hán Trung, hạ Hoàng Trung và phá quân Thục',
  'Chương 9 · Map rộng: quân Ngụy giữ đầu đèo phía bắc, Thục đánh lên từ phía nam');
 setup('wu',1,whiteRobeMap(),SOUTH,[6,21,18,28],[
  E('guanxing',5,6,['bo','thuong']),E('zhangbao_son',19,6,['bo','ky']),
  E('chuthuong',8,8,['bo','thuan']),E('guanyu',12,3,['bo','thuy','cung']),
  E('liaohua',16,8,['bo','thuong'])],
- {turn:7,list:[E('zhaoyun',0,2,['ky','bo'])]},32,
+ {turn:7,list:[E('guanping',0,2,['bo','thuong'])]},32,
  'Bạch y độ giang: qua sông hạ Quan Vũ, lấy Kinh Châu',
  'Chương 9 · Map rộng: 3 cầu qua sông, Quan Vũ giữ bến bắc — Triệu Vân cứu viện lượt 7');
 // Chương 10 theo phe
 setup('shu',2,passMap(false),SOUTH,[6,21,18,28],[
  E('zhanghe',10,10,['bo','thuong']),E('xuhuang',14,18,['bo','phu']),
- E('yujin',9,14,['bo','cung']),E('xiahouyuan',12,3,['ky','bo','cung']),
- E('taonhan',15,8,['bo','thuan'])],
- {turn:8,list:[E('zhangliao',24,2,['ky','bo'])]},34,
+ E('quachhoai',9,14,['bo','cung']),E('xiahouyuan',12,3,['ky','bo','cung']),
+ E('hahouthuong',15,8,['ky','thuan'])],
+ {turn:8,list:[E('caocao',24,2,['bo','muu','cung'])]},34,
  'Đánh lên đèo Hán Trung, hạ Hạ Hầu Uyên ở Định Quân Sơn',
  'Chương 10 · Map rộng: đèo hẹp, Hoàng Trung chiếm điểm cao bắn xuống');
 setup('wei',2,floodCityMap(),CENTER,[9,10,15,16],[
  E('guanxing',5,20,['bo','thuong']),E('zhangbao_son',19,20,['bo','ky']),
- E('liubei',12,5,['bo','muu']),E('guanyu',12,24,['bo','thuy','cung']),
+ E('liaohua',12,5,['bo','thuong']),E('guanyu',12,24,['bo','thuy','cung']),
  E('chuthuong',4,13,['bo','thuan'])],
- {turn:5,list:[E('machao',0,5,['ky','bo'])]},16,
+ {turn:5,list:[E('guanping',0,5,['bo','thuong'])]},16,
  'Thủ Phàn Thành đủ 8 lượt chờ Từ Hoảng cứu viện',
  'Chương 10 · Map rộng: quân ta trong thành, nước lũ phía nam, Quan Vũ vây bốn phía',
  null,true);
 setup('wu',2,forestFireMap(),SOUTH,[6,21,18,28],[
- E('zhangfei',7,16,['bo','ky']),E('zhaoyun',17,16,['ky','bo']),
+ E('phungtap',7,16,['bo','ky']),E('ngoban',17,16,['bo','thuong']),
  E('guanxing',4,7,['bo','thuong']),E('liubei',12,6,['bo','thuan','muu']),
  E('zhangbao_son',20,7,['bo','ky'])],
- {turn:7,list:[E('jiangwei',24,14,['bo','cung'])]},32,
+ {turn:7,list:[E('hoangquyen',24,14,['muu','bo'])]},32,
  'Hỏa thiêu Di Lăng: đốt 3 trại Thục trong rừng',
  'Chương 10 · Map rộng: rừng rậm liên doanh, chạm ô trại vàng để phóng hỏa',
  [[4,5],[12,4],[20,5]]);
+const _wei9=find('wei',1);if(_wei9)_wei9.era='HÁN TRUNG · NĂM 219';
 // tiêu đề chương 9-10 theo phe cho rõ tiến trình
 for(const route of['shu','wei','wu'])for(const pos of[1,2]){
  const c=find(route,pos);if(!c)continue;
@@ -11099,9 +11100,9 @@ const EV={
     sign:'🐦',marks:[[10,3],[14,3]],when:{anyUnitY:8},
     squads:[{x:10,y:3,troops:['cung']},{x:14,y:3,troops:['cung']}],volley:true},
    {id:'c3_lubu_wings',kind:'bossCall',title:'🐎 Kỵ binh hai cánh ập tới!',
-    text:'Lữ Bố trọng thương, Trương Tế và Trương Liêu dẫn kỵ binh hai cánh đánh vòng!',
+    text:'Lữ Bố trọng thương, Trương Liêu dẫn kỵ binh hai cánh đánh vòng!',
     sign:'💨',marks:[[5,13],[19,13]],when:{bossHp:['lubu',6],turn:10},
-    squads:[{gen:'truongte',x:5,y:13,troops:['ky']},
+    squads:[{x:5,y:13,troops:['ky']},
             {gen:'zhangliao',x:19,y:13,troops:['ky']}]},
    {id:'c3_fake_retreat',kind:'fakeRetreat',title:'🪤 Giả rút vào trại!',
     text:'Tướng địch giả rút về trại trong hẻm, quân nấp hai trại ập ra!',
@@ -11187,7 +11188,7 @@ const EV={
   {id:'c6_rear_cavalry',kind:'ambush',title:'🐎 Kỵ Tào truy kích sau lưng!',text:'Hổ Báo Kỵ vòng rừng hai cánh đánh úp đoàn hộ tống!',sign:'💨',marks:[[3,22],[21,22]],when:{anyGenY:19,turn:6},squads:[{x:3,y:22,troops:['ky']},{x:21,y:22,troops:['ky']}]},
   {id:'c6_bridge_archers',kind:'archers',title:'🏹 Cung chặn đầu cầu!',text:'Cung Tào nấp đầu cầu bắn phủ đầu. Trương Phi giữ cầu hẹp thì địch khó tràn qua.',sign:'🐦',marks:[[10,11],[14,11]],when:{anyUnitY:14},squads:[{x:10,y:11,troops:['cung']},{x:14,y:11,troops:['cung']}],volley:true},
   {id:'c6_boss_call',kind:'bossCall',title:'📯 Tào Thuần gọi Hổ Báo Kỵ!',text:'Tào Thuần trọng thương, kỵ binh dự bị từ bờ bắc tràn xuống!',sign:'📯',marks:[[12,0]],when:{bossHp:['taothuan',5]},squads:[{x:12,y:0,troops:['ky','bo']}]},
-  {id:'c6_wave_west',kind:'wave',title:'⚠ Hạ Hầu Uyên vòng cánh tây!',text:'Hạ Hầu Uyên hành quân thần tốc vòng qua cầu tây!',sign:'💨',marks:[[5,18]],when:{turn:11},squads:[{gen:'xiahouyuan',x:5,y:18,troops:['ky']}]}],
+  {id:'c6_wave_west',kind:'wave',title:'⚠ Kỵ Tào vòng cánh tây!',text:'Kỵ binh Tào vòng qua cầu tây đánh úp đoàn hộ tống!',sign:'💨',marks:[[5,18]],when:{turn:11},squads:[{x:5,y:18,troops:['ky']}]}],
  spikes:[[12,12],[11,10]],
  lever:{x:12,y:15,zone:[10,10,14,12],dmg:3,title:'🔥 Hỏa công đầu cầu!',sign:'🛢',text:'Đốt dầu cỏ khô bờ nam, lửa quét quân Tào đầu cầu!'},
  rescue:{x:12,y:23,gold:250,heal:3,xp:40,sign:'🏠',title:'🏠 Cứu dân chạy nạn!',text:'Dân chúng tặng lương thảo, băng bó và chỉ đường qua sông.'}},
@@ -11195,7 +11196,7 @@ const EV={
  events:[
   {id:'c7_fleet_archers',kind:'archers',title:'🏹 Cung trên thuyền xích sắt!',text:'Cung Tào trên thuyền giữa bắn phủ đầu đội hỏa công!',sign:'🐦',marks:[[10,6],[14,6]],when:{anyUnitY:11},squads:[{x:10,y:6,troops:['cung']},{x:14,y:6,troops:['cung']}],volley:true},
   {id:'c7_burn_west',kind:'burnWave',title:'🐎 Quân cứu thuyền phía tây!',text:'Thuyền cháy, quân Tào từ bến tây tới cứu dãy thuyền còn lại!',sign:'💨',marks:[[0,11]],when:{burned:1},squads:[{x:0,y:11,troops:['ky','bo']}]},
-  {id:'c7_burn_east',kind:'burnWave',title:'🐎 Quân cứu thuyền phía đông!',text:'Dãy thuyền thứ hai cháy, Hổ Báo Kỵ từ bến đông ập tới!',sign:'💨',marks:[[24,11]],when:{burned:2},squads:[{gen:'taothuan',x:24,y:11,troops:['ky']}]},
+  {id:'c7_burn_east',kind:'burnWave',title:'🐎 Quân cứu thuyền phía đông!',text:'Dãy thuyền thứ hai cháy, kỵ binh Tào từ bến đông ập tới!',sign:'💨',marks:[[24,11]],when:{burned:2},squads:[{x:24,y:11,troops:['ky']}]},
   {id:'c7_fake_retreat',kind:'fakeRetreat',title:'🪤 Tào Nhân giả rút lên bờ bắc!',text:'Tào Nhân giả rút, quân nấp hai bến thuyền ập ra!',sign:'💨',marks:[[4,11],[20,11]],when:{hurtGen:['taonhan','hahoudon',5]},squads:[{x:4,y:11,troops:['bo']},{x:20,y:11,troops:['thuong']}]}],
  spikes:[[12,10],[4,10],[20,10]],
  lever:{x:12,y:12,zone:[9,7,15,10],dmg:3,title:'🔥 Gió đông hỏa công!',sign:'🛢',text:'Gió đông thổi lửa từ bờ nam quét đội thuyền giữa sông!'},
@@ -11204,8 +11205,8 @@ const EV={
  events:[
   {id:'c8_side_gates',kind:'wave',title:'⚠ Ngô đánh cổng phụ!',text:'Quân Ngô luồn tới cổng phụ hai bên thành Kinh Châu!',sign:'💨',marks:[[8,12],[16,16]],when:{turn:4},squads:[{x:8,y:12,troops:['thuong']},{x:16,y:16,troops:['cung']}]},
   {id:'c8_wei_archers',kind:'archers',title:'🏹 Cung Ngụy bờ bắc!',text:'Cung Ngụy chiếm bờ bắc bắn xuống đường vào thành!',sign:'🐦',marks:[[10,6],[14,6]],when:{anyUnitY:12},squads:[{x:10,y:6,troops:['cung']},{x:14,y:6,troops:['cung']}],volley:true},
-  {id:'c8_boss_call',kind:'bossCall',title:'📯 Tào Tháo gọi viện binh!',text:'Tào Tháo trọng thương, quân Ngụy từ bờ bắc tràn qua cầu!',sign:'📯',marks:[[12,0]],when:{bossHp:['caocao',5]},squads:[{x:12,y:0,troops:['bo','cung']}]},
-  {id:'c8_wu_wave',kind:'wave',title:'🐎 Lăng Thống đánh cánh đông!',text:'Lăng Thống dẫn thủy quân đánh vòng cánh đông thành!',sign:'💨',marks:[[24,14]],when:{turn:9},squads:[{gen:'lingtong',x:24,y:14,troops:['thuy','bo']}]}],
+  {id:'c8_boss_call',kind:'bossCall',title:'📯 Tào Nhân gọi viện binh!',text:'Tào Nhân trọng thương, quân Ngụy từ bờ bắc tràn qua cầu!',sign:'📯',marks:[[12,0]],when:{bossHp:['taonhan',5]},squads:[{x:12,y:0,troops:['bo','cung']}]},
+  {id:'c8_wu_wave',kind:'wave',title:'🐎 Thủy quân Ngô đánh cánh đông!',text:'Thủy quân Ngô đánh vòng cánh đông thành!',sign:'💨',marks:[[24,14]],when:{turn:9},squads:[{x:24,y:14,troops:['thuy','bo']}]}],
  spikes:[[12,19],[8,14],[16,14]],
  lever:{x:12,y:20,zone:[10,17,14,19],dmg:3,title:'🔥 Đốt dầu ngoài cổng nam!',sign:'🛢',text:'Dầu ngoài cổng nam bốc cháy, địch tranh thành bị lửa quét!'},
  rescue:{x:6,y:24,gold:300,heal:3,xp:50,sign:'🏠',title:'🏠 Cứu dân Kinh Châu!',text:'Dân thành tặng lương thảo, băng bó và chỉ cổng phụ.'}},
@@ -11213,7 +11214,7 @@ const EV={
  events:[
   {id:'shu9_roof_archers',kind:'archers',title:'🏹 Cung nấp mái phố!',text:'Cung Ích Châu nấp mái nhà bắn xuống phố chính!',sign:'🐦',marks:[[8,12],[16,12]],when:{anyUnitY:14},squads:[{x:8,y:12,troops:['cung']},{x:16,y:12,troops:['cung']}],volley:true},
   {id:'shu9_alley_ambush',kind:'ambush',title:'🪤 Phục binh hai ngõ!',text:'Quân giữ thành nấp hai ngõ hẹp ập ra sau lưng!',sign:'💨',marks:[[4,17],[20,17]],when:{anyGenY:15,turn:7},squads:[{x:4,y:17,troops:['bo']},{x:20,y:17,troops:['thuong']}]},
-  {id:'shu9_boss_call',kind:'bossCall',title:'📯 Ngụy Diên gọi quân phủ!',text:'Ngụy Diên trọng thương, quân trong phủ tràn ra giữ cổng!',sign:'📯',marks:[[12,1]],when:{bossHp:['weiyan',5]},squads:[{x:12,y:1,troops:['bo','thuan']}]},
+  {id:'shu9_boss_call',kind:'bossCall',title:'📯 Lưu Chương gọi quân phủ!',text:'Lưu Chương trọng thương, quân trong phủ tràn ra giữ cổng!',sign:'📯',marks:[[12,1]],when:{bossHp:['luuchuong',5]},squads:[{x:12,y:1,troops:['bo','thuan']}]},
   {id:'shu9_wave',kind:'wave',title:'⚠ Quân Ích Châu đánh sau lưng!',text:'Một đội quân vòng phố nam đánh úp đội hình ta!',sign:'💨',marks:[[12,28]],when:{turn:10},squads:[{x:12,y:28,troops:['ky','bo']}]}],
  spikes:[[12,7],[12,16]],
  lever:{x:12,y:20,zone:[10,15,14,18],dmg:2,title:'🔥 Đốt xe dầu giữa phố!',sign:'🛢',text:'Xe dầu giữa phố bốc cháy, quân giữ thành bị lửa quét!'},
@@ -11223,7 +11224,7 @@ const EV={
   {id:'shu10_rockfall',kind:'rock',title:'🪨 Đá lăn đèo Hán Trung!',text:'Địch đẩy đá xuống đèo hẹp! Chiếm điểm cao hai bên trước khi tiến.',sign:'⚠',marks:[[12,12]],when:{anyUnitY:14,zone:[10,10,14,14]}},
   {id:'shu10_archers',kind:'archers',title:'🏹 Cung Ngụy trên đèo!',text:'Cung Ngụy chiếm cao điểm bắn xuống, Hoàng Trung cũng được lợi thế điểm cao!',sign:'🐦',marks:[[10,7],[14,7]],when:{anyUnitY:10},squads:[{x:10,y:7,troops:['cung']},{x:14,y:7,troops:['cung']}],volley:true},
   {id:'shu10_boss_call',kind:'bossCall',title:'📯 Hạ Hầu Uyên gọi kỵ binh!',text:'Hạ Hầu Uyên trọng thương, kỵ binh Ngụy từ đỉnh đèo tràn xuống!',sign:'📯',marks:[[12,0]],when:{bossHp:['xiahouyuan',5]},squads:[{x:12,y:0,troops:['ky','bo']}]},
-  {id:'shu10_rear',kind:'wave',title:'⚠ Trương Liêu vòng sau lưng!',text:'Trương Liêu dẫn kỵ binh vòng xuống chân đèo đánh sau lưng!',sign:'💨',marks:[[12,28]],when:{turn:10},squads:[{gen:'zhangliao',x:12,y:28,troops:['ky']}]}],
+  {id:'shu10_rear',kind:'wave',title:'⚠ Kỵ Ngụy vòng sau lưng!',text:'Kỵ binh Ngụy vòng xuống chân đèo đánh sau lưng!',sign:'💨',marks:[[12,28]],when:{turn:10},squads:[{x:12,y:28,troops:['ky']}]}],
  spikes:[[12,16],[12,9]],
  lever:{x:12,y:18,zone:[10,13,14,16],dmg:3,title:'🔥 Đốt cỏ khô giữa đèo!',sign:'🛢',text:'Cỏ khô giữa đèo bốc cháy, quân Ngụy trên đèo bị lửa quét!'},
  rescue:{x:9,y:14,gold:300,heal:3,xp:50,sign:'🏠',title:'🏠 Cứu dân làng giữa đèo!',text:'Dân làng tặng lương thảo, băng bó và chỉ điểm cao.'}},
@@ -11232,7 +11233,7 @@ const EV={
   {id:'wei9_archers',kind:'archers',title:'🏹 Cung Thục phục kích đèo!',text:'Cung Thục nấp vách đá bắn phủ đầu quân Ngụy xuống đèo!',sign:'🐦',marks:[[10,12],[14,12]],when:{turn:4},squads:[{x:10,y:12,troops:['cung']},{x:14,y:12,troops:['cung']}],volley:true},
   {id:'wei9_rockfall',kind:'rock',title:'🪨 Đá lăn chặn đèo!',text:'Quân Thục đẩy đá xuống đèo! Tản đội hình, đừng tụ giữa đường hẹp.',sign:'⚠',marks:[[12,16]],when:{turn:6,zone:[10,13,14,18]}},
   {id:'wei9_boss_call',kind:'bossCall',title:'📯 Hoàng Trung gọi quân Thục!',text:'Hoàng Trung trọng thương, quân Thục từ chân đèo tràn lên!',sign:'📯',marks:[[12,28]],when:{bossHp:['huangzhong',5]},squads:[{x:12,y:28,troops:['bo','cung']}]},
-  {id:'wei9_rear',kind:'wave',title:'⚠ Khương Duy vòng sau lưng!',text:'Khương Duy dẫn quân vòng lên đầu đèo đánh sau lưng Ngụy!',sign:'💨',marks:[[12,0]],when:{turn:10},squads:[{gen:'jiangwei',x:12,y:0,troops:['bo','cung']}]}],
+  {id:'wei9_rear',kind:'wave',title:'⚠ Quân Thục vòng sau lưng!',text:'Quân Thục vòng lên đầu đèo đánh sau lưng Ngụy!',sign:'💨',marks:[[12,0]],when:{turn:10},squads:[{x:12,y:0,troops:['bo','cung']}]}],
  spikes:[[12,9],[12,20]],
  lever:{x:12,y:11,zone:[10,13,14,16],dmg:3,title:'🔥 Đốt cỏ khô giữa đèo!',sign:'🛢',text:'Cỏ khô giữa đèo bốc cháy, quân Thục dưới đèo bị lửa quét!'},
  rescue:{x:15,y:14,gold:300,heal:3,xp:50,sign:'🏠',title:'🏠 Cứu dân làng giữa đèo!',text:'Dân làng tặng lương thảo và chỉ điểm cao giữ đèo.'}},
@@ -11250,7 +11251,7 @@ const EV={
   {id:'wu9_dock_archers',kind:'archers',title:'🏹 Cung Thục giữ bến bắc!',text:'Cung Thục nấp bến bắc bắn phủ đầu thuyền bạch y!',sign:'🐦',marks:[[10,8],[14,8]],when:{anyUnitY:16},squads:[{x:10,y:8,troops:['cung']},{x:14,y:8,troops:['cung']}],volley:true},
   {id:'wu9_rear_ambush',kind:'ambush',title:'🪤 Phục binh rừng sau lưng!',text:'Quân Thục nấp rừng bờ nam ập ra sau lưng đội độ giang!',sign:'💨',marks:[[3,22],[21,22]],when:{anyGenY:17,turn:6},squads:[{x:3,y:22,troops:['ky']},{x:21,y:22,troops:['bo']}]},
   {id:'wu9_boss_call',kind:'bossCall',title:'📯 Quan Vũ gọi quân giữ Kinh Châu!',text:'Quan Vũ trọng thương, quân Kinh Châu từ phía bắc tràn xuống bến!',sign:'📯',marks:[[12,0]],when:{bossHp:['guanyu',5]},squads:[{x:12,y:0,troops:['bo','thuan']}]},
-  {id:'wu9_wave',kind:'wave',title:'⚠ Triệu Vân cứu viện!',text:'Triệu Vân dẫn kỵ binh từ phía tây tới cứu Kinh Châu!',sign:'💨',marks:[[0,8]],when:{turn:10},squads:[{gen:'zhaoyun',x:0,y:8,troops:['ky']}]}],
+  {id:'wu9_wave',kind:'wave',title:'⚠ Quân Kinh Châu cứu viện!',text:'Quân giữ Kinh Châu từ phía tây tới cứu bến bắc!',sign:'💨',marks:[[0,8]],when:{turn:10},squads:[{x:0,y:8,troops:['ky']}]}],
  spikes:[[12,10],[11,9]],
  lever:{x:12,y:18,zone:[10,8,14,10],dmg:3,title:'🔥 Hỏa công bến bắc!',sign:'🛢',text:'Dầu trên thuyền bạch y bốc cháy, lửa quét quân Thục đầu bến!'},
  rescue:{x:8,y:23,gold:300,heal:3,xp:50,sign:'🏠',title:'🏠 Cứu ngư dân bờ nam!',text:'Ngư dân tặng lương thảo và chỉ luồng nước qua sông.'}},
@@ -11259,7 +11260,7 @@ const EV={
   {id:'wu10_forest_ambush',kind:'ambush',title:'🪤 Phục binh rừng sau lưng!',text:'Quân Thục nấp rừng phía nam ập ra sau lưng đội hỏa công!',sign:'💨',marks:[[4,21],[20,21]],when:{anyUnitY:15,turn:7},squads:[{x:4,y:21,troops:['ky']},{x:20,y:21,troops:['thuong']}]},
   {id:'wu10_camp_trap',kind:'storeTrap',title:'🔥 Bẫy lửa trại giữa!',text:'Dầu chôn quanh trại giữa bốc cháy! Đốt trại hai cánh trước rồi vòng lại.',sign:'🛢',marks:[[12,4]],when:{nearPoint:[12,4,2],zone:[10,3,14,6]}},
   {id:'wu10_burn_west',kind:'burnWave',title:'🐎 Quân cứu trại phía tây!',text:'Trại cháy, quân Thục từ phía tây tới cứu trại còn lại!',sign:'💨',marks:[[0,7]],when:{burned:1},squads:[{x:0,y:7,troops:['ky','bo']}]},
-  {id:'wu10_burn_east',kind:'burnWave',title:'🐎 Khương Duy cứu trại phía đông!',text:'Trại thứ hai cháy, Khương Duy từ phía đông ập tới!',sign:'💨',marks:[[24,7]],when:{burned:2},squads:[{gen:'jiangwei',x:24,y:7,troops:['bo','cung']}]}],
+  {id:'wu10_burn_east',kind:'burnWave',title:'🐎 Quân Thục cứu trại phía đông!',text:'Trại thứ hai cháy, quân Thục từ phía đông ập tới!',sign:'💨',marks:[[24,7]],when:{burned:2},squads:[{x:24,y:7,troops:['bo','cung']}]}],
  spikes:[[12,12],[7,13],[17,13]],
  lever:{x:12,y:10,zone:[10,5,14,8],dmg:3,title:'🔥 Đốt dầu liên doanh!',sign:'🛢',text:'Dầu chôn trước liên doanh bốc cháy, quân Thục bị lửa quét!'},
  rescue:{x:8,y:18,gold:300,heal:3,xp:50,sign:'🏠',title:'🏠 Cứu dân bìa rừng Di Lăng!',text:'Dân làng tặng lương thảo, băng bó và chỉ đường tắt.'}},
@@ -12814,7 +12815,7 @@ const CHAPTER_CUTSCENES={
   {speaker:'Gia Cát Lượng',speakerColor:'#FFE082',text:'Chiếm thành chưa đủ, phải *giữ qua* một lượt phản công mới tính là của ta.'},
   {speaker:'Trương Phi',speakerColor:'#FFB74D',text:'Ba phe giành một thành, đông vui thế này mới *đã tay*!'}]},
  {bgImage:CG610.ch8_b,camera:'impactShake',fx:'lava_embers',flash:true,dialogues:[
-  {speaker:'Tào Tháo',speakerColor:'#FF5252',shake:true,text:'Kinh Châu của ta, kẻ nào *dám tranh*?'},
+  {speaker:'Tào Hồng',speakerColor:'#FF5252',shake:true,text:'Kinh Châu của Ngụy, kẻ nào *dám tranh*?'},
   {speaker:'Chu Du',speakerColor:'#FFAB91',text:'Đông Ngô cũng không nhường. Đánh đi, xem thành *về tay ai*!'},
   {speaker:'Quan Vũ',speakerColor:'#81C784',text:'Đao còn đây, *thành* còn đây. Ai tới trước, qua đao ta trước.'}]},
  {bgImage:CG610.ch8_c,camera:'zoomIn',fx:'wind_sparks',dialogues:[
@@ -12829,7 +12830,7 @@ shu9:{title:'CHƯƠNG IX • THỤC — ĐÁNH TRONG THÀNH THÀNH ĐÔ',scenes:
   {speaker:'Trương Phi',speakerColor:'#FFB74D',text:'Phố hẹp thì càng dễ chặn. Đứa nào nấp mái nhà, ta *hét* cho rớt xuống!'}]},
  {bgImage:CG610.shu9_b,camera:'impactShake',fx:'lava_embers',flash:true,dialogues:[
   {speaker:'Mã Siêu',speakerColor:'#B3E5FC',shake:true,text:'Tây Lương Mã Siêu ở đây! Cổng phủ này, *ta mở* cho chủ công!'},
-  {speaker:'Ngụy Diên',speakerColor:'#FF5252',text:'Muốn vào phủ Thành Đô, qua Ngụy Diên ta *trước đã*!'},
+  {speaker:'Trương Nhiệm',speakerColor:'#FF5252',text:'Muốn vào phủ Thành Đô, qua Trương Nhiệm ta *trước đã*!'},
   {speaker:'Quan Vũ',speakerColor:'#81C784',text:'Chiếm phủ xong phải *giữ qua* phản công. Đừng ham đuổi vào ngõ hẹp.'}]},
  {bgImage:CG610.shu9_c,camera:'zoomIn',fx:'wind_sparks',dialogues:[
   {speaker:'Pháp Chính',speakerColor:'#FFE082',text:'Thành Đô đã định, an dân trước, thu kho sau. *Lòng người* mới là thành chắc nhất.'},
@@ -12871,7 +12872,7 @@ wei10:{title:'CHƯƠNG X • NGỤY — NƯỚC DÂNG PHÀN THÀNH',scenes:[
   {speaker:'Tào Tháo',speakerColor:'#FFD54F',text:'Từ Hoảng mang viện binh tới. Thủ đủ *tám lượt*, thành sẽ còn.'}]},
  {bgImage:CG610.wei10_b,camera:'impactShake',fx:'rain_lightning',flash:true,dialogues:[
   {speaker:'Quan Vũ',speakerColor:'#FF5252',shake:true,text:'Quan mỗ cưỡi thuyền tới đây! Phàn Thành *mở cổng* mau!'},
-  {speaker:'Trương Phi',speakerColor:'#FFB74D',text:'Nhị ca đánh thành, ta ở ngoài này *hét* phụ cho quân Ngụy mất ngủ!'},
+  {speaker:'Quan Bình',speakerColor:'#81C784',text:'Phụ thân đánh thành, Quan Bình giữ thuyền ngoài sông, *chặn* viện binh Ngụy!'},
   {speaker:'Tào Nhân',speakerColor:'#90CAF9',text:'Giữ tường cao, chặn cổng phụ. Đừng tụ đông cho cung thuyền *bắn phủ đầu*.'}]},
  {bgImage:CG610.wei10_c,camera:'panUp',fx:'wind_sparks',dialogues:[
   {speaker:null,speakerColor:'#CBD5E1',text:'Sóng lũ đập tường thành. Xa xa, cờ viện binh Từ Hoảng đã hiện lúc rạng đông.'},
@@ -12899,7 +12900,7 @@ wu10:{title:'CHƯƠNG X • NGÔ — HỎA THIÊU DI LĂNG',scenes:[
   {speaker:'Tôn Quyền',speakerColor:'#FFD54F',text:'Đông Ngô không chỉ giữ sông nữa. Trận này phải *đánh cho Thục nhớ đời*.'}]},
  {bgImage:CG610.wu10_b,camera:'impactShake',fx:'lava_embers',flash:true,dialogues:[
   {speaker:'Lục Tốn',speakerColor:'#FFE082',shake:true,text:'Hỏa công! Đốt sạch *liên doanh* quân Thục!'},
-  {speaker:'Trương Phi',speakerColor:'#FFB74D',text:'Cháy rồi! Đại ca rút mau, ta ở lại *chặn hậu* cho!'},
+  {speaker:'Phùng Tập',speakerColor:'#FFB74D',text:'Cháy rồi! Chủ công rút mau, Phùng Tập ở lại *chặn hậu* cho!'},
   {speaker:'Cam Ninh',speakerColor:'#FFAB91',text:'Lửa cháy rừng, quân Thục chạy đâu cho thoát. *Đuổi theo* đừng để nguội!'}]},
  {bgImage:CG610.wu10_c,camera:'panLeft',fx:'lava_embers',dialogues:[
   {speaker:'Lưu Bị',speakerColor:'#FF5252',text:'Trại đóng trong rừng là sai lầm của ta. Toàn quân *rút lui*!'},
@@ -14214,6 +14215,34 @@ const NEW_GENS={
   skill:'Hà Bắc Hỏa Kế',skillDesc:'Mưu hỏa công đốt một vùng',art:'vienthuat',hue:-90},
  viendam:{name:'Viên Đàm',title:'Trưởng Tử Viên Thiệu',hp:29,at:11,df:9,move:5,aura:2,
   skill:'Cứu Kho Xung Phong',skillDesc:'Xung phong cứu kho lương',art:'vienthuat',hue:45},
+ guotu:{name:'Quách Đồ',title:'Mưu Sĩ Hà Bắc',hp:26,at:10,df:8,move:4,aura:3,
+  skill:'Hà Bắc Loạn Mưu',skillDesc:'Mưu kế làm rối đội hình địch',art:'vienthuat',hue:-60},
+ phungky:{name:'Phùng Kỷ',title:'Mưu Sĩ Hà Bắc',hp:26,at:10,df:8,move:4,aura:3,
+  skill:'Ô Sào Hỏa Kế',skillDesc:'Mưu hỏa công đốt một vùng',art:'vienthuat',hue:80},
+ trinhduc:{name:'Trình Dục',title:'Mưu Sĩ Tào Doanh',hp:27,at:10,df:9,move:4,aura:3,
+  skill:'Thập Diện Mai Phục',skillDesc:'Bày phục binh hai cánh đánh úp',art:'xunyu',hue:45},
+ taohong:{name:'Tào Hồng',title:'Tướng Tào Doanh',hp:30,at:11,df:10,move:5,aura:2,
+  skill:'Hộ Giá Xung Phong',skillDesc:'Xung phong hộ giá, phá tuyến địch',art:'taonhan',hue:-45},
+ luuchuong:{name:'Lưu Chương',title:'Ích Châu Mục',hp:28,at:9,df:10,move:4,aura:3,
+  skill:'Cố Thủ Thành Đô',skillDesc:'Giữ phủ thành, tăng Thủ quân quanh mình',art:'liubiao',hue:35},
+ truongnhiem:{name:'Trương Nhiệm',title:'Tướng Ích Châu',hp:30,at:12,df:9,move:5,aura:2,
+  skill:'Lạc Thành Phục Kích',skillDesc:'Phục kích trong phố hẹp, đòn nặng',art:'hahoudon',hue:65},
+ lynghiem:{name:'Lý Nghiêm',title:'Tướng Ích Châu',hp:29,at:11,df:9,move:5,aura:2,
+  skill:'Trấn Thành Trận',skillDesc:'Trận giữ thành vững chắc',art:'taonhan',hue:90},
+ hoangquyen:{name:'Hoàng Quyền',title:'Mưu Tướng Ích Châu',hp:27,at:10,df:9,move:4,aura:3,
+  skill:'Ích Châu Kỳ Mưu',skillDesc:'Mưu kế làm giảm Công địch',art:'fazheng',hue:-55},
+ ngoy:{name:'Ngô Ý',title:'Tướng Ích Châu',hp:29,at:11,df:9,move:5,aura:2,
+  skill:'Giữ Ngõ Thành Đô',skillDesc:'Chặn ngõ hẹp, hất lùi mục tiêu',art:'liaohua',hue:120},
+ quachhoai:{name:'Quách Hoài',title:'Tướng Ngụy Hán Trung',hp:29,at:11,df:9,move:5,aura:2,
+  skill:'Hán Trung Trấn Thủ',skillDesc:'Giữ đèo Hán Trung, phản đòn mạnh',art:'zhanghe',hue:-70},
+ hahouthuong:{name:'Hạ Hầu Thượng',title:'Tướng Ngụy',hp:29,at:11,df:9,move:6,aura:2,
+  skill:'Kỵ Binh Đột Kích',skillDesc:'Kỵ binh đột kích xuyên tuyến',art:'xiahouyuan',hue:55},
+ guanping:{name:'Quan Bình',title:'Con Quan Vũ',hp:29,at:11,df:9,move:5,aura:2,
+  skill:'Thanh Long Hộ Phụ',skillDesc:'Đao quang hộ phụ, chém xuyên tuyến',art:'guanxing',hue:-35},
+ phungtap:{name:'Phùng Tập',title:'Tướng Thục Di Lăng',hp:29,at:11,df:8,move:5,aura:2,
+  skill:'Chặn Hậu Di Lăng',skillDesc:'Chặn hậu trong rừng lửa',art:'zhangfei',hue:75},
+ ngoban:{name:'Ngô Ban',title:'Tướng Thục Di Lăng',hp:28,at:10,df:9,move:5,aura:2,
+  skill:'Rừng Rậm Phục Kích',skillDesc:'Phục kích trong rừng Di Lăng',art:'liaohua',hue:-95},
  vienthuong:{name:'Viên Thượng',title:'Ấu Tử Viên Thiệu',hp:27,at:10,df:8,move:5,aura:2,
   skill:'Cứu Kho Đột Kích',skillDesc:'Đột kích cứu kho lương',art:'vienthuat',hue:110}};
 try{
@@ -14250,11 +14279,22 @@ const SWAP={1:{vienthuat:'truongmanthanh',lithoi:'batai',huaxiong:'caothang'},
  2:{lithoi:'banhthoat'},
  3:{hahoudon:'truongte',xiahouyuan:'quachty',taonhan:'phantru'},
  4:{lithoi:'caothuan'},
- 5:{hahoudon:'thuanvuquynh',taonhan:'caolam',huaxiong:'hanmanh',lithoi:'thamphoi',
+ 5:{hahoudon:'thuanvuquynh',taonhan:'caolam',huaxiong:'guotu',lithoi:'phungky',hanmanh:'guotu',thamphoi:'phungky',
     xuhuang:'viendam',zhangliao:'vienthuong'}};
+const SWAP610={'common7':{xunyu:'trinhduc'},'common8':{caocao:'taohong'},
+ 'shu1':{liaohua:'lynghiem',fazheng:'truongnhiem',weiyan:'hoangquyen',pangtong:'luuchuong',jiangwei:'ngoy'},
+ 'shu2':{yujin:'quachhoai',taonhan:'hahouthuong',zhangliao:'caocao'},
+ 'wei1':{jiangwei:'guanping'},'wei2':{liubei:'liaohua',machao:'guanping'},
+ 'wu1':{zhaoyun:'guanping'},'wu2':{zhangfei:'phungtap',zhaoyun:'ngoban',jiangwei:'hoangquyen'}};
 function fixOldRoster(){
  try{
   const ch=typeof curChapter==='function'?curChapter():null;
+  if(ch&&ch._big610&&SWAP610[ch.route+ch.pos]){
+   if(typeof B!=='function'||!B()||!B().units)return;
+   for(const u of B().units){const nid=SWAP610[ch.route+ch.pos][u.genId];
+    if(!nid)continue;const d=NEW_GENS[nid];u.genId=nid;
+    if(u.general&&d){u.name=d.name;u.title=d.title;u.skillName=d.skill;u.sprite=nid;u.portrait=nid;}}
+   return;}
   if(!ch||!ch._big5||!SWAP[ch.id])return;
   if(typeof B!=='function'||!B()||!B().units)return;
   for(const u of B().units){
