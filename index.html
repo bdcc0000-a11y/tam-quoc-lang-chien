@@ -3658,7 +3658,7 @@ async function castSpell(u){if(UI.lock||u.cd>0)return;const sp=spellInfo(u);
  if((u.mp||0)<sp.cost){toast('Không đủ MP ('+(u.mp||0)+'/'+sp.cost+')');return;}
  clearUndoFor(u);u.mp-=sp.cost;u.cd=3;UI.lock=true;
  if(sp.branch==='A'){ // hồi máu + Thủ trong vùng
-  const heal=W>=20?(sp.tier2?4:3):(sp.tier2?18:12);
+  const heal=(sp.tier2?3:2);
   alive().filter(t=>t.faction===u.faction&&dist(t,u)<=u.aura).forEach(t=>{
    t.hp=Math.min(t.maxHp,t.hp+heal);t.defUp=(t.defUp||0)+2;
    addFloat(t.x,t.y,'✚+'+heal,'#8fe388');});
@@ -6972,7 +6972,7 @@ castSpell=async function(u){
  if(!TESTMAP)u.mp-=sp.cost;else{u.maxMp=u.maxMp||10;u.mp=u.maxMp;}
  u.cd=3;UI.lock=true;
  if(sp.branch==='A'){ // hồi máu + Thủ trong vùng
-  const heal=sp.tier2?18:12;
+  const heal=sp.tier2?3:2;
   alive().filter(t=>t.faction===u.faction&&dist(t,u)<=u.aura).forEach(t=>{
    t.hp=Math.min(t.maxHp,t.hp+heal);t.defUp=(t.defUp||0)+2;
    addFloat(t.x,t.y,'✚+'+heal,'#8fe388');});
@@ -12943,7 +12943,7 @@ function build(chapter){
  #storyCut .sc-head{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 8px;gap:6px;z-index:5}
  #storyCut .sc-title{color:#F5D98B;font-size:10px;max-width:46%;white-space:normal;line-height:1.3;font-weight:700;letter-spacing:.4px;text-shadow:0 2px 6px #000;padding-top:6px}
  #storyCut .sc-btns{display:flex;gap:4px;flex:none}
- #storyCut .sc-btns button{background:rgba(10,12,18,.55);color:#EDE6D6;border:1px solid rgba(245,217,139,.45);border-radius:7px;padding:4px 6px;font-size:10px;white-space:nowrap;font-weight:700;min-height:26px;line-height:1.2}
+ #storyCut .sc-btns button{background:rgba(10,12,18,.55);color:#EDE6D6;border:1px solid rgba(245,217,139,.45);border-radius:7px;padding:8px 12px;font-size:12px;white-space:nowrap;font-weight:700;min-height:44px;line-height:1.2}
  #storyCut .sc-btns button.act{background:rgba(245,217,139,.85);color:#241a05}
  #storyCut .sc-box{position:absolute;left:10px;right:10px;bottom:10px;height:22%;min-height:118px;background:rgba(10,12,18,.82);border:1px solid rgba(212,175,55,.55);border-radius:12px;padding:20px 16px 14px;box-sizing:border-box}
  #storyCut .sc-tag{position:absolute;top:-13px;left:14px;background:#14100a;padding:3px 12px;border-radius:6px;font-size:14px;font-weight:800;letter-spacing:.5px;border-bottom:2px solid}
@@ -14602,7 +14602,7 @@ function isStrategist(u){
  if(!u)return false;
  if(!u.general)return u.type==='muu';
  const g=GENS[u.genId]||{};
- return STRAT_IDS.has(u.genId)||['str','muu'].includes(g.type)||g.role==='muu'||g.role==='strategist'||
+ return STRAT_IDS.has(u.genId)||['str','muu','arc'].includes(g.type)||g.role==='muu'||g.role==='strategist'||
   /quân sư|mưu sĩ|pháp sư|tiên sinh/i.test(String(g.role||g.title||''));
 }
 function normalizeUnit(u){
@@ -14627,7 +14627,7 @@ if(typeof genClassStats==='function'){
   const s=_genClassStatsAudit.apply(this,arguments)||{};
   s.hp=10;s.maxHp=10;
   const g=GENS[id]||{};
-  if(STRAT_IDS.has(id)||['str','muu'].includes(g.type)||g.role==='muu'||g.role==='strategist'){s.minR=1;s.maxR=Math.max(2,num(s.maxR,2));}
+  if(STRAT_IDS.has(id)||['str','muu','arc'].includes(g.type)||g.role==='muu'||g.role==='strategist'){s.minR=1;s.maxR=Math.max(2,num(s.maxR,2));}
   return s;
  };
 }
@@ -14736,7 +14736,7 @@ if(typeof forecast==='function'){
  forecast=function(att,def){
   const f=_forecastAudit.apply(this,arguments)||{};
   const critRate=att&&att.general?0.13:0.09;
-  f.critRate=critRate;
+  f.att=att;f.def=def;f.critRate=critRate;
   f.critHi=Math.min(9,Math.round(num(f.hi??f.dmgHi??f.dmg,0)*1.5));
   f.critMid=Math.min(9,Math.round(num(f.mid??f.dmg,0)*1.5));
   return f;
@@ -14842,7 +14842,7 @@ if(typeof applyClassChange==='function'){
  };
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest&&e.target.closest('#fsClass,#btnBattleClass,#btnClassTest');
+ const t=e.target.closest&&e.target.closest('#fsClass,#btnBattleClass,#btnClassTest,#btnPrepClass');
  if(t&&!testUnlocked()){
   e.preventDefault();e.stopImmediatePropagation();
   toast('⚜ Chuyển chức chỉ mở khi tướng đủ Lv10/Lv20 — mục test đang khóa');
@@ -15039,6 +15039,20 @@ window.__AUDIT_FIX.cgLazy=function(chapter){
 };
 normalizeAll();
 addExitButton();
+})();
+
+// Bổ sung đối chiếu audit: tướng cung/mưu là ranged, lính Battle không bị regroup nuốt lượt
+(function(){
+ if(typeof regroupTroops==='function'){
+  const _regroupAudit=regroupTroops;
+  regroupTroops=async function(){
+   const battle=alive().filter(u=>u.faction==='player'&&!u.general&&u.stance==='battle'&&!u.acted);
+   const saved=battle.map(u=>[u,u.acted]);
+   const r=await _regroupAudit.apply(this,arguments);
+   saved.forEach(([u,a])=>{u.acted=a;});
+   return r;
+  };
+ }
 })();
 
 </script></body></html>
