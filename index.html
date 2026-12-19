@@ -15076,13 +15076,41 @@ function isMapPack(){try{const ch=curChapter();if(!ch||W<20||!B()||B().test)retu
  return !!ch._big5&&overall>=1&&overall<=10;}catch(e){return false;}}
 function isCh1(){try{const ch=curChapter();
  return !!(isMapPack()&&ch.route==='common'&&ch.pos===1);}catch(e){return false;}}
-let renderer=null,dataKey='',gridOn=true,loadStarted=false;
+function chapterInfo(){try{const ch=curChapter();if(!ch)return{route:'',pos:0,overall:0};
+ return{route:ch.route,pos:ch.pos,overall:ch.route==='common'?ch.pos:8+ch.pos};}
+ catch(e){return{route:'',pos:0,overall:0};}}
+function themeFor(info){
+ if(info.route==='common'){
+  if(info.pos===2||info.pos===3)return'mountain';
+  if(info.pos===4||info.pos===7||info.pos===8)return'city_siege';
+  if(info.pos===5)return'night_raid';
+  return'autumn';}
+ if(info.route==='shu')return info.pos===1?'autumn':'mountain';
+ if(info.route==='wei')return info.pos===1?'mountain':'city_siege';
+ if(info.route==='wu')return info.pos===1?'night_raid':'city_siege';
+ return'autumn';}
+let renderer=null,dataKey='',gridOn=true,loadStarted=false,baseProps=[];
 function buildData(){
  const key=chapterKey()+'_'+W+'x'+H+'_'+MAP.join('/');
  if(renderer&&dataKey===key)return renderer;
  seedBase=[...chapterKey()].reduce((a,c)=>a+c.charCodeAt(0)*131,7);
+ const info=chapterInfo(),theme=themeFor(info);
  const terrainGrid=new Uint8Array(W*H),props=[];
- const T={'.':0,'f':1,'j':1,'r':2,'p':2,'~':3,'=':3,'m':4,'v':0,'c':0,'g':0,'w':4};
+ const T={'.':0,'f':1,'j':1,'r':2,'p':5,'~':3,'=':3,'m':4,'v':0,'c':0,'g':0,'w':5};
+ const palaceAt=(info.route==='common'&&info.pos===4)?[12,14]:
+  (info.route==='common'&&info.pos===8)?[12,14]:
+  (info.route==='shu'&&info.pos===1)?[12,3]:
+  (info.route==='wei'&&info.pos===2)?[12,13]:null;
+ const gateTiles=new Set();
+ if(info.route==='common'&&info.pos===4)[[12,10],[12,18],[8,14],[16,14]].forEach(p=>gateTiles.add(p.join(',')));
+ if(info.route==='common'&&info.pos===8)[[12,10],[12,18],[9,14],[15,14]].forEach(p=>gateTiles.add(p.join(',')));
+ if(info.route==='wei'&&info.pos===2)[[12,9],[12,17],[8,13],[16,13]].forEach(p=>gateTiles.add(p.join(',')));
+ if(info.route==='shu'&&info.pos===1)gateTiles.add('12,6');
+ const boulderTiles=new Set();
+ if(info.route==='common'&&info.pos===2)[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
+ if(info.route==='common'&&info.pos===3)[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
+ if((info.route==='shu'&&info.pos===2)||(info.route==='wei'&&info.pos===1))
+  [[10,12],[14,12]].forEach(p=>boulderTiles.add(p.join(',')));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=(MAP[y]&&MAP[y][x])||'.';
   terrainGrid[y*W+x]=(t in T)?T[t]:0;
@@ -15090,41 +15118,98 @@ function buildData(){
    props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.18,ty:y+.04,scale:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
    if(hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
   }else if(t==='f'){
-   props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.24,ty:y+.02,scale:.72+hash(x,y,12)*.22,flipX:hash(x,y,16)>.5});
-   props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.24,ty:y+.16,scale:.62+hash(x,y,14)*.2,flipX:hash(x,y,17)>.5});
-   props.push({type:'pine',tx:x+.02,ty:y-.3,scale:.5+hash(x,y,15)*.16,flipX:hash(x,y,18)>.5});
+   const peach=(info.route==='common'&&info.pos===1&&y>=18)||
+    (info.route==='shu'&&info.pos===1);
+   if(peach){
+    props.push({type:'peach_tree',tx:x,ty:y+.04,scale:.95+hash(x,y,12)*.15,flipX:hash(x,y,16)>.5});
+   }else{
+    props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.24,ty:y+.02,scale:.72+hash(x,y,12)*.22,flipX:hash(x,y,16)>.5});
+    props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.24,ty:y+.16,scale:.62+hash(x,y,14)*.2,flipX:hash(x,y,17)>.5});
+    props.push({type:'pine',tx:x+.02,ty:y-.3,scale:.5+hash(x,y,15)*.16,flipX:hash(x,y,18)>.5});
+   }
   }else if(t==='.'&&hash(x,y,21)>.92){
-   props.push({type:hash(x,y,22)>.55?'maple':'pine',tx:x,ty:y+.08,scale:.66+hash(x,y,23)*.2,flipX:hash(x,y,19)>.5});
+   const peach=info.route==='common'&&info.pos===1&&y>=20&&hash(x,y,22)>.35;
+   props.push({type:peach?'peach_tree':(hash(x,y,22)>.55?'maple':'pine'),tx:x,ty:y+.08,
+    scale:peach?.95+hash(x,y,23)*.15:.66+hash(x,y,23)*.2,flipX:hash(x,y,19)>.5});
   }else if(t==='m'){
    props.push({type:'mountain',tx:x,ty:y+.12,scale:.82+hash(x,y,24)*.2,flipX:hash(x,y,20)>.5});
+   if(boulderTiles.has(x+','+y))
+    props.push({type:'boulder_trap',tx:x,ty:y+.16,scale:.95+hash(x,y,47)*.1,flipX:hash(x,y,48)>.5});
   }else if(t==='.'&&hash(x,y,25)>.94){
    props.push({type:'rocks',tx:x,ty:y+.18,scale:.5+hash(x,y,26)*.18,flipX:hash(x,y,27)>.5});
   }else if(t==='v'){
-   // o lang dung duoc: thu nho .68 + dich len mep tren wy-=tile*0.22
-   // (ty y+.1 -> y-.12) de quan dung san truoc nha, khong de noc
-   props.push({type:'cottage',tx:x-.1,ty:y-.12,scale:.68,flipX:hash(x,y,28)>.5});
-   props.push({type:'pine',tx:x+.44,ty:y-.36,scale:.52,flipX:false}); // thong sau nha, khong che san truoc
+   if(palaceAt&&x===palaceAt[0]&&y===palaceAt[1]){
+    // phu duong dich len phia bac, o muc tieu la san truoc bac them
+    props.push({type:'palace_hall',tx:x,ty:y-.62,scale:1.15,flipX:false});
+    if(info.route==='shu'){ // dao san thanh chi Thanh Do
+     props.push({type:'peach_tree',tx:x-1.15,ty:y-.18,scale:.95,flipX:false});
+     props.push({type:'peach_tree',tx:x+1.15,ty:y-.18,scale:1.0,flipX:true});}
+   }else{
+    // o lang dung duoc: thu nho .68 + dich len mep tren wy-=tile*0.22
+    props.push({type:'cottage',tx:x-.1,ty:y-.12,scale:.68,flipX:hash(x,y,28)>.5});
+    props.push({type:'pine',tx:x+.44,ty:y-.36,scale:.52,flipX:false});
+   }
   }else if(t==='c'){
    props.push({type:'tent',tx:x-.12,ty:y+.06,scale:.74,flipX:hash(x,y,29)>.5});
-   props.push({type:'watchtower',tx:x+.34,ty:y-.08,scale:.56,flipX:false});
+   props.push({type:'banner_camp',tx:x+.36,ty:y-.02,scale:.72,flipX:false});
+   if(theme==='night_raid'||theme==='city_siege')
+    props.push({type:'torch_post',tx:x+.28,ty:y+.28,scale:.8,flipX:false});
   }else if(t==='='){
-   // dh*=1.25 qua scale .58->.725 (dh 57.6->72px); ty+.41 dich xuong
-   // can giua truc song: dau bac gac ~12px len bo bac, dau nam gac
-   // ~12px len bo nam, khong ho nuoc (truoc lech bac, ho nam ~8px)
-   props.push({type:'bridge',tx:x,ty:y+.41,scale:.725,flipX:false});
+   const stone=(info.route==='common'&&info.pos===6&&x===12)||
+    (info.route==='common'&&info.pos===8)||(info.route==='wei'&&info.pos===2);
+   const chain=info.route==='common'&&info.pos===7;
+   // cau da 1 prop span ca 2 hang song, khong lap 2 nhip chong nhau
+   if(!(stone&&MAP[y-1]&&MAP[y-1][x]==='='))
+    props.push({type:stone?'stone_bridge':(chain?'chain_plank':'bridge'),
+     tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:.725,flipX:false});
   }else if(t==='w'){
-   props.push({type:'watchtower',tx:x,ty:y+.06,scale:.68,flipX:hash(x,y,30)>.5});
+   // tuong thanh noi ngang cach ~2.3 o; dich len bac de quan dung tren
+   // tuong/san truoc khong de mai tuong. Goc thanh them thap canh.
+   const corner=(MAP[y-1]&&MAP[y-1][x]==='w')&&(MAP[y][x-1]==='w'||MAP[y][x+1]==='w');
+   if(corner)props.push({type:'watchtower',tx:x,ty:y-.18,scale:.72,flipX:hash(x,y,30)>.5});
+   else if((x+y)%2===0)props.push({type:'castle_wall',tx:x,ty:y-.28,scale:1.0,flipX:false});
   }else if(t==='g'){
-   props.push({type:'tent',tx:x-.14,ty:y+.08,scale:.78,flipX:hash(x,y,31)>.5});
-   props.push({type:'watchtower',tx:x+.34,ty:y-.1,scale:.58,flipX:false});
-   props.push({type:'rocks',tx:x+.28,ty:y+.3,scale:.42,flipX:hash(x,y,32)>.5});
-  }else if(t==='p'&&hash(x,y,33)>.74){
-   // cottage trang tri tren nen thanh p la o di/spawn duoc: thu nho
-   // tuong tu o lang (scale ha ~10%, ty-=0.22) cho quan dung san truoc
-   const isCot=hash(x,y,34)>.45;
+   if(info.route==='common'&&info.pos===7){
+    props.push({type:'warship',tx:x,ty:y+.1,scale:1.0,flipX:hash(x,y,31)>.5});
+    props.push({type:'brazier_fire',tx:x+.3,ty:y-.25,scale:.55,flipX:false});
+   }else{
+    // kho luong muc tieu: dich len bac, quan cham o kho dung san truoc
+    props.push({type:'granary',tx:x,ty:y-.42,scale:1.05,flipX:hash(x,y,31)>.5});
+    props.push({type:'torch_post',tx:x+.42,ty:y+.24,scale:.75,flipX:false});
+   }
+  }else if(t==='p'&&hash(x,y,33)>.82){
+   // san da thanh co: trang tri thua, thu nho dich len cho quan dung san
+   const isCot=hash(x,y,34)>.55;
    props.push({type:isCot?'cottage':'rocks',tx:x,ty:isCot?y-.10:y+.12,
     scale:isCot?.45+hash(x,y,35)*.14:.5+hash(x,y,35)*.16,flipX:hash(x,y,36)>.5});
   }
+ }
+ // cong thanh: o giua cong la duong di xuyen/thu cong, prop dich len bac
+ for(const key of gateTiles){const[gx,gy]=key.split(',').map(Number);
+  props.push({type:'fortress_gate',tx:gx,ty:gy-.38,scale:1.12,flipX:false});}
+ // o da lan tren diem cao ven deo (ke ca o khong phai nui)
+ for(const key of boulderTiles){const[bx,by]=key.split(',').map(Number);
+  if(!props.some(p=>p.type==='boulder_trap'&&Math.abs(p.tx-bx)<.1&&Math.abs(p.ty-by-.16)<.1))
+   props.push({type:'boulder_trap',tx:bx,ty:by+.16,scale:.95+hash(bx,by,47)*.1,flipX:hash(bx,by,48)>.5});}
+ if(info.route==='common'&&info.pos===3){
+  // tuyen tuong + cong quan chan hem, Lu Bo dung sau cong phia bac
+  props.push({type:'fortress_gate',tx:12,ty:5.62,scale:1.12,flipX:false});
+  for(const wx of[7.2,9.6,14.4,16.8])
+   props.push({type:'castle_wall',tx:wx,ty:5.72,scale:1.0,flipX:false});
+  props.push({type:'spike_barricade',tx:10.8,ty:7.1,scale:.85,flipX:false});
+  props.push({type:'spike_barricade',tx:13.2,ty:7.1,scale:.85,flipX:true});
+ }
+ if(info.route==='shu'&&info.pos===1){
+  // san thanh Do: dao + tuong quanh phu, cong o duong phia nam phu
+  for(const[px,py]of[[8,8],[16,8],[8,17],[16,17],[10,20],[14,20]])
+   props.push({type:'peach_tree',tx:px,ty:py,scale:1.0,flipX:px>12});
+ }
+ if(theme==='city_siege'){
+  // thap cong thanh ngoai tuong (trang tri, khong chan duong chinh)
+  const towers=(info.route==='common'&&info.pos===4)?[[6,9],[18,9]]:
+   (info.route==='common'&&info.pos===8)?[[7,9],[17,9]]:
+   (info.route==='wei'&&info.pos===2)?[[6,8],[18,8]]:[];
+  for(const[tx2,ty2]of towers)props.push({type:'siege_tower',tx:tx2,ty:ty2,scale:.95,flipX:tx2>12});
  }
  if(isCh1()){
   // duong chinh uon cheo tung o (vd phia nam gan tuong xanh: 11,22 ->
@@ -15145,13 +15230,39 @@ function buildData(){
   }
   for(const[ax,ay]of add)terrainGrid[ay*W+ax]=2;
  }
- renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props});
+ renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props,theme});
+ renderer.setTheme(theme);
+ baseProps=renderer.props.slice();
  dataKey=key;
  if(!loadStarted){loadStarted=true;
   renderer.loadAssets().then(()=>{window.__mapPackImages=renderer.images;
    try{drawMap();}catch(e){}}).catch(()=>{});}
  else if(window.__mapPackImages){renderer.images=window.__mapPackImages;renderer.ready=true;}
  return renderer;
+}
+function syncDynamicFire(r){
+ // lua dong theo trang thai tran: kho/trại/thuyen da dot + ten lua
+ // Tu Chau. Chi them prop brazier_fire, khong doi logic chien dau.
+ try{
+  const info=chapterInfo(),ch=curChapter(),b=B(),dyn=[];
+  const cap=(b&&b.captured)||[];
+  if(ch&&ch.points&&cap.length){
+   const burnObj=(info.route==='common'&&(info.pos===5||info.pos===7))||
+    (info.route==='wu'&&info.pos===2);
+   if(burnObj)for(const i of cap){const p=ch.points[i];if(!p)continue;
+    dyn.push({type:'brazier_fire',tx:p[0]-.22,ty:p[1]-.28,scale:.95,flipX:false});
+    dyn.push({type:'brazier_fire',tx:p[0]+.28,ty:p[1]-.05,scale:.8,flipX:true});}
+  }
+  const fired=(window.__TRAPS&&window.__TRAPS.state&&window.__TRAPS.state().fired)||{};
+  if(info.route==='common'&&info.pos===4&&fired.c4_fire_arrows){
+   dyn.push({type:'brazier_fire',tx:10.7,ty:12.9,scale:1.0,flipX:false});
+   dyn.push({type:'brazier_fire',tx:13.3,ty:12.9,scale:.9,flipX:true});
+  }
+  if(info.route==='common'&&info.pos===5&&fired.c5_store_trap)
+   dyn.push({type:'brazier_fire',tx:12,ty:4.6,scale:.85,flipX:false});
+  r.props=baseProps.concat(dyn.map(p=>r._normalizeProp(p)));
+  return dyn.length;
+ }catch(e){return 0;}
 }
 function camBounds(wrap){
  const k=48/tile,vw=wrap?wrap.clientWidth:375,vh=wrap?wrap.clientHeight:553;
@@ -15179,11 +15290,14 @@ drawMap=function(){
    replaced=true;
    ctx.save();ctx.scale(tile/48,tile/48);ctx.imageSmoothingEnabled=true;
    if(r.ready){
+    const timeSec=performance.now()/1000;
+    syncDynamicFire(r);
     r.drawTerrain(ctx,bounds[0],bounds[1],bounds[2],bounds[3],
-     performance.now()/1000,{showGrid:gridOn});
+     timeSec,{showGrid:gridOn});
     // props + quan Y-sort; quan that game ve ngay sau lop nen nay,
-    // prop phia nam quan duoc ve lai de len sau _prevDrawMap
-    r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],units,()=>{});
+    // prop phia nam quan duoc ve lai de len sau _prevDrawMap.
+    // timeSec bat buoc de lua bap bung + anh sang dem chay.
+    r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],units,()=>{},timeSec);
    }else{
     ctx.fillStyle='#6d682c';ctx.fillRect(bounds[0],bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]);
    }
@@ -15200,7 +15314,8 @@ drawMap=function(){
    const all=r.props;r.props=south;
    ctx.save();ctx.setTransform(2,0,0,2,-camX*2,-camY*2);
    ctx.scale(tile/48,tile/48);ctx.imageSmoothingEnabled=true;
-   r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],[],null);
+   r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],[],null,
+    performance.now()/1000,{autoAtmosphere:false});
    ctx.restore();r.props=all;
   }
  }
@@ -15312,6 +15427,10 @@ setInterval(()=>{try{
 window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,
  stats:()=>renderer?{ready:renderer.ready,chunks:renderer.cache.size,
   maxChunks:renderer.maxCached,props:renderer.props.length,
+  theme:renderer.theme,
+  types:[...new Set(renderer.props.map(p=>p.type))],
+  terrain5:[...renderer.terrain].filter(t=>t===5).length,
+  fire:renderer.props.filter(p=>p.type==='brazier_fire').length,
   mapW:renderer.mapW,mapH:renderer.mapH}:null,
  toggleGrid:()=>{gridOn=!gridOn;try{drawMap();}catch(e){}return gridOn;}};
 })();
