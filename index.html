@@ -7962,15 +7962,16 @@ if(ch){
  // v6: quân ta mỗi tướng chỉ đem 2-3 đội lính nên địch cũng giảm tương
  // ứng: tướng thường 2 đội, boss Trương Bảo/Trương Giác 3 đội. Địch vẫn
  // đông theo cụm (7 cụm + viện binh) nhưng trận thắng được.
+ // TINA 2026-12-19: map 1 them linh dich (2 doi/tuong, tong 16 doi)
  ch.enemies=[
-  E('dengmou',4,20,['bo']),
-  E('trinhvienchi',20,20,['cung']),
-  E('zhangliang',6,14,['muu']),
-  E('batai',18,14,['thuong']),
-  E('caothang',5,5,['ky']),
-  E('truongmanthanh',19,5,['muu']),
-  E('zhangbao',12,3,['cung'])];
- ch.reinforce={turn:16,list:[E('zhangjiao',12,0,['muu'])]};
+  E('dengmou',4,20,['bo','thuong']),
+  E('trinhvienchi',20,20,['cung','bo']),
+  E('zhangliang',6,14,['muu','bo']),
+  E('batai',18,14,['thuong','bo']),
+  E('caothang',5,5,['ky','bo']),
+  E('truongmanthanh',19,5,['muu','cung']),
+  E('zhangbao',12,3,['cung','muu'])];
+ ch.reinforce={turn:16,list:[E('zhangjiao',12,0,['muu','cung'])]};
  ch.bosses=[...ch.enemies.map(e=>e.id),'zhangjiao'];
  ch._big5=true;
 }
@@ -11746,8 +11747,7 @@ setInterval(()=>{
  try{
   const prep=inBig()&&B().prep;
   signBar.style.display=prep?'block':'none';
-  if(prep)signBar.textContent='👁 '+EV[chId()].signs+
-   ' Dấu 💨🐦⚠🛢 trên bản đồ là nơi địch nấp/bẫy — ô dầu 🛢 bước lên để hỏa công địch.';
+  if(prep)signBar.textContent='👁 '+EV[chId()].signs;
   if(inBig()&&B().units)for(const u of B().units){
    if(u.maxHp!==10)u.maxHp=10;
    if(u.hp>10)u.hp=10;
@@ -11766,32 +11766,8 @@ setInterval(()=>{
  }catch(e){}
 },450);
 
-// ---------- vẽ dấu hiệu báo trước trên bản đồ ----------
-const _drawMapTrap=drawMap;
-drawMap=function(){
- _drawMapTrap();
- try{
-  if(!inBig())return;
-  const c=$('map'),ctx=c.getContext('2d');
-  ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
-  const st=trapState(),cfg=EV[chId()];
-  const mark=(x,y,icon,color)=>{
-   ctx.save();
-   ctx.fillStyle=color;ctx.beginPath();
-   ctx.ellipse((x+.5)*tile,(y+.5)*tile,tile*.34,tile*.2,0,0,7);ctx.fill();
-   ctx.font=Math.max(11,tile*.42)+'px sans-serif';
-   ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillText(icon,(x+.5)*tile,(y+.42)*tile);
-   ctx.restore();};
-  for(const ev of pendingEvents())
-   for(const[mx,my]of ev.marks||[])mark(mx,my,ev.sign||'⚠','rgba(255,176,58,.35)');
-  for(const[sx,sy]of cfg.spikes||[])
-   if(!st.fired['spike_'+sx+'_'+sy])mark(sx,sy,'⚠','rgba(120,80,40,.4)');
-  if(cfg.lever&&!st.leverUsed)mark(cfg.lever.x,cfg.lever.y,'🛢','rgba(255,120,40,.4)');
-  if(cfg.rescue&&!st.rescueDone)mark(cfg.rescue.x,cfg.rescue.y,'🏠','rgba(140,255,160,.35)');
- }catch(e){}
-};
-
+// TINA 2026-12-19: bo icon dich/bay/dau noi tren tranh son dau;
+// trinh sat chi bao bang chu/banner, khong ve dau tren ban do.
 window.__TRAPS={
  events:ch=>EV[ch].events.map(e=>({id:e.id,kind:e.kind,title:e.title,
   when:e.when,squads:(e.squads||[]).length})),
@@ -15090,20 +15066,30 @@ addExitButton();
 // Logic chien dau/di chuyen/UI giu nguyen 100%.
 (function(){
 'use strict';
-function hash(x,y,s){let n=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,974711))^0x5bf03635;
+let seedBase=0;
+function hash(x,y,s){s=(s|0)+seedBase;let n=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,974711))^0x5bf03635;
  n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295;}
+function chapterKey(){try{const ch=curChapter();if(!ch)return '';
+ return ch.route+':'+ch.pos+':'+ch.title;}catch(e){return '';}}
+function isMapPack(){try{const ch=curChapter();if(!ch||W<20||!B()||B().test)return false;
+ const overall=ch.route==='common'?ch.pos:8+ch.pos;
+ return !!ch._big5&&overall>=1&&overall<=10;}catch(e){return false;}}
 function isCh1(){try{const ch=curChapter();
- return !!(ch&&ch.route==='common'&&ch.pos===1&&W>=20&&B()&&!B().test);}catch(e){return false;}}
+ return !!(isMapPack()&&ch.route==='common'&&ch.pos===1);}catch(e){return false;}}
 let renderer=null,dataKey='',gridOn=true,loadStarted=false;
 function buildData(){
- const key=W+'x'+H+'_'+(MAP[0]||'')+'_'+(MAP[H-1]||'');
+ const key=chapterKey()+'_'+W+'x'+H+'_'+MAP.join('/');
  if(renderer&&dataKey===key)return renderer;
+ seedBase=[...chapterKey()].reduce((a,c)=>a+c.charCodeAt(0)*131,7);
  const terrainGrid=new Uint8Array(W*H),props=[];
- const T={'.':0,'f':1,'r':2,'~':3,'=':3,'m':4,'v':0,'c':0,'w':4};
+ const T={'.':0,'f':1,'j':1,'r':2,'p':2,'~':3,'=':3,'m':4,'v':0,'c':0,'g':0,'w':4};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=(MAP[y]&&MAP[y][x])||'.';
   terrainGrid[y*W+x]=(t in T)?T[t]:0;
-  if(t==='f'){
+  if(t==='j'){
+   props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.18,ty:y+.04,scale:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
+   if(hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
+  }else if(t==='f'){
    props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.24,ty:y+.02,scale:.72+hash(x,y,12)*.22,flipX:hash(x,y,16)>.5});
    props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.24,ty:y+.16,scale:.62+hash(x,y,14)*.2,flipX:hash(x,y,17)>.5});
    props.push({type:'pine',tx:x+.02,ty:y-.3,scale:.5+hash(x,y,15)*.16,flipX:hash(x,y,18)>.5});
@@ -15123,6 +15109,13 @@ function buildData(){
    props.push({type:'bridge',tx:x,ty:y,scale:.58,flipX:false});
   }else if(t==='w'){
    props.push({type:'watchtower',tx:x,ty:y+.06,scale:.68,flipX:hash(x,y,30)>.5});
+  }else if(t==='g'){
+   props.push({type:'tent',tx:x-.14,ty:y+.08,scale:.78,flipX:hash(x,y,31)>.5});
+   props.push({type:'watchtower',tx:x+.34,ty:y-.1,scale:.58,flipX:false});
+   props.push({type:'rocks',tx:x+.28,ty:y+.3,scale:.42,flipX:hash(x,y,32)>.5});
+  }else if(t==='p'&&hash(x,y,33)>.74){
+   props.push({type:hash(x,y,34)>.45?'cottage':'rocks',tx:x,ty:y+.12,
+    scale:.5+hash(x,y,35)*.16,flipX:hash(x,y,36)>.5});
   }
  }
  renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props});
@@ -15143,13 +15136,13 @@ function unitList(){
 }
 const _prevBig5Cache=window.__BIG5_CACHE;
 window.__BIG5_CACHE=function(T){
- if(isCh1()){const d=document.createElement('canvas');d.width=2;d.height=2;
+ if(isMapPack()){const d=document.createElement('canvas');d.width=2;d.height=2;
   d.__mapPackDummy=true;return d;}
  return _prevBig5Cache?_prevBig5Cache(T):null;
 };
 const _prevDrawMap=drawMap;
 drawMap=function(){
- if(!isCh1()){_prevDrawMap();return;}
+ if(!isMapPack()){_prevDrawMap();return;}
  const c=$('map');if(!c)return;
  const ctx=c.getContext('2d'),wrap=$('mapWrap');
  const r=buildData(),bounds=camBounds(wrap),units=unitList();
@@ -15200,12 +15193,12 @@ function ensureGridBtn(){
 }
 setInterval(()=>{try{ensureGridBtn();
  const b=document.getElementById('chunkGridBtn');
- if(b)b.style.display=isCh1()?'block':'none';}catch(e){}},700);
+ if(b)b.style.display=isMapPack()?'block':'none';}catch(e){}},700);
 let _vel={x:0,y:0},_lastCam=null,_inertiaRaf=0,_dragging=false;
 document.addEventListener('pointerdown',()=>{_dragging=true;
  cancelAnimationFrame(_inertiaRaf);_vel={x:0,y:0};},true);
 document.addEventListener('pointerup',()=>{
- _dragging=false;if(!isCh1())return;
+ _dragging=false;if(!isMapPack())return;
  const step=()=>{if(Math.hypot(_vel.x,_vel.y)<.4)return;
   camX+=_vel.x;camY+=_vel.y;_vel.x*=.92;_vel.y*=.92;
   try{clampCam();drawMap();}catch(e){return;}
@@ -15213,7 +15206,7 @@ document.addEventListener('pointerup',()=>{
  _inertiaRaf=requestAnimationFrame(step);
 },true);
 setInterval(()=>{try{
- if(_lastCam&&_dragging&&isCh1()){_vel.x=camX-_lastCam.x;_vel.y=camY-_lastCam.y;}
+ if(_lastCam&&_dragging&&isMapPack()){_vel.x=camX-_lastCam.x;_vel.y=camY-_lastCam.y;}
  _lastCam={x:camX,y:camY};}catch(e){}},50);
 document.addEventListener('pointermove',e=>{
  const mm=document.getElementById('big5Minimap');
@@ -15223,7 +15216,7 @@ document.addEventListener('pointermove',e=>{
   camX=gx*tile-wrap.clientWidth/2;camY=gy*tile-wrap.clientHeight/2;
   clampCam();drawMap();}catch(err){}
 },true);
-window.__MAP_PACK={isCh1,renderer:()=>renderer,
+window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,
  stats:()=>renderer?{ready:renderer.ready,chunks:renderer.cache.size,
   maxChunks:renderer.maxCached,props:renderer.props.length,
   mapW:renderer.mapW,mapH:renderer.mapH}:null,
