@@ -9307,6 +9307,7 @@ function p5Begin(){
  if(p5Avail()<0){toast('Không đủ vàng thuê lính — giải tán bớt đội lính');return;}
  if(!G.deploy.includes(p5Lord())){toast('Chủ công bắt buộc ra trận');return;}
  B().prep=false;P5.mode=null;P5.view=null;
+ const _tip=document.getElementById('scTooltip');if(_tip)_tip.remove();
  p5Bar.classList.remove('on');p5Sheet.classList.remove('on');
  $('btnEndTurn').style.display='';
  
@@ -12681,6 +12682,14 @@ try{
 // thay intro Kingdom). Data-driven CHAPTER_CUTSCENES[chapterId].
 (function(){
 'use strict';
+// Tooltip thue linh: lop thap hon popup/battle, tu an khi popup mo (CSS :has,
+// khong them interval/observer). Het pha chuan bi thi start xoa o map_rong.
+const _tipCss=document.createElement('style');_tipCss.id='scTooltipCss';
+_tipCss.textContent='#scTooltip{z-index:25!important}'+
+ 'body:has(#talentDetail.on) #scTooltip,body:has(#duel.on) #scTooltip,'+
+ 'body:has(#big5PrepSheet.on) #scTooltip,body:has(#guideOverlay.on) #scTooltip'+
+ '{display:none!important}';
+document.head.appendChild(_tipCss);
 const CG=window.__CG_CH1||{};
 const CG25=window.__CG_CH25||{};
 const CG610=window.__CG_CH610||{};
@@ -13010,7 +13019,10 @@ function showScene(idx){
  const back=els.imgs[1-els.front],front=els.imgs[els.front];
  let bg=sc.bgImage;
  if(typeof bg==='string'&&bg.includes(':')&&!bg.startsWith('data:')){const [g,k]=bg.split(':');bg=(window[g]||{})[k]||'';}
- back.src=bg;back.className='sc-img cam-'+sc.camera;
+ back.onerror=()=>{back.onerror=null;
+  try{back.src=(typeof ASSETS!=='undefined'&&ASSETS.assets&&ASSETS.assets.bg_title)||'';
+   back.style.filter='brightness(.55) saturate(.85)';}catch(e){back.style.display='none';}};
+ back.style.filter='';back.src=bg;back.className='sc-img cam-'+sc.camera;
  requestAnimationFrame(()=>{back.classList.add('on');front.classList.remove('on');els.front=1-els.front;});
  if(sc.flash){els.flash.style.opacity='1';setTimeout(()=>els.flash.style.opacity='0',130);}
  startFx(sc.fx);
@@ -13101,7 +13113,7 @@ function toPrepWithTooltip(){
    if(prep){
     const tip=document.createElement('div');
     tip.id='scTooltip';tip.textContent='👆 Chạm tướng để thuê lính';
-    tip.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9000;background:rgba(10,12,18,.88);color:#FFD54F;border:1px solid rgba(212,175,55,.7);border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;pointer-events:none;transition:opacity .5s';
+    tip.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:25;background:rgba(10,12,18,.88);color:#FFD54F;border:1px solid rgba(212,175,55,.7);border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;pointer-events:none;transition:opacity .5s';
     document.body.appendChild(tip);
     setTimeout(()=>{tip.style.opacity='0';setTimeout(()=>tip.remove(),550);},3600);
    }
@@ -13681,10 +13693,11 @@ css.textContent=`
  background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)}
 #skillCutin .sc-char{position:absolute;bottom:-6px;width:192px;height:214px;
  background-repeat:no-repeat;background-position:center top;
- clip-path:polygon(6% 0,94% 0,100% 72%,86% 100%,0 100%,0 16%);
- -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);
- mask-image:linear-gradient(180deg,#000 78%,transparent 99%);
- filter:drop-shadow(0 6px 10px rgba(60,30,0,.55)) saturate(1.12)}
+ clip-path:polygon(0 0,88% 0,100% 18%,100% 100%,0 100%);
+ border-left:2px solid rgba(200,155,75,.85);
+ -webkit-mask-image:linear-gradient(90deg,#000 72%,transparent 100%);
+ mask-image:linear-gradient(90deg,#000 72%,transparent 100%);
+ filter:drop-shadow(2px 0 0 rgba(224,180,92,.55)) drop-shadow(0 6px 10px rgba(60,30,0,.55)) saturate(1.12)}
 #skillCutin.ult .sc-char{width:222px;height:246px}
 #skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%);max-width:56%}
 #skillCutin .sc-gen{font-size:13px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
@@ -15105,21 +15118,28 @@ function buildData(){
  if(info.route==='common'&&info.pos===3)[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
  if((info.route==='shu'&&info.pos===2)||(info.route==='wei'&&info.pos===1))
   [[10,12],[14,12]].forEach(p=>boulderTiles.add(p.join(',')));
+ const denseForest=MAP.join('').split('j').length-1>300;
+ const hasProp=n=>!!(window.MAP_ASSET_URIS&&window.MAP_ASSET_URIS[n]);
+ const wallV=hasProp('castle_wall_v')?'castle_wall_v':'castle_wall';
+ const wallCorner=hasProp('castle_corner')?'castle_corner':'watchtower';
+ window.__MAP_PACK_WALLS={wallV,wallCorner,hasV:hasProp('castle_wall_v'),hasCorner:hasProp('castle_corner')};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=(MAP[y]&&MAP[y][x])||'.';
   terrainGrid[y*W+x]=(t in T)?T[t]:0;
   if(t==='j'){
-   props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.18,ty:y+.04,scale:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
-   if(hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
+   // Di Lang nen j day dac: 1 cay thua/o de tong props ~450, may yeu muot
+   if(!denseForest||hash(x,y,41)>.38)
+    props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.1,ty:y+.06,scale:denseForest?.72+hash(x,y,42)*.2:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
+   if(!denseForest&&hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
   }else if(t==='f'){
    const peach=(info.route==='common'&&info.pos===1&&y>=18)||
     (info.route==='shu'&&info.pos===1);
    if(peach){
     props.push({type:'peach_tree',tx:x,ty:y+.04,scale:.95+hash(x,y,12)*.15,flipX:hash(x,y,16)>.5});
    }else{
-    props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.24,ty:y+.02,scale:.72+hash(x,y,12)*.22,flipX:hash(x,y,16)>.5});
-    props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.24,ty:y+.16,scale:.62+hash(x,y,14)*.2,flipX:hash(x,y,17)>.5});
-    props.push({type:'pine',tx:x+.02,ty:y-.3,scale:.5+hash(x,y,15)*.16,flipX:hash(x,y,18)>.5});
+    // rung f toi da 1-2 cay/o (may yeu 60FPS, Di Lang giam props manh)
+    props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.18,ty:y+.04,scale:.78+hash(x,y,12)*.2,flipX:hash(x,y,16)>.5});
+    if(hash(x,y,13)>.45)props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.26,ty:y+.18,scale:.62+hash(x,y,14)*.18,flipX:hash(x,y,17)>.5});
    }
   }else if(t==='.'&&hash(x,y,21)>.92){
    const peach=info.route==='common'&&info.pos===1&&y>=20&&hash(x,y,22)>.35;
@@ -15158,11 +15178,15 @@ function buildData(){
     props.push({type:stone?'stone_bridge':(chain?'chain_plank':'bridge'),
      tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:(chain?1.0:.725),flipX:false});
   }else if(t==='w'){
-   // tuong thanh noi ngang cach ~2.3 o; dich len bac de quan dung tren
-   // tuong/san truoc khong de mai tuong. Goc thanh them thap canh.
-   const corner=(MAP[y-1]&&MAP[y-1][x]==='w')&&(MAP[y][x-1]==='w'||MAP[y][x+1]==='w');
-   if(corner)props.push({type:'watchtower',tx:x,ty:y-.18,scale:.72,flipX:hash(x,y,30)>.5});
-   else if((x+y)%2===0)props.push({type:'castle_wall',tx:x,ty:y-.28,scale:1.0,flipX:false});
+   // Thanh 4 mat: goc giao ngang/doc = castle_corner, tuong doc =
+   // castle_wall_v moi 2 o truc y, tuong ngang = castle_wall moi 2 o x.
+   // Bundle hien tai chua co v2.1 thi du phong watchtower/castle_wall.
+   const up=MAP[y-1]&&MAP[y-1][x]==='w',dn=MAP[y+1]&&MAP[y+1][x]==='w';
+   const lf=MAP[y][x-1]==='w',rt=MAP[y][x+1]==='w';
+   const corner=(up||dn)&&(lf||rt);
+   if(corner)props.push({type:wallCorner,tx:x,ty:y-.18,scale:wallCorner==='castle_corner'?1.0:.72,flipX:hash(x,y,30)>.5});
+   else if((up||dn)&&!lf&&!rt){if(y%2===0)props.push({type:wallV,tx:x,ty:y-.28,scale:1.0,flipX:false});}
+   else if(x%2===0)props.push({type:'castle_wall',tx:x,ty:y-.28,scale:1.0,flipX:false});
   }else if(t==='g'){
    if(info.route==='common'&&info.pos===7){
     props.push({type:'warship',tx:x,ty:y+.1,scale:1.1,flipX:hash(x,y,31)>.5});
@@ -15190,6 +15214,8 @@ function buildData(){
   props.push({type:'fortress_gate',tx:12,ty:5.62,scale:1.12,flipX:false});
   for(const wx of[7.2,9.6,14.4,16.8])
    props.push({type:'castle_wall',tx:wx,ty:5.72,scale:1.0,flipX:false});
+  for(const cx of[5.2,18.8])
+   props.push({type:wallCorner,tx:cx,ty:5.72,scale:wallCorner==='castle_corner'?1.0:.72,flipX:cx>12});
   props.push({type:'spike_barricade',tx:10.8,ty:7.1,scale:.95,flipX:false});
   props.push({type:'spike_barricade',tx:13.2,ty:7.1,scale:.95,flipX:true});
  }
@@ -15260,6 +15286,11 @@ function buildData(){
   }
   for(const[ax,ay]of add)terrainGrid[ay*W+ax]=2;
  }
+ if(info.route==='common'&&info.pos===3){
+  // xoa o san da le loi ngoai tuyen tuong Ho Lao (hang tuong y=6)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+   if(terrainGrid[y*W+x]===5&&y!==6)terrainGrid[y*W+x]=0;
+ }
  renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props,theme});
  renderer.setTheme(theme);
  baseProps=renderer.props.slice();
@@ -15317,7 +15348,7 @@ function camBounds(wrap){
 // nhat ban kinh 1-3. O walkable (cau/thuyen/tro/cong/lang) giu nguyen.
 // Chi xu ly luc dat quan: nguoi choi tu di vao o muc tieu/rung sau do
 // khong bi day ra.
-const BLOCK_PROPS=new Set(['mountain','rocks','castle_wall','palace_hall',
+const BLOCK_PROPS=new Set(['mountain','rocks','castle_wall','castle_wall_v','castle_corner','palace_hall',
  'granary','watchtower','spike_barricade','siege_tower','boulder_trap',
  'pine','maple','peach_tree']);
 const WALK_PROPS=new Set(['bridge','stone_bridge','warship','chain_plank',
@@ -15335,7 +15366,7 @@ function sanitizeStagePlacement(r){
     // cong trinh cao dich len bac: o san/muc tieu ngay duoi neo ve
     // cung la o trong cong trinh, quan dat san phai dich ra
     if(pr.type==='palace_hall'||pr.type==='fortress_gate'||
-       pr.type==='castle_wall'||pr.type==='granary')
+       pr.type==='castle_wall'||pr.type==='castle_wall_v'||pr.type==='castle_corner'||pr.type==='granary')
      blocked.add(tx+','+(ty+1));}
    if(WALK_PROPS.has(pr.type))walk.add(tx+','+ty);
   }
@@ -15416,7 +15447,8 @@ drawMap=function(){
  // mai nha/tuong/cay che. Tuyet doi khong ve lai prop de len quan.
  // Lop 4: khi quyen (anh sang dem/quang duoc/tan lua) phu cuoi cung.
  if(r.ready&&replaced){ // chi phu khi khung that su ve lai, tranh cong don alpha
-  ctx.save();ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+  const sx=c.width/(wrap.clientWidth||375),sy=c.height/(wrap.clientHeight||553);
+  ctx.save();ctx.setTransform(sx,0,0,sy,0,0);ctx.translate(-camX,-camY);
   ctx.scale(tile/48,tile/48);ctx.imageSmoothingEnabled=true;
   r.drawAtmosphere(ctx,bounds[0],bounds[1],bounds[2],bounds[3],
    performance.now()/1000,lightSourcesOf(r));
@@ -15603,6 +15635,7 @@ css.textContent=`
 #talentCard .equipSlot button{border-radius:4px!important;background:linear-gradient(180deg,#D9A441,#9A6820)!important;
  color:#1A1006!important;border:1px solid #E6B85C!important;font-weight:700;padding:1px 8px}
 #talentCard .branches{gap:6px}
+#talentCard .tree{height:214px!important} /* +26px: nut ULT day tron ven */
 #talentCard .branch{background:#140F0B!important;border:1px solid var(--line);border-radius:4px!important;padding:0 2px 2px!important;overflow:hidden}
 #talentCard .bhead{border-radius:0!important;margin:0 -2px 2px!important;padding:5px 4px!important;
  font-family:'Noto Serif','TLSerif','TLSans',serif!important;color:#FFF5DC!important;
@@ -15769,6 +15802,8 @@ css.textContent=`
 #duelFrame .bCorner.bl{left:4px;bottom:4px;border-left:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
 #duelFrame .bCorner.br{right:4px;bottom:4px;border-right:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
 #duelArena{flex:0 0 62%!important;background:#8A7A3A!important;border-bottom:2px solid #C89B4B}
+#duel:not(.on){display:none!important}
+#duel:not(.on) #duelSpeed,#duel:not(.on) #duelSkip{display:none!important}
 #duelSpeed,#duelSkip{display:block!important;top:8px!important;bottom:auto!important;min-height:44px!important;
  background:rgba(36,26,18,.88)!important;color:#FFF5DC!important;border:1.5px solid #C89B4B!important;
  border-radius:4px!important;font-family:'Noto Serif','TLSerif',serif!important;
@@ -15844,9 +15879,8 @@ dress();
 
 // --- khong khi san theo chuong, ve tren nen goc truoc quan ---
 function chapterNo(){
- try{const c=typeof curChapter==='function'?curChapter():null;
-  if(c&&c.id)return c.id;}catch(e){}
- try{return (typeof G!=='undefined'&&G&&G.chapter)||1;}catch(e){return 1;}
+ const ch=typeof curChapter==='function'?curChapter():null;
+ return ch?(ch.route==='common'?ch.pos:8+ch.pos):1;
 }
 window.__battleThemeFx=function(ctx,W,H,bgKind){
  const ch=chapterNo(),now=performance.now()/1000;
