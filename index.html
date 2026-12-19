@@ -12803,4 +12803,126 @@ new MutationObserver(()=>{iconStats();hideRadialWhenSkill();}).observe(document.
 setInterval(()=>{iconStats();hideRadialWhenSkill();},300);
 })();
 
+// Khoa thao tac web de bam nham khi choi tren trinh duyet (TINA 2026-12-19).
+// Chan toi da F5/reload/back-forward/chon all/copy/context menu/zoom trinh duyet.
+// Luu y: trinh duyet khong cho khoa tuyet doi F5/devtools/dong tab trong moi
+// truong hop; beforeunload chi hoi khi dang choi do de tranh mat nhip tran.
+(function(){
+'use strict';
+var style=document.createElement('style');
+style.id='webLockStyle';
+style.textContent=[
+ 'html,body{overscroll-behavior:none!important;overscroll-behavior-x:none!important;overscroll-behavior-y:none!important}',
+ 'body{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;touch-action:manipulation}',
+ 'body *:not(input):not(textarea):not([contenteditable="true"]){-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important}',
+ 'input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}',
+ 'img,canvas{-webkit-user-drag:none!important;user-drag:none!important}'
+].join('\n');
+(document.head||document.documentElement).appendChild(style);
+
+function isEditable(t){
+ return !!(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')));
+}
+function stop(e){e.preventDefault();e.stopPropagation();return false;}
+function inGame(){
+ try{
+  if(window.UI&&UI.screen&&UI.screen!=='title')return true;
+  if(window.G&&G.phase&&G.phase!=='title')return true;
+  var cut=document.getElementById('storyCut');
+  if(cut&&cut.offsetParent!==null)return true;
+  var ons=document.querySelectorAll('.scr.on,[id^="scr-"].on');
+  for(var i=0;i<ons.length;i++){
+   if(ons[i].id&&ons[i].id!=='scr-title')return true;
+  }
+  var battle=document.getElementById('scr-battle');
+  if(battle&&battle.classList.contains('on'))return true;
+ }catch(_e){}
+ return false;
+}
+
+// History trap: Back/Forward quay ve cung trang game thay vi roi game.
+try{
+ history.pushState({tqlcWebLock:1},'',location.href);
+ window.addEventListener('popstate',function(){
+  try{history.pushState({tqlcWebLock:1},'',location.href);}catch(_e){}
+ });
+}catch(_e){}
+
+window.addEventListener('keydown',function(e){
+ var k=(e.key||'').toLowerCase();
+ var mod=e.ctrlKey||e.metaKey;
+ var editable=isEditable(e.target);
+ // Reload / devtools / help
+ if(e.key==='F5'||e.key==='F12'||e.key==='F1')return stop(e);
+ if(mod&&(k==='r'||k==='s'||k==='p'||k==='u'))return stop(e);
+ if(mod&&e.shiftKey&&(k==='i'||k==='j'||k==='c'||k==='k'))return stop(e);
+ // Back/forward bang Alt + mui ten, phim BrowserBack/Forward
+ if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return stop(e);
+ if(e.key==='BrowserBack'||e.key==='BrowserForward')return stop(e);
+ // Zoom trinh duyet Ctrl/Cmd + - 0 =
+ if(mod&&(k==='+'||k==='-'||k==='='||k==='_'||k==='0'))return stop(e);
+ // Chon all / copy / cat / dan ngoai o nhap that
+ if(!editable&&mod&&(k==='a'||k==='c'||k==='x'||k==='v'))return stop(e);
+ // Tranh cuon trang bang phim; van de handler game nhan su kien (Space cutscene)
+ if(!editable&&[' ','arrowup','arrowdown','arrowleft','arrowright','pageup','pagedown','home','end'].indexOf(k)>=0){
+  e.preventDefault();
+ }
+},true);
+
+['contextmenu','selectstart','dragstart'].forEach(function(type){
+ document.addEventListener(type,function(e){
+  if(isEditable(e.target))return;
+  stop(e);
+ },true);
+});
+['copy','cut','paste'].forEach(function(type){
+ document.addEventListener(type,function(e){
+  if(isEditable(e.target))return;
+  stop(e);
+ },true);
+});
+// Chuot back/forward (nut 4/5)
+['mousedown','auxclick','mouseup'].forEach(function(type){
+ window.addEventListener(type,function(e){
+  if(e.button===3||e.button===4)stop(e);
+ },true);
+});
+// Ctrl/Cmd + lan chuot = zoom trinh duyet; zoom map trong game dung chum tay.
+window.addEventListener('wheel',function(e){
+ if(e.ctrlKey||e.metaKey)e.preventDefault();
+},{capture:true,passive:false});
+// Pinch zoom cua Safari trinh duyet; chum zoom map dung Pointer Events rieng.
+['gesturestart','gesturechange','gestureend'].forEach(function(type){
+ document.addEventListener(type,function(e){e.preventDefault();},{capture:true,passive:false});
+});
+// Vuot canh / keo qua muc: overscroll CSS o tren + chan keo ngang o mep trai/phai.
+var edgeX=null,edgeY=null;
+document.addEventListener('touchstart',function(e){
+ if(e.touches&&e.touches.length===1){
+  var t=e.touches[0];
+  edgeX=(t.clientX<18||t.clientX>window.innerWidth-18)?t.clientX:null;
+  edgeY=t.clientY;
+ }else{edgeX=null;}
+},{capture:true,passive:true});
+document.addEventListener('touchmove',function(e){
+ if(edgeX!==null&&e.touches&&e.touches.length===1){
+  var t=e.touches[0];
+  if(Math.abs(t.clientX-edgeX)>12&&Math.abs(t.clientX-edgeX)>Math.abs(t.clientY-edgeY)){
+   e.preventDefault();
+  }
+ }
+},{capture:true,passive:false});
+document.addEventListener('touchend',function(){edgeX=null;},{capture:true,passive:true});
+
+// F5/dong tab neu lot qua keydown: hoi xac nhan chi khi dang choi do.
+window.addEventListener('beforeunload',function(e){
+ if(!inGame())return;
+ e.preventDefault();
+ e.returnValue='Dang choi do, roi game co the mat nhip tran.';
+ return e.returnValue;
+});
+
+window.__WEB_LOCK={inGame:inGame,installed:true};
+})();
+
 </script></body></html>
