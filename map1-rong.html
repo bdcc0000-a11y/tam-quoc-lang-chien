@@ -1236,7 +1236,7 @@ function drawGradeMark(ctx,cx,cy,size,grade,genId){
  ctx.restore();}
 function drawTypeBadge(ctx,type,faction,cx,cy,tile){
  if(!type||!TROOPS[type])return;
- const x=Math.max(7,Math.min(W*tile-7,cx-tile*0.40)),y=Math.min(H*tile-7,cy+tile*0.40);
+ const x=Math.max(7,Math.min(W*tile-7,cx-tile*0.40)),y=Math.min(H*tile-7,cy+tile*(W>=20?0.15:0.40));
  ctx.save();ctx.fillStyle=faction==='player'?'rgba(14,58,110,.94)':'rgba(110,26,14,.94)';
  ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
  ctx.strokeStyle='rgba(255,244,200,.95)';ctx.lineWidth=1.2;ctx.stroke();
@@ -4184,7 +4184,7 @@ function drawTopDown(){
    :(u.moving?Math.floor(now/140)%3:(W>=20?0:(Math.floor(now/600+u.uid)%2===0?0:1)));
   const size=isClassGen?T*1.84:(u.general?T*1.24:T*0.88);
   ctx.save();ctx.globalAlpha=u.acted&&u.faction==='player'?0.5:0.9;
-  ctx.translate(cx,cy+T*0.40);ctx.rotate(0.42);
+  ctx.translate(cx,cy+T*(W>=20?0.02:0.40));ctx.rotate(0.42);
   ctx.fillStyle='rgba(34,24,8,.20)';ctx.beginPath();
   ctx.ellipse(T*0.24,0,T*0.62,T*0.16,0,0,7);ctx.fill();
   ctx.fillStyle='rgba(34,24,8,.34)';ctx.beginPath();
@@ -4193,9 +4193,9 @@ function drawTopDown(){
   ctx.save();ctx.globalAlpha=u.acted&&u.faction==='player'?0.55:0.9;
   ctx.strokeStyle=u.faction==='player'?'rgba(120,220,255,.9)':'rgba(255,150,110,.9)';
   ctx.lineWidth=u.general?2.4:1.6;ctx.beginPath();
-  ctx.ellipse(cx,cy+T*0.40,T*0.30,T*0.11,0,0,7);ctx.stroke();ctx.restore();
+  ctx.ellipse(cx,cy+T*(W>=20?0.02:0.40),T*0.30,T*0.11,0,0,7);ctx.stroke();ctx.restore();
   ctx.save();
-  blob(ctx,cx-T*0.10,cy+T*0.36,T*0.30,T*0.10,'rgba(255,196,110,.18)');
+  blob(ctx,cx-T*0.10,cy+T*(W>=20?0.0:0.36),T*0.30,T*0.10,'rgba(255,196,110,.18)');
   ctx.globalAlpha=u.acted&&u.faction==='player'?0.68:1;
   drawSprite(ctx,u.sprite,frame,cx,cy,
    size*(u.gradeTier===2?1.09:u.gradeTier===1?1.05:1),
@@ -4218,7 +4218,7 @@ function drawTopDown(){
    ctx.font='10px TLSerif';ctx.textAlign='center';
    ctx.fillText(u.stance==='battle'?'⚔':'🛡',cx-T*0.38,cy-T*0.34);}
   const frac=Math.max(0,Math.min(1,u.hp/u.maxHp));
-  const bw=T*0.72,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*0.45);
+  const bw=T*0.72,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*(W>=20?0.17:0.45));
   ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,5);
   ctx.fillStyle=frac>0.5?(u.faction==='player'?'#5ee07a':'#ff8a5c')
    :frac>0.25?'#ffc14d':'#ff5040';
@@ -6400,14 +6400,14 @@ function pickUnit(px,py){
  for(const u of alive()){
   const cx=(u.rx+0.5)*tile,cy=(u.ry+0.5)*tile;
   const hw=tile*(u.general?0.44:0.38);
-  const top=cy-tile*(u.general?0.98:0.58),bot=cy+tile*0.52;
+  const top=cy-tile*(W>=20?(u.general?1.55:0.88):(u.general?0.98:0.58)),bot=cy+tile*(W>=20?0.30:0.52);
   if(px<cx-hw||px>cx+hw||py<top||py>bot)continue;
   const inTile=Math.floor(px/tile)===u.x&&Math.floor(py/tile)===u.y;
-  const sc=(inTile?-0.85:0)+Math.hypot((px-cx)/hw,(py-(cy-tile*0.18))/(tile*0.62))
+  const sc=(inTile?-0.85:0)+Math.hypot((px-cx)/hw,(py-(cy-tile*(W>=20?0.38:0.18)))/(tile*0.62))
    -u.ry*0.01;
   if(sc<bs){bs=sc;best=u;}}
  return best;}
-const _handleTap=handleTap;
+window.__pickUnit=pickUnit;window.__downTile=downTile;const _handleTap=handleTap;
 handleTap=function(x,y){
  // ô chạm tính lại từ điểm chạm xuống bằng phép đổi dùng chung (cam/tile
  // hiện tại), không tin tọa độ nhấc tay của handler gốc
@@ -7981,7 +7981,7 @@ function p6Spec(k){
  return{cap:k==='liubei'?3:2,types:allow.slice(0,3)};}
 const _newGameBig=newGame;
 newGame=function(diff){_newGameBig(diff);
- try{for(const k in PREP6)if(G&&G.hires)G.hires[k]=[...PREP6[k].types];
+ try{for(const k in PREP6)if(G&&G.hires)G.hires[k]=[]; // v7: đầu trận chỉ tướng, tự thuê
   // kinh tế gọn theo suất mới: thuê đủ đội hết 685 vàng, còn dư mua đồ
   if(G&&G.gold>1300)G.gold=1300;
   if(typeof save==='function')save();}catch(e){}};
@@ -8539,6 +8539,48 @@ drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction){
   ctx.drawImage(sil,dx+ox,dy+oy,dw,dh);
  ctx.restore();
  ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);};
+
+// ---------- v7: TÂM ĐẾ/CHÂN SPRITE TRÙNG TÂM Ô LOGIC ----------
+// TINA test v6: "hình lính vẽ một chỗ, nhưng ô thật của lính trong game
+// lại nằm chỗ khác vẫn còn". Đo bằng số: lớp vẽ gốc neo đế ở
+// cy+size*0.43 (cy = tâm ô), qua lớp radial dịch lên size*0.06 (lính)
+// /0.20 (tướng) và co size 0.96/0.90 -> tâm đế lính nằm THẤP hơn tâm ô
+// 0.31 ô, tướng lớp 0.34 ô: đế/chân tràn sang ô dưới, đầu lấn ô trên,
+// nhìn như quân đứng sai ô. Nay dịch sprite lên đúng phần lệch đó để
+// tâm đế trùng tâm ô, đồng thời thu tướng 1,84->1,32 ô và lính
+// 0,88->0,84 ô cho thân gọn trong ô của mình. Ghi lại mọi lần vẽ đế
+// để audit đo lệch thật sau mỗi khung hình.
+let _baseDraws=[],_debugGrid=false;
+const _factionBaseV7=factionBase;
+factionBase=function(ctx,cx,cy,rx,faction,isGen){
+ _baseDraws.push({cx,cy,faction,isGen:!!isGen});
+ _factionBaseV7(ctx,cx,cy,rx,faction,isGen);};
+const _drawSpriteV7=drawSprite;
+drawSprite=function(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,faction,isGen){
+ if(typeof W==='undefined'||W<20||!B()||B().test)
+  return _drawSpriteV7(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,faction,isGen);
+ const ns=size*(isGen?0.72:0.95);
+ // đế sau lớp radial nằm ở cyIn + ns*(tướng 0.187 / lính 0.3528);
+ // chọn cyIn sao cho đế đúng cy (tâm ô được truyền vào)
+ const cyIn=cy-ns*(isGen?0.187:0.3528);
+ return _drawSpriteV7(ctx,key,frame,cx,cyIn,ns,flip,cls,grade,genId,troopType,faction,isGen);};
+function anchorAudit(){
+ // đo tâm đế đã vẽ thật so với tâm ô logic của từng quân
+ const rows=[];
+ for(const u of alive()){
+  const tx=(u.rx+0.5)*tile,ty=(u.ry+0.5)*tile;
+  let best=null,bd=1e9;
+  for(const d of _baseDraws){
+   if(d.faction!==u.faction||d.isGen!==!!u.general)continue;
+   const dd=Math.hypot(d.cx-tx,d.cy-ty);
+   if(dd<bd){bd=dd;best=d;}}
+  rows.push({name:u.name,faction:u.faction,general:!!u.general,x:u.x,y:u.y,
+   dx:best?+(best.cx-tx).toFixed(2):null,dy:best?+(best.cy-ty).toFixed(2):null});}
+ const ok=rows.filter(r=>r.dx!==null);
+ return{tile,units:rows.length,matched:ok.length,
+  maxDx:ok.length?Math.max(...ok.map(r=>Math.abs(r.dx))):null,
+  maxDy:ok.length?Math.max(...ok.map(r=>Math.abs(r.dy))):null,rows};}
+
 // ---------- minimap: chấm quân + khung camera, chạm để nhảy ----------
 const mm=document.createElement('canvas');
 mm.id='big5Minimap';mm.width=150;mm.height=174;
@@ -8597,7 +8639,7 @@ let _bigForceDraw=true,_bigSig='',_bigDraws=0,_bigLastDraw=0;
 // dấu phiên bản nhìn thấy được: TINA mở trong Messenger dễ dính cache
 // bản cũ, nhìn góc phải trên biết ngay đang ở bản nào
 const _vBadge=document.createElement('div');
-_vBadge.id='big5Version';_vBadge.textContent='bản thử v6';
+_vBadge.id='big5Version';_vBadge.textContent='bản thử v7';
 _vBadge.style.cssText='position:absolute;right:8px;top:50px;z-index:22;'+
  'padding:2px 8px;border-radius:999px;background:rgba(20,26,12,.78);'+
  'border:1px solid rgba(255,216,115,.85);color:#ffe9a8;'+
@@ -8637,7 +8679,21 @@ drawMap=function(){
  }
  _bigForceDraw=false;
  _bigLastDraw=now;_bigDraws++;
+ _baseDraws=[];
  _drawMapBig();
+ if(_debugGrid){ // lưới ô + dấu tâm để chụp chứng minh sprite trùng ô
+  try{const c=$('map'),ctx=c.getContext('2d');
+   ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+   ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
+   for(let gx=0;gx<=W;gx++){ctx.beginPath();ctx.moveTo(gx*tile,0);ctx.lineTo(gx*tile,H*tile);ctx.stroke();}
+   for(let gy=0;gy<=H;gy++){ctx.beginPath();ctx.moveTo(0,gy*tile);ctx.lineTo(W*tile,gy*tile);ctx.stroke();}
+   for(const u of alive()){const cx=(u.rx+.5)*tile,cy=(u.ry+.5)*tile;
+    ctx.strokeStyle='#ff2fd6';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(cx-8,cy);ctx.lineTo(cx+8,cy);
+    ctx.moveTo(cx,cy-8);ctx.lineTo(cx,cy+8);ctx.stroke();
+    ctx.strokeStyle='rgba(255,47,214,.8)';
+    ctx.beginPath();ctx.ellipse(cx,cy,tile*.34,tile*.12,0,0,7);ctx.stroke();}
+  }catch(e){}}
  // vòng vàng quanh đúng quân đang chọn + ô gốc của nó: vùng ô đi bị
  // quân mình chặn một phía cũng thấy rõ quân xuất phát từ đâu
  try{
@@ -8657,19 +8713,20 @@ drawMap=function(){
    ctx.strokeStyle='rgba(255,225,77,.98)';ctx.lineWidth=3;
    ctx.strokeRect(sel.x*tile+2,sel.y*tile+2,tile-4,tile-4);
    ctx.beginPath();
-   ctx.ellipse((sel.rx+.5)*tile,(sel.ry+.92)*tile,tile*.44,tile*.17,0,0,7);
+   ctx.ellipse((sel.rx+.5)*tile,(sel.ry+.5)*tile,tile*.44,tile*.17,0,0,7);
    ctx.stroke();
    ctx.fillStyle='rgba(255,225,77,.98)';
    ctx.beginPath();
-   ctx.moveTo((sel.rx+.5)*tile-7,sel.ry*tile-12);
-   ctx.lineTo((sel.rx+.5)*tile+7,sel.ry*tile-12);
-   ctx.lineTo((sel.rx+.5)*tile,sel.ry*tile-3);
+   const ay=(sel.ry+.5)*tile-tile*(sel.general?1.62:1.02);
+   ctx.moveTo((sel.rx+.5)*tile-7,ay-9);
+   ctx.lineTo((sel.rx+.5)*tile+7,ay-9);
+   ctx.lineTo((sel.rx+.5)*tile,ay);
    ctx.closePath();ctx.fill();}}catch(e){}
 };
 // ---------- nhãn bản thử ở màn chính ----------
 function demoTitle(){
  const tag=document.querySelector('#scr-title .sampleTag');
- if(tag)tag.textContent='BẢN THỬ v6 · MAP 1 RỘNG GẤP 5';
+ if(tag)tag.textContent='BẢN THỬ v7 · MAP 1 RỘNG GẤP 5';
  const sub=document.querySelector('#scr-title .subtitle');
  if(sub)sub.textContent='Bản thử riêng cho anh coi: map 1 rộng gấp 5, địch đông hơn, kéo/chụm/minimap — bản chính không đổi';
  document.title='Tam Quốc Lang Chiến — Thử Map 1 rộng gấp 5';
@@ -8681,6 +8738,7 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
  get draws(){return _bigDraws;},
  get paintMs(){return _bigPaintMs;},
  get cacheSize(){return _bigCache?[_bigCache.width,_bigCache.height]:null;},
+ anchorAudit,debugGrid:v=>{_debugGrid=!!v;_bigForceDraw=true;},
  stats:()=>{const c=window.__TUYENDAI.chapters[0];
   return{w:c.map[0].length,h:c.map.length,area:c.map[0].length*c.map.length,
    enemyGens:c.enemies.length,
@@ -8696,7 +8754,7 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
 // ngay quanh tướng), mua trang bị/vật phẩm, đưa tướng vào/rút dự bị;
 // hoàn lại được từng thao tác; bấm Bắt đầu trận mới khóa chuẩn bị.
 // Chỉ áp chương 1 map rộng (bản thử), chương khác giữ màn chuẩn bị cũ.
-const P5={sel:null,mode:null,view:null,undo:[],enemy:null};
+const P5={sel:null,mode:null,view:null,undo:[],enemy:null,troop:null,warned:false};
 const p5Active=()=>!!(typeof G!=='undefined'&&G&&G.battle&&G.battle.prep&&W>=20);
 const p5Avail=()=>G.gold-hireCost();
 const p5Lord=()=>G.roster.liubei&&G.roster.liubei.joined?'liubei':G.deploy[0];
@@ -8779,8 +8837,8 @@ function p5Hint(t){$('big5PrepHint').textContent=t;}
 function p5RefreshBar(){
  $('p5Gold').textContent='💰 '+p5Avail();
  $('p5Undo').disabled=!P5.undo.length;
- const troops=G.deploy.reduce((s,k)=>s+(G.hires[k]||[]).length,0);
- $('p5Start').disabled=troops<3||p5Avail()<0||!G.deploy.includes(p5Lord());
+ $('p5Start').disabled=p5Avail()<0||!G.deploy.includes(p5Lord());
+ $('p5Start').textContent=P5.warned?'⚔ Vẫn bắt đầu?':'⚔ Bắt đầu trận';
  _bigForceDraw=true;
 }
 function p5Snapshot(){
@@ -8851,6 +8909,24 @@ function p5RenderSheet(){
    · Địch đứng yên trong lúc chuẩn bị.</div></div>
    <button class="x" id="p5Close">✕</button></div>`;
   $('p5Close').onclick=()=>{P5.view=null;p5RenderSheet();};
+  return;
+ }
+
+ if(view==='troop'&&P5.troop&&!P5.troop.dead){
+  const u=P5.troop,cmd=commanderOf(u);
+  const genName=cmd?cmd.name:(GENS[u.genId]?GENS[u.genId].name:u.genId);
+  p5Sheet.innerHTML=`<div class="hd"><div>
+   <div class="nm">${TROOPS[u.type].icon} ${u.name} ${u.faction==='player'?'· quân ta':'· địch'}</div>
+   <div class="sub">Thuộc tướng <b>${genName}</b>${u.gradeLabel&&u.gradeLabel!=='Lính thường'?' · '+u.gradeLabel:''}<br>
+   Máu <b>${u.hp}/${u.maxHp}</b> · Công <b>${u.at}</b> · Thủ <b>${u.df}</b>
+   · Đi <b>${u.move}</b> ô · Tầm đánh <b>${u.minR===u.maxR?u.maxR:u.minR+'–'+u.maxR}</b> ô<br>
+   ${TROOPS[u.type].desc}<br>${counterText(u.type)}</div></div>
+   <button class="x" id="p5Close">✕</button></div>
+   ${u.faction==='player'?'<button class="wide" id="p5TroopGen">← Bảng tướng '+genName+' (thuê/giải tán lính)</button>':''}`;
+  $('p5Close').onclick=()=>{P5.view=null;P5.troop=null;p5RenderSheet();};
+  const bg=$('p5TroopGen');
+  if(bg)bg.onclick=()=>{P5.sel=u.genId;P5.view='gen';P5.troop=null;
+   UI.selected=p5GenUnit(u.genId)||cmd;p5RenderSheet();_bigForceDraw=true;};
   return;
  }
  if(view==='gens'){
@@ -8954,7 +9030,7 @@ function p5RenderSheet(){
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const n=(G.hires[k]||[]).filter(x=>x===t).length;
    return `<div class="cell troop"><div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b><br>
-    <small>${info.cost} vàng</small></div>
+    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp}<br>👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR} · ${info.cost}v</small></div>
     <div class="pmrow"><button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
     <div class="cnt">${n}</div>
     <button class="pm" data-p5inc="${t}"
@@ -8976,7 +9052,7 @@ function p5RenderSheet(){
   if(alive().some(u=>u!==nu&&u.x===nu.x&&u.y===nu.y)){
    B().units=B().units.filter(u=>u!==nu);G.hires[k].pop();P5.undo.pop();
    toast('Quanh tướng hết chỗ đứng');p5RefreshBar();p5RenderSheet();return;}
-  SFX.coin();p5After('Đã thuê '+info.name+' cho '+g.name);});
+  P5.warned=false;SFX.coin();p5After('Đã thuê '+info.name+' cho '+g.name);});
  p5Sheet.querySelectorAll('[data-p5dec]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.p5dec,i=(G.hires[k]||[]).lastIndexOf(t);
   if(i<0)return;
@@ -8989,11 +9065,11 @@ function p5RenderSheet(){
   SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
 }
 function p5HintDefault(){
- return 'Chạm tướng thuê lính · kéo/chụm xem địch.';
+ return 'Đầu trận chỉ có tướng — chạm tướng để thuê lính.';
 }
 function p5Enter(){
  const b=B();if(!b)return;
- b.prep=true;P5.undo=[];P5.mode=null;P5.view=null;P5.enemy=null;
+ b.prep=true;P5.undo=[];P5.mode=null;P5.view=null;P5.enemy=null;P5.troop=null;P5.warned=false;
  P5.sel=G.deploy[0];UI.selected=null;UI.moveTiles=null;UI.mode=null;
  p5Bar.classList.add('on');
  $('btnEndTurn').style.display='none';
@@ -9003,12 +9079,17 @@ function p5Enter(){
  p5Hint(p5HintDefault());
  p5RefreshBar();p5RenderSheet();
  save();_bigForceDraw=true;
- toast('⚑ Chuẩn bị ngay trên map — chạm tướng để thuê lính');
+ toast('⚑ Chuẩn bị trên map — đầu trận chỉ có tướng, chạm tướng thuê lính');
 }
 function p5Begin(){
  if(!p5Active())return;
  const troops=G.deploy.reduce((s,k)=>s+(G.hires[k]||[]).length,0);
- if(troops<3){toast('Cần ít nhất 3 đội lính');return;}
+ const noTroop=G.deploy.filter(k=>!(G.hires[k]||[]).length);
+ if((!troops||noTroop.length)&&!P5.warned){
+  P5.warned=true;p5RefreshBar();
+  toast(!troops?'Chưa thuê đội lính nào — chạm tướng thuê lính, hoặc bấm ⚔ lần nữa để đánh chỉ với tướng'
+   :noTroop.map(k=>GENS[k].name).join(', ')+' chưa có lính — bấm ⚔ lần nữa nếu vẫn bắt đầu');
+  return;}
  if(p5Avail()<0){toast('Không đủ vàng thuê lính — giải tán bớt đội lính');return;}
  if(!G.deploy.includes(p5Lord())){toast('Chủ công bắt buộc ra trận');return;}
  B().prep=false;P5.mode=null;P5.view=null;
@@ -9047,36 +9128,38 @@ showPrep=function(){
  for(const k in GENS)
   if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<max)G.deploy.push(k);
  G.deploy=G.deploy.slice(0,max);
- for(const k of G.deploy){const spec=p6Spec(k);
-  G.hires[k]=(G.hires[k]||[]).filter(t=>spec.types.includes(t)).slice(0,spec.cap);
-  for(const t of spec.types){if(G.hires[k].length>=spec.cap)break;
-   if(!G.hires[k].includes(t))G.hires[k].push(t);}}
- let guard=0;
- while(hireCost()>G.gold&&guard++<300){
-  let done=false;
-  for(let i=G.deploy.length-1;i>=0;i--){const k=G.deploy[i];
-   if(G.hires[k]&&G.hires[k].length>1){G.hires[k].pop();done=true;break;}}
-  if(!done)break;}
+ // v7 (TINA): đầu trận CHỈ có tướng, lính = 0 — người chơi tự thuê
+ // từng đội, không còn lính có sẵn dồn một đống chưa mua đã có.
+ for(const k of G.deploy)G.hires[k]=[];
  if(!G.deploy.includes(UI.selGen))UI.selGen=G.deploy[0];
  startBattle();
  p5Enter();
 };
 // chạm trên map lúc chuẩn bị: chọn tướng / dời / đổi chỗ / xem địch
 function p5Tap(x,y){
- // v6: không dời vị trí/đổi chỗ nữa — chạm quân ta mở bảng tướng,
- // chạm địch xem tin, chạm ô trống đóng bảng
- let u=unitAt(x,y)||unitAt(x,y+1);
+ // v7: chạm đúng hình quân nào chọn quân đó (pickUnit theo điểm chạm
+ // xuống); BỎ unitAt(x,y+1) cũ — chạm ô dưới lại chọn quân ô trên
+ // chính là cảm giác "hình một chỗ, ô thật chỗ khác".
+ let u=null;
+ try{const dt=window.__downTile&&window.__downTile();
+  if(dt&&window.__pickUnit)u=window.__pickUnit(dt.px,dt.py);}catch(e){}
+ if(!u)u=unitAt(x,y);
+ if(u&&!u.general){ // chạm lính: bảng chỉ số đội lính (ta + địch)
+  P5.troop=u;P5.view='troop';P5.enemy=null;
+  if(u.faction==='player')P5.sel=u.genId;
+  UI.selected=u;
+  SFX.tap();p5RenderSheet();_bigForceDraw=true;return;
+ }
  if(u&&u.faction==='player'){
-  P5.sel=u.genId;P5.view='gen';P5.enemy=null;
+  P5.sel=u.genId;P5.view='gen';P5.enemy=null;P5.troop=null;
   UI.selected=p5GenUnit(u.genId)||u;
   SFX.tap();p5RenderSheet();_bigForceDraw=true;return;
  }
  if(u&&u.faction==='enemy'){
-  P5.enemy=u.general?u:alive().find(t=>t.faction==='enemy'&&t.general&&t.genId===u.genId)||u;
-  P5.view='enemy';UI.selected=P5.enemy;
+  P5.enemy=u;P5.view='enemy';P5.troop=null;UI.selected=u;
   SFX.tap();p5RenderSheet();_bigForceDraw=true;return;
  }
- P5.view=null;UI.selected=null;p5RenderSheet();_bigForceDraw=true;
+ P5.view=null;P5.troop=null;UI.selected=null;p5RenderSheet();_bigForceDraw=true;
 }
 const _handleTapP5=handleTap;
 handleTap=function(x,y){
@@ -9085,8 +9168,10 @@ handleTap=function(x,y){
 const _selectUnitP5=selectUnit;
 selectUnit=function(u){
  if(p5Active()&&u){
-  if(u.faction==='player'){P5.sel=u.genId;P5.view='gen';UI.selected=p5GenUnit(u.genId)||u;}
-  else{P5.enemy=u;P5.view='enemy';UI.selected=u;}
+  if(!u.general){P5.troop=u;P5.view='troop';
+   if(u.faction==='player')P5.sel=u.genId;UI.selected=u;}
+  else if(u.faction==='player'){P5.sel=u.genId;P5.view='gen';P5.troop=null;UI.selected=p5GenUnit(u.genId)||u;}
+  else{P5.enemy=u;P5.view='enemy';P5.troop=null;UI.selected=u;}
   p5RenderSheet();_bigForceDraw=true;return;
  }
  return _selectUnitP5(u);};
@@ -9111,7 +9196,7 @@ setInterval(()=>{
 },400);
 window.__BIG5.prep={get active(){return p5Active();},
  get sel(){return P5.sel;},get view(){return P5.view;},
- get mode(){return P5.mode;},get undo(){return P5.undo.length;},
+ get mode(){return P5.mode;},get undo(){return P5.undo.length;},get troop(){return P5.troop?P5.troop.name:null;},
  avail:p5Avail,begin:p5Begin,spec:p6Spec};
 
 })();
