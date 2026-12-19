@@ -1211,11 +1211,11 @@ function gradedBg(kind){
  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
  const g=c.getContext('2d');
  g.filter=(kind==='plain'||kind==='forest')
-  ?'saturate(.60) brightness(.87) contrast(.98) sepia(.14)'
-  :'saturate(.72) brightness(.90) contrast(.98) sepia(.10)';
+  ?'saturate(1.08) brightness(1.03) contrast(1.0) sepia(.22)'
+  :'saturate(1.02) brightness(1.0) contrast(1.0) sepia(.18)';
  g.drawImage(img,0,0);
  if(kind==='plain'||kind==='forest'){g.filter='none';
-  g.fillStyle='rgba(92,98,54,.12)';g.fillRect(0,c.height*0.42,c.width,c.height*0.58);}
+  g.fillStyle='rgba(150,128,54,.14)';g.fillRect(0,c.height*0.42,c.width,c.height*0.58);const _g=g.createLinearGradient(0,0,0,c.height);_g.addColorStop(0,'rgba(246,201,103,.18)');_g.addColorStop(1,'rgba(92,98,54,.10)');g.fillStyle=_g;g.fillRect(0,0,c.width,c.height);}
  BG_GRADED[kind]=c;return c;}
 function factionBase(ctx,cx,cy,rx,faction,isGen){
  // đế/vòng dưới chân theo phe: ta xanh lam, địch đỏ cam, tướng thêm vòng vàng
@@ -1970,7 +1970,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   weak:!!f.weak,counterWeak:!!f.counterWeak,counterKind:f.counterKind||null,
   noCounterReason:f.noCounterReason||null,defenderFoughtBack:null};
  $('duel').dataset.attType=left.type;$('duel').dataset.defType=right.type;
- const className=u=>u.general?u.title.split(' ').slice(0,2).join(' '):(u.name);
+ const className=u=>u.name;
  $('duelNL').textContent=className(left);$('duelNR').textContent=className(right);
  $('duelSkill').style.display='none';
  if(skillName){ // cắt cảnh chân dung + tên + mô tả skill
@@ -1987,10 +1987,10 @@ async function playDuel(att,def,f,skillName,skillOpts){
  let hpLF=left.hp/left.maxHp,hpRF=right.hp/right.maxHp;
  const updPanel=()=>{$('duelHpL').style.width=(hpLF*100)+'%';
   $('duelHpR').style.width=(hpRF*100)+'%';
-  $('duelVS').innerHTML=`${lc}<span class="vs">VS</span>${rc}`;
-  $('duelAT').innerHTML=`${left.at}<span class="plus">+ ${auraBonus(left)}</span> <b>AT</b> ${right.at}<span class="plus">+ ${auraBonus(right)}</span>`;
-  $('duelDF').innerHTML=`${left.df}<span class="plus">+ ${auraBonus(left)}</span> <b>DF</b> ${right.df}<span class="plus">+ ${auraBonus(right)}</span>`;
-  $('duelTer').innerHTML=`${terrainAt(left.x,left.y).def}% <b>Địa hình</b> ${ter.def}%`;};
+  $('duelVS').innerHTML=`${lc}<span class="vs">vs</span>${rc}`;const _hl=document.getElementById('duelHpNumL'),_hr=document.getElementById('duelHpNumR');if(_hl)_hl.textContent='HP '+Math.max(0,Math.round(hpLF*left.maxHp))+'/'+left.maxHp;if(_hr)_hr.textContent='HP '+Math.max(0,Math.round(hpRF*right.maxHp))+'/'+right.maxHp;
+  $('duelAT').innerHTML=`<span class="vL">${left.at}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">CÔNG</span><span class="vR">${right.at}<span class="plus">+${auraBonus(right)}</span></span>`;
+  $('duelDF').innerHTML=`<span class="vL">${left.df}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">THỦ</span><span class="vR">${right.df}<span class="plus">+${auraBonus(right)}</span></span>`;
+  $('duelTer').innerHTML=`<span class="vL">+${terrainAt(left.x,left.y).def}%</span><span class="lab">ĐỊA HÌNH</span><span class="vR">+${ter.def}%</span>`;};
  updPanel();
  const cv=$('duelCanvas'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
  const Wd=cv.width,Hd=cv.height,VX=Wd/2;
@@ -2002,7 +2002,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
  // side. Fewer troops keep their grid cells (filled in symmetric
  // pairs), never re-scattered; everyone returns to their own cell.
  const GRID_Y=[132,166,200,234,268];       // row feet, 34px apart
- const GRID_X=[42,90];                    // column offset from centre
+ const GRID_X=[54,106];                    // column offset from centre
  const sizeAt=(y,gen)=>(30+Math.max(0,Math.min(1,(y-132)/136))*10)*(gen?1.72:1);
  // Chuẩn hóa chiều cao NHÌN THẤY của tướng hai phe: sprite class của
  // tướng mình chỉ chiếm ~75–83% chiều cao ô, sprite tướng địch chiếm
@@ -2069,9 +2069,9 @@ async function playDuel(att,def,f,skillName,skillOpts){
    x:x+(Math.random()-0.5)*30,y:y,vx:(Math.random()-0.5)*26,
    vy:-34-Math.random()*42,t0:performance.now(),
    life:520+Math.random()*520,r:1+Math.random()*1.7,seed:Math.random()*10});}};
- const spawnSpark=(x,y)=>{for(let i=0;i<6;i++){const a=Math.random()*6.28;
-   parts.push({kind:'spark',x,y,vx:Math.cos(a)*72,vy:Math.sin(a)*72-14,
-    t0:performance.now(),life:190,r:1.6});}};
+ const spawnSpark=(x,y)=>{for(let i=0;i<13;i++){const a=Math.random()*6.28;
+   parts.push({kind:'spark',x,y,vx:Math.cos(a)*(72+Math.random()*55),vy:Math.sin(a)*86-18,
+    t0:performance.now(),life:230,r:1.9});}};
  const spawnBlood=s=>{const blobs=[];
   for(let i=0;i<10;i++)blobs.push({dx:(Math.random()-0.5)*30,
    dy:(Math.random()-0.5)*8,w:2.5+Math.random()*7});
@@ -2330,7 +2330,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
  const draw=()=>{
   ctx.save();
   if(shake>0.15)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake*0.6);
-  ctx.drawImage(gradedBg(bgKind),0,0,Wd,Hd);
+  ctx.drawImage(gradedBg(bgKind),0,0,Wd,Hd);if(window.__battleThemeFx)window.__battleThemeFx(ctx,Wd,Hd,bgKind);
   drawBlood();
   const nowP=performance.now();
   drawParts(nowP,'back'); // dust + dense smoke behind the ranks
@@ -2520,7 +2520,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   const impactRound=n=>{
    const dShown=wiped1?f.dmg:(n===1?dmg1:dmg2);
    const cShown=wiped1?f.counter:(n===1?counter1:counter2);
-   shake=n===2?6.5:5;flashA=n===2?0.38:0.32;
+   shake=(att.general||def.general||f.crit||f.counterCrit)?2:1.3;flashA=n===2?0.30:0.24;
    if(!duelSkip&&SFX.battleRound)SFX.battleRound(n,{attType:att.type,defType:def.type,
     attGen:!!att.general,defGen:!!def.general,crit:!!f.crit||!!f.counterCrit,
     kill:(n===2||wiped1)&&(right.hp-f.dmg<=0||left.hp-f.counter<=0),
@@ -15748,6 +15748,194 @@ const obs=new MutationObserver(()=>{if(queued)return;queued=true;
 obs.observe(document.body,{childList:true,subtree:true});
 try{dress();}catch(e){}
 window.__ANCIENT_UI={dress};
+})();
+
+// ===== BATTLE REMASTER son mai/vang dong (TINA 2026-12-19) =====
+// Chi trinh bay + khong khi san; co che 8v8/sat thuong giu nguyen.
+(function(){
+'use strict';
+const css=document.createElement('style');css.id='battleRemasterCss';
+css.textContent=`
+#duel{position:fixed!important;inset:0;z-index:80;background:rgba(10,7,5,.72)!important;padding:10px;box-sizing:border-box}
+#duel::before,#duel::after{content:none!important;display:none!important}
+#duelFrame{position:relative;width:min(96vw,430px,calc((100dvh - 20px)*375/500))!important;
+ max-height:calc(100dvh - 20px);aspect-ratio:375/500!important;border-radius:6px;overflow:hidden;
+ border:2px solid #C89B4B!important;background:linear-gradient(180deg,#211710,#130D09)!important;
+ box-shadow:inset 0 0 0 2px rgba(200,155,75,.28),0 18px 50px rgba(0,0,0,.82)!important}
+#duelFrame .bCorner{position:absolute;width:18px;height:18px;z-index:9;pointer-events:none}
+#duelFrame .bCorner.tl{left:4px;top:4px;border-left:2px solid #E0B45C;border-top:2px solid #E0B45C}
+#duelFrame .bCorner.tr{right:4px;top:4px;border-right:2px solid #E0B45C;border-top:2px solid #E0B45C}
+#duelFrame .bCorner.bl{left:4px;bottom:4px;border-left:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
+#duelFrame .bCorner.br{right:4px;bottom:4px;border-right:2px solid #E0B45C;border-bottom:2px solid #E0B45C}
+#duelArena{flex:0 0 62%!important;background:#8A7A3A!important;border-bottom:2px solid #C89B4B}
+#duelSpeed,#duelSkip{display:block!important;top:8px!important;bottom:auto!important;min-height:44px!important;
+ background:rgba(36,26,18,.88)!important;color:#FFF5DC!important;border:1.5px solid #C89B4B!important;
+ border-radius:4px!important;font-family:'Noto Serif','TLSerif',serif!important;
+ box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+#duelSkip{right:8px!important;min-width:78px!important;padding:8px 8px!important;font-size:12.5px!important}
+#duelSpeed{right:92px!important;min-width:48px!important;padding:8px 6px!important;font-size:13px!important}
+#duelSkill{top:58px!important;background:rgba(27,20,14,.92)!important;border-color:#C89B4B!important;
+ color:#F6C967!important;border-radius:4px!important;font-family:'Noto Serif','TLSerif',serif!important}
+#duelSkillCard{background:linear-gradient(180deg,rgba(38,27,18,.96),rgba(27,20,14,.96))!important;
+ border-color:#C89B4B!important;border-radius:6px!important;color:#F3E7CE!important}
+#duelPanel{flex:1!important;background:linear-gradient(180deg,#211710,#130D09)!important;
+ border-top:1px solid rgba(200,155,75,.55)!important;
+ box-shadow:inset 0 0 0 2px rgba(200,155,75,.16)!important;
+ padding:10px 9px 9px!important;gap:7px!important;font-family:'TLSans',sans-serif!important}
+#duelPanel::before,#duelPanel::after{content:none!important}
+.duelSide{flex:0 0 72px!important}
+.duelHpNum{height:15px;line-height:15px;text-align:center;font-size:11px;font-weight:700;
+ color:#F6C967;text-shadow:1px 1px 0 #000;font-variant-numeric:tabular-nums}
+.duelHp{height:7px!important;background:#0D0906!important;border:1.5px solid #3A2A18!important;
+ margin:0 0 5px!important;border-radius:2px;overflow:hidden}
+#duelHpL{background:linear-gradient(90deg,#2A7E78,#46B5A8)!important}
+#duelHpR{background:linear-gradient(90deg,#C83E32,#E85B48)!important}
+.duelPortrait{width:72px!important;height:104px!important;border-radius:4px;
+ background-color:#120D09;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.5)!important}
+#duelPanel .duelSide:first-child .duelPortrait{border:2.5px solid #2A7E78!important;
+ outline:1px solid #C89B4B;outline-offset:1px}
+#duelPanel .duelSide:last-child .duelPortrait{border:2.5px solid #A83226!important;
+ outline:1px solid #C89B4B;outline-offset:1px}
+#duelMid{color:#F3E7CE!important;justify-content:center!important}
+#duelNames{display:grid!important;grid-template-columns:1fr 1fr;gap:4px;font-family:'Noto Serif','TLSerif',serif!important;font-size:13.5px!important;
+ color:#FFF5DC!important;padding:0 1px 2px!important}
+#duelNames span{max-width:none!important;overflow:visible!important}
+#duelNames span:first-child{color:#9FE0D4!important;text-align:left}
+#duelNames span:last-child{color:#FFB49E!important;text-align:right}
+#duelVS{font-size:46px!important;line-height:1.02!important;color:#FFF8E6!important;
+ font-family:'Noto Serif','TLSerif',serif!important;text-shadow:2px 2px 0 #000,0 0 14px rgba(246,201,103,.25)}
+#duelVS .vs{font-size:18px!important;color:#C89B4B!important;margin:0 7px!important;font-style:italic}
+.duelStat{display:grid!important;grid-template-columns:1fr 76px 1fr;align-items:center;
+ font-size:15px!important;margin-top:4px!important;color:#F3E7CE!important}
+.duelStat .vL{text-align:right}.duelStat .vR{text-align:left}
+.duelStat .lab{text-align:center;color:#F6C967!important;font-family:'Noto Serif','TLSerif',serif;
+ font-size:12.5px;letter-spacing:.04em}
+.duelStat .plus{color:#8FE08A!important;font-size:12px;margin-left:2px}
+#duelTer{font-size:14px!important}
+@media (max-height:600px){
+ #duelFrame{width:min(96vw,calc((100dvh - 16px)*375/500))!important}
+ .duelPortrait{height:96px!important}#duelVS{font-size:42px!important}
+ #duelPanel{padding-top:8px!important}
+}
+`;
+document.head.appendChild(css);
+
+function dress(){
+ const frame=document.getElementById('duelFrame');
+ if(frame&&!frame.querySelector('.bCorner'))
+  ['tl','tr','bl','br'].forEach(c=>{const s=document.createElement('span');
+   s.className='bCorner '+c;frame.appendChild(s);});
+ document.querySelectorAll('#duelPanel .duelSide').forEach((side,i)=>{
+  if(side.querySelector('.duelHpNum'))return;
+  const n=document.createElement('div');n.className='duelHpNum';
+  n.id=i===0?'duelHpNumL':'duelHpNumR';n.textContent='HP —';
+  side.insertBefore(n,side.firstChild);});
+ let sk=document.getElementById('duelSkip');
+ if(!sk){ // lop cu da go nut bo qua; TINA nay yeu cau co lai
+  sk=document.createElement('button');sk.className='btn';sk.id='duelSkip';
+  sk.textContent='Bỏ qua ▸▸';
+  sk.onclick=()=>{try{duelSkip=true;}catch(e){}};
+  const arena=document.getElementById('duelArena');
+  if(arena)arena.appendChild(sk);
+ }else if(!sk.textContent.includes('▸'))sk.textContent='Bỏ qua ▸▸';
+}
+dress();
+
+// --- khong khi san theo chuong, ve tren nen goc truoc quan ---
+function chapterNo(){
+ try{const c=typeof curChapter==='function'?curChapter():null;
+  if(c&&c.id)return c.id;}catch(e){}
+ try{return (typeof G!=='undefined'&&G&&G.chapter)||1;}catch(e){return 1;}
+}
+window.__battleThemeFx=function(ctx,W,H,bgKind){
+ const ch=chapterNo(),now=performance.now()/1000;
+ ctx.save();
+ // nang vang thu am + co o-liu pha vang (moi chuong)
+ let g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'rgba(246,201,103,.20)');
+ g.addColorStop(.42,'rgba(214,164,65,.10)');
+ g.addColorStop(1,'rgba(92,98,54,.16)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // dom nang + bui co mem tien canh
+ ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<7;i++){
+  const x=((i*67+31)%W),y=150+((i*43)%145),r=24+(i%3)*13;
+  const rg=ctx.createRadialGradient(x,y,2,x,y,r);
+  rg.addColorStop(0,'rgba(255,224,150,.13)');rg.addColorStop(1,'rgba(255,224,150,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+ ctx.globalCompositeOperation='source-over';
+ ctx.strokeStyle='rgba(112,118,58,.35)';ctx.lineWidth=1.4;ctx.lineCap='round';
+ for(let i=0;i<46;i++){
+  const x=(i*37+13)%W,y=238+((i*29)%82),h=5+(i%4)*2;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+2,y-h,x+5,y-h-2);ctx.stroke();}
+ if(ch===1){ // Vuon Dao: canh hoa hong bay nhe
+  for(let i=0;i<22;i++){
+   const sp=13+(i%5)*3;
+   const x=((i*53+now*sp)%(W+30))-15;
+   const y=24+((i*41+now*(7+(i%4)*2))%(H-60));
+   ctx.save();ctx.translate(x,y);ctx.rotate(now*1.3+i);
+   ctx.fillStyle='rgba(255,183,213,.82)';
+   ctx.beginPath();ctx.ellipse(0,0,4.6,2.4,0,0,7);ctx.fill();ctx.restore();}
+ }else if(ch===4){ // Tu Chau: tuong thanh mo xa + tan lua
+  ctx.fillStyle='rgba(58,42,34,.38)';
+  ctx.fillRect(0,58,W,34);
+  for(let x=4;x<W;x+=24)ctx.fillRect(x,46,14,14);
+  ctx.fillStyle='rgba(38,28,24,.45)';ctx.fillRect(W/2-24,66,48,42);
+  ctx.strokeStyle='rgba(200,155,75,.35)';ctx.strokeRect(W/2-24,66,48,42);
+  embers(ctx,W,H,now,26);
+ }else if(ch===5||ch===7){ // dem xanh tham + lua bap bung
+  g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'rgba(8,18,42,.78)');
+  g.addColorStop(.45,'rgba(10,24,48,.58)');
+  g.addColorStop(1,'rgba(20,16,28,.48)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // trang + quang lua hai ben
+  ctx.fillStyle='rgba(238,242,220,.9)';ctx.beginPath();ctx.arc(W-52,42,15,0,7);ctx.fill();
+  ctx.fillStyle='rgba(16,28,54,.55)';ctx.beginPath();ctx.arc(W-60,37,13,0,7);ctx.fill();
+  for(const fx of[34,W-34]){
+   const fl=.75+.25*Math.sin(now*9+fx);
+   const rg=ctx.createRadialGradient(fx,150,4,fx,150,92*fl);
+   rg.addColorStop(0,'rgba(255,176,72,.42)');
+   rg.addColorStop(.45,'rgba(232,91,48,.18)');
+   rg.addColorStop(1,'rgba(232,91,48,0)');
+   ctx.globalCompositeOperation='lighter';ctx.fillStyle=rg;
+   ctx.beginPath();ctx.arc(fx,150,92*fl,0,7);ctx.fill();
+   ctx.globalCompositeOperation='source-over';}
+  embers(ctx,W,H,now,ch===7?34:24);
+  if(ch===7){ // Xich Bich: boong van go chien thuyen
+   const top=118;
+   g=ctx.createLinearGradient(0,top,0,H);
+   g.addColorStop(0,'rgba(92,58,34,.88)');
+   g.addColorStop(1,'rgba(58,36,22,.96)');
+   ctx.fillStyle=g;ctx.fillRect(0,top,W,H-top);
+   for(let y=top,i=0;y<H;y+=24,i++){ctx.fillStyle=i%2?'rgba(255,190,110,.06)':'rgba(0,0,0,.10)';ctx.fillRect(0,y,W,24);}
+   ctx.strokeStyle='rgba(34,20,12,.75)';ctx.lineWidth=2;
+   for(let y=top+18;y<H;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+   ctx.strokeStyle='rgba(150,104,58,.5)';ctx.lineWidth=1.4;
+   for(let i=-4;i<9;i++){ctx.beginPath();
+    ctx.moveTo(W/2+i*34,top);ctx.lineTo(W/2+i*62,H);ctx.stroke();}
+   // cot buom + day xich sat xa
+   ctx.strokeStyle='rgba(24,16,10,.8)';ctx.lineWidth=5;
+   ctx.beginPath();ctx.moveTo(48,top+8);ctx.lineTo(48,28);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(W-48,top+8);ctx.lineTo(W-48,28);ctx.stroke();
+   ctx.strokeStyle='rgba(190,198,208,.55)';ctx.lineWidth=2;ctx.setLineDash([6,5]);
+   ctx.beginPath();ctx.moveTo(48,58);ctx.quadraticCurveTo(W/2,92,W-48,58);ctx.stroke();
+   ctx.setLineDash([]);
+  }
+ }else if(ch===8||ch===10){embers(ctx,W,H,now,16);}
+ ctx.restore();
+};
+function embers(ctx,W,H,now,n){
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<n;i++){
+  const x=((i*61+Math.sin(now*1.7+i)*18)%W+W)%W;
+  const y=H-((i*47+now*(22+(i%5)*7))%(H-30));
+  const r=1.1+(i%3)*.7,a=.35+.55*Math.abs(Math.sin(now*3+i*1.7));
+  ctx.fillStyle=`rgba(255,${150+(i%4)*22},64,${a})`;
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+ ctx.restore();
+}
+window.__BATTLE_REMASTER={dress,chapterNo};
 })();
 
 </script></body></html>
