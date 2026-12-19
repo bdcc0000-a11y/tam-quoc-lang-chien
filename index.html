@@ -15082,8 +15082,8 @@ function chapterInfo(){try{const ch=curChapter();if(!ch)return{route:'',pos:0,ov
 function themeFor(info){
  if(info.route==='common'){
   if(info.pos===2||info.pos===3)return'mountain';
-  if(info.pos===4||info.pos===7||info.pos===8)return'city_siege';
-  if(info.pos===5)return'night_raid';
+  if(info.pos===4||info.pos===8)return'city_siege';
+  if(info.pos===5||info.pos===7)return'night_raid';
   return'autumn';}
  if(info.route==='shu')return info.pos===1?'autumn':'mountain';
  if(info.route==='wei')return info.pos===1?'mountain':'city_siege';
@@ -15151,17 +15151,18 @@ function buildData(){
    }
   }else if(t==='c'){
    props.push({type:'tent',tx:x-.12,ty:y+.06,scale:.74,flipX:hash(x,y,29)>.5});
-   props.push({type:'banner_camp',tx:x+.36,ty:y-.02,scale:.72,flipX:false});
+   props.push({type:'banner_camp',tx:x+.36,ty:y-.02,scale:.95,flipX:false});
    if(theme==='night_raid'||theme==='city_siege')
-    props.push({type:'torch_post',tx:x+.28,ty:y+.28,scale:.8,flipX:false});
+    props.push({type:'torch_post',tx:x+.28,ty:y+.28,scale:.95,flipX:false});
   }else if(t==='='){
    const stone=(info.route==='common'&&info.pos===6&&x===12)||
     (info.route==='common'&&info.pos===8)||(info.route==='wei'&&info.pos===2);
-   const chain=info.route==='common'&&info.pos===7;
+   const chain=false; // van xich chi noi ngang giua day thuyen (block Pack3)
    // cau da 1 prop span ca 2 hang song, khong lap 2 nhip chong nhau
-   if(!(stone&&MAP[y-1]&&MAP[y-1][x]==='='))
+   if(info.route==='common'&&info.pos===7){/* o cau van tren song: warship/chain o block Pack3 */}
+   else if(!(stone&&MAP[y-1]&&MAP[y-1][x]==='='))
     props.push({type:stone?'stone_bridge':(chain?'chain_plank':'bridge'),
-     tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:.725,flipX:false});
+     tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:(chain?1.0:.725),flipX:false});
   }else if(t==='w'){
    // tuong thanh noi ngang cach ~2.3 o; dich len bac de quan dung tren
    // tuong/san truoc khong de mai tuong. Goc thanh them thap canh.
@@ -15170,12 +15171,11 @@ function buildData(){
    else if((x+y)%2===0)props.push({type:'castle_wall',tx:x,ty:y-.28,scale:1.0,flipX:false});
   }else if(t==='g'){
    if(info.route==='common'&&info.pos===7){
-    props.push({type:'warship',tx:x,ty:y+.1,scale:1.0,flipX:hash(x,y,31)>.5});
-    props.push({type:'brazier_fire',tx:x+.3,ty:y-.25,scale:.55,flipX:false});
+    props.push({type:'warship',tx:x,ty:y+.1,scale:1.1,flipX:hash(x,y,31)>.5});
    }else{
     // kho luong muc tieu: dich len bac, quan cham o kho dung san truoc
     props.push({type:'granary',tx:x,ty:y-.42,scale:1.05,flipX:hash(x,y,31)>.5});
-    props.push({type:'torch_post',tx:x+.42,ty:y+.24,scale:.75,flipX:false});
+    props.push({type:'torch_post',tx:x+.42,ty:y+.24,scale:.95,flipX:false});
    }
   }else if(t==='p'&&hash(x,y,33)>.82){
    // san da thanh co: trang tri thua, thu nho dich len cho quan dung san
@@ -15196,8 +15196,8 @@ function buildData(){
   props.push({type:'fortress_gate',tx:12,ty:5.62,scale:1.12,flipX:false});
   for(const wx of[7.2,9.6,14.4,16.8])
    props.push({type:'castle_wall',tx:wx,ty:5.72,scale:1.0,flipX:false});
-  props.push({type:'spike_barricade',tx:10.8,ty:7.1,scale:.85,flipX:false});
-  props.push({type:'spike_barricade',tx:13.2,ty:7.1,scale:.85,flipX:true});
+  props.push({type:'spike_barricade',tx:10.8,ty:7.1,scale:.95,flipX:false});
+  props.push({type:'spike_barricade',tx:13.2,ty:7.1,scale:.95,flipX:true});
  }
  if(info.route==='shu'&&info.pos===1){
   // san thanh Do: dao + tuong quanh phu, cong o duong phia nam phu
@@ -15209,7 +15209,43 @@ function buildData(){
   const towers=(info.route==='common'&&info.pos===4)?[[6,9],[18,9]]:
    (info.route==='common'&&info.pos===8)?[[7,9],[17,9]]:
    (info.route==='wei'&&info.pos===2)?[[6,8],[18,8]]:[];
-  for(const[tx2,ty2]of towers)props.push({type:'siege_tower',tx:tx2,ty:ty2,scale:.95,flipX:tx2>12});
+  for(const[tx2,ty2]of towers)props.push({type:'siege_tower',tx:tx2,ty:ty2,scale:1.05,flipX:tx2>12});
+ }
+ // ===== PACK 3: thuy chien / cong thanh / tap kich dem =====
+ const P3=(type,tx,ty,scale,flipX)=>props.push({type,tx,ty,scale,flipX:!!flipX});
+ if(isCh1()){
+  // co chien danh dau 7 cum Khan Vang (vi tri tuong dich tung cum)
+  try{for(const e of(curChapter().enemies||[]))
+   P3('banner_camp',e.x+.48,e.y-.34,.95,e.x>12);}catch(e){}
+ }
+ if(info.route==='common'&&info.pos===2){P3('spike_barricade',11,12,.95);P3('spike_barricade',13,12,.95,true);}
+ if(info.route==='common'&&info.pos===6){P3('spike_barricade',11,16,.95);P3('spike_barricade',13,16,.95,true);}
+ if((info.route==='shu'&&info.pos===2)||(info.route==='wei'&&info.pos===1)){
+  P3('spike_barricade',11,14,.95);P3('spike_barricade',13,14,.95,true);}
+ if(info.route==='common'&&(info.pos===4||info.pos===8)){
+  P3('spike_barricade',10,9,.95);P3('spike_barricade',14,9,.95,true);}
+ if(info.route==='wei'&&info.pos===2){
+  P3('spike_barricade',10,8,.95);P3('spike_barricade',14,8,.95,true);}
+ if(info.route==='common'&&info.pos===7){
+  // 3 day thuyen xich sat: warship tren o cau van/song (walkable),
+  // chain_plank noi ngang giua cac day, thuyen nho hoa cong + duoc bo nam
+  for(const bx of[4,12,20])
+   P3('warship',bx,7.1,1.1,bx>12);
+  for(const cy of[4,7])for(const cx of[8,16])
+   P3('chain_plank',cx,cy+.1,1.0,cx>12);
+  P3('small_boat',8,10,.92);P3('small_boat',16,10,.92,true);
+  P3('torch_post',6,11,.95);P3('torch_post',18,11,.95,true);
+ }
+ if(info.route==='wu'&&info.pos===1){
+  // Bach Y Do Giang: thuyen nho cap ben tren o cau (walkable) + duoc 2 bo
+  P3('small_boat',4,13,.92);P3('small_boat',12,14,.92,true);P3('small_boat',20,13,.92);
+  P3('torch_post',6,17,.95);P3('torch_post',18,17,.95,true);
+  P3('torch_post',6,10,.95);P3('torch_post',18,10,.95,true);
+ }
+ if(info.route==='wu'&&info.pos===2){
+  // Di Lang: co danh dau 3 trai Thuc + chong bao ve vong ngoai
+  for(const[bx,by]of[[4,5],[12,4],[20,5]])P3('banner_camp',bx+.48,by-.34,.95,bx>12);
+  P3('spike_barricade',10,12,.95);P3('spike_barricade',14,12,.95,true);
  }
  if(isCh1()){
   // duong chinh uon cheo tung o (vd phia nam gan tuong xanh: 11,22 ->
@@ -15244,14 +15280,23 @@ function syncDynamicFire(r){
  // lua dong theo trang thai tran: kho/trại/thuyen da dot + ten lua
  // Tu Chau. Chi them prop brazier_fire, khong doi logic chien dau.
  try{
-  const info=chapterInfo(),ch=curChapter(),b=B(),dyn=[];
+  const info=chapterInfo(),ch=curChapter(),b=B(),dyn=[];let ruinedPts=[];
   const cap=(b&&b.captured)||[];
   if(ch&&ch.points&&cap.length){
    const burnObj=(info.route==='common'&&(info.pos===5||info.pos===7))||
     (info.route==='wu'&&info.pos===2);
    if(burnObj)for(const i of cap){const p=ch.points[i];if(!p)continue;
-    dyn.push({type:'brazier_fire',tx:p[0]-.22,ty:p[1]-.28,scale:.95,flipX:false});
-    dyn.push({type:'brazier_fire',tx:p[0]+.28,ty:p[1]-.05,scale:.8,flipX:true});}
+    if(info.route==='common'&&info.pos===7){
+     // dot day thuyen nao lua bung day do (giu warship duoi lua)
+     dyn.push({type:'brazier_fire',tx:p[0]-.22,ty:p[1]-.28,scale:1.05,flipX:false});
+     dyn.push({type:'brazier_fire',tx:p[0]+.28,ty:p[1]+1.2,scale:.95,flipX:true});
+     dyn.push({type:'brazier_fire',tx:p[0],ty:p[1]+3.2,scale:.85,flipX:false});
+    }else{
+     // kho/trai dot xong: thay cong trinh bang tro tan + lua am i .55
+     ruinedPts.push(p);
+     dyn.push({type:'ruined_char',tx:p[0],ty:p[1]-.1,scale:1.0,flipX:false});
+     dyn.push({type:'brazier_fire',tx:p[0]+.18,ty:p[1]-.3,scale:.55,flipX:false});
+    }}
   }
   const fired=(window.__TRAPS&&window.__TRAPS.state&&window.__TRAPS.state().fired)||{};
   if(info.route==='common'&&info.pos===4&&fired.c4_fire_arrows){
@@ -15260,7 +15305,11 @@ function syncDynamicFire(r){
   }
   if(info.route==='common'&&info.pos===5&&fired.c5_store_trap)
    dyn.push({type:'brazier_fire',tx:12,ty:4.6,scale:.85,flipX:false});
-  r.props=baseProps.concat(dyn.map(p=>r._normalizeProp(p)));
+  const kept=ruinedPts.length?baseProps.filter(p=>
+   !((p.type==='granary'||p.type==='tent')&&
+     ruinedPts.some(q=>Math.abs(p.wx/48-.5-q[0])<.8&&
+      Math.abs(p.wy/48-.85-q[1])<1.2))):baseProps;
+  r.props=kept.concat(dyn.map(p=>r._normalizeProp(p)));
   return dyn.length;
  }catch(e){return 0;}
 }
@@ -15431,6 +15480,7 @@ window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>rend
   types:[...new Set(renderer.props.map(p=>p.type))],
   terrain5:[...renderer.terrain].filter(t=>t===5).length,
   fire:renderer.props.filter(p=>p.type==='brazier_fire').length,
+  counts:renderer.props.reduce((a,p)=>{a[p.type]=(a[p.type]||0)+1;return a;},{}),
   mapW:renderer.mapW,mapH:renderer.mapH}:null,
  toggleGrid:()=>{gridOn=!gridOn;try{drawMap();}catch(e){}return gridOn;}};
 })();
