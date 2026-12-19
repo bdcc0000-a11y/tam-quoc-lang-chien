@@ -13067,4 +13067,188 @@ window.addEventListener('beforeunload',function(e){
 window.__WEB_LOCK={inGame:inGame,installed:true};
 })();
 
+// ===== SKILL CUT-IN NGHIÊNG TRÀN KHUNG (TINA 2026-12-19) =====
+// Mẫu: Slanted Pop-out Skill Cut-in Banner — dải vàng kem bán trong suốt
+// nghiêng cắt ngang màn hình, viền sáng kép, đầu & vai tướng tràn qua
+// mép trên, chỉ cắt mép dưới. Áp mọi tướng (chân dung sẵn có), địch
+// cũng cut-in, ULT dải lớn hơn + flash + rung. Chạm để bỏ qua.
+(function(){
+'use strict';
+const scr=document.getElementById('scr-battle');
+if(!scr)return;
+// ẩn hộp cut-in cũ (skill_tree + map_rong) — thay bằng dải nghiêng
+const css=document.createElement('style');
+css.textContent=`
+#skillTreeCut,#big5SkillCut{display:none!important}
+#skillCutin{position:absolute;inset:0;z-index:64;display:none;overflow:hidden;
+ font-family:'TLSans',system-ui,sans-serif}
+#skillCutin.on{display:block}
+#skillCutin .sc-flash{position:absolute;inset:0;background:#fff8dc;opacity:0;pointer-events:none}
+#skillCutin .sc-wrap{position:absolute;left:-14px;right:-14px;top:30%;height:118px;
+ transform:rotate(-4deg)}
+#skillCutin.ult .sc-wrap{height:152px;top:27%}
+#skillCutin .sc-bg{position:absolute;inset:0;
+ background:linear-gradient(100deg,rgba(255,244,205,.88),rgba(246,214,140,.82) 45%,rgba(255,238,190,.9));
+ clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);
+ box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#skillCutin .sc-bg:before,#skillCutin .sc-bg:after{content:'';position:absolute;left:-4%;right:-4%;
+ height:3px;background:linear-gradient(90deg,transparent,#fff6cf 18%,#ffb03a 50%,#fff6cf 82%,transparent);
+ box-shadow:0 0 12px 2px rgba(255,190,70,.95),0 0 26px 5px rgba(255,150,40,.45)}
+#skillCutin .sc-bg:before{top:7px}
+#skillCutin .sc-bg:after{bottom:7px}
+#skillCutin .sc-streak{position:absolute;left:-4%;right:-4%;height:1.5px;opacity:.85;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)}
+#skillCutin .sc-char{position:absolute;bottom:-6px;width:192px;height:214px;
+ background-repeat:no-repeat;background-position:center top;
+ clip-path:polygon(6% 0,94% 0,100% 72%,86% 100%,0 100%,0 16%);
+ -webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 99%);
+ mask-image:linear-gradient(180deg,#000 78%,transparent 99%);
+ filter:drop-shadow(0 6px 10px rgba(60,30,0,.55)) saturate(1.12)}
+#skillCutin.ult .sc-char{width:222px;height:246px}
+#skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%);max-width:56%}
+#skillCutin .sc-gen{font-size:13px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
+#skillCutin .sc-skill{font-family:'TLSerif',serif;font-weight:900;font-size:24px;line-height:1.12;
+ color:#4a2405;text-shadow:0 1px 0 #fff6cf,0 0 14px rgba(255,190,70,.65)}
+#skillCutin.ult .sc-skill{font-size:30px}
+#skillCutin .sc-tag{display:inline-block;margin-top:5px;padding:2px 9px;font-size:11px;font-weight:900;
+ letter-spacing:1.5px;color:#fff8dc;background:linear-gradient(90deg,#8a4d06,#c9820e);
+ clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+#skillCutin .sc-skip{position:absolute;right:12px;bottom:12px;font-size:11px;font-weight:800;
+ letter-spacing:1px;color:rgba(255,248,220,.85);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+`;
+document.head.appendChild(css);
+const root=document.createElement('div');
+root.id='skillCutin';
+root.innerHTML='<div class="sc-flash"></div><div class="sc-wrap"><div class="sc-bg">'+
+ '<div class="sc-streak" style="top:15px"></div>'+
+ '<div class="sc-streak" style="bottom:15px"></div></div>'+
+ '<div class="sc-char"></div><div class="sc-txt">'+
+ '<div class="sc-gen"></div><div class="sc-skill"></div>'+
+ '<div><span class="sc-tag"></span></div></div></div>'+
+ '<div class="sc-skip">CHẠM ĐỂ BỎ QUA ▸▸</div>';
+scr.appendChild(root);
+const band=root.querySelector('.sc-wrap'),charEl=root.querySelector('.sc-char'),
+ txtEl=root.querySelector('.sc-txt'),genEl=root.querySelector('.sc-gen'),
+ skillEl=root.querySelector('.sc-skill'),tagEl=root.querySelector('.sc-tag'),
+ flashEl=root.querySelector('.sc-flash');
+let anims=[],hideTimer=0,last={name:'',at:0},queue=[];
+function accentOf(u,name){
+ if(/hồi|xuân|nhân đức|an dân|cứu|hộ/i.test(name))return'#0e9e7a';
+ if(/long|đao/i.test(name))return'#0e8a7a';
+ if(/hổ|gầm|nộ|hỏa|lửa/i.test(name))return'#d84e12';
+ if(/lôi|sét|thiên/i.test(name))return'#b8860b';
+ if(u&&u.faction==='enemy')return'#b81d34';
+ return'#8a5a06';
+}
+function portraitOf(u,size){
+ try{
+  if(u.classForm!==undefined&&typeof classPortraitStyle==='function')
+   return classPortraitStyle(u.genId,portraitFormOfBattle(u.classForm),size);
+  return portraitStyle(u.portrait||u.genId,size);
+ }catch(e){return'';}
+}
+function stop(){
+ clearTimeout(hideTimer);
+ for(const a of anims)try{a.cancel();}catch(e){}
+ anims=[];root.classList.remove('on','ult');
+}
+root.addEventListener('pointerdown',e=>{e.stopPropagation();stop();});
+function show(u,skillName,ult){
+ if(!u||!skillName)return;
+ const now=performance.now();
+ if(last.name===skillName&&now-last.at<600)return;
+ last={name:skillName,at:now,gen:u.name,ult:!!ult};
+ stop();
+ const enemy=u.faction==='enemy',acc=accentOf(u,skillName);
+ root.classList.toggle('ult',!!ult);
+ charEl.style.cssText=portraitOf(u,ult?222:192)+
+  ';position:absolute;bottom:-6px;width:'+(ult?222:192)+'px;height:'+(ult?246:214)+'px;'+
+  (enemy?'right:2px;transform:scaleX(-1)':'left:2px');
+ txtEl.style.cssText='position:absolute;top:50%;transform:translateY(-50%);max-width:56%;'+
+  (enemy?'left:20px;text-align:left':'right:20px;text-align:right');
+ genEl.textContent=u.name;
+ genEl.style.color=acc;
+ skillEl.textContent=skillName;
+ tagEl.textContent=ult?'★ TUYỆT KỸ ULT ★':(enemy?'KỸ NĂNG ĐỊCH':'KỸ NĂNG');
+ tagEl.style.background='linear-gradient(90deg,'+acc+',#c9820e)';
+ root.classList.add('on');
+ const dir=enemy?1:-1,dur=ult?1180:950;
+ try{
+  anims.push(band.animate([
+   {transform:'rotate(-4deg) translateX('+(dir*-112)+'%)',opacity:0},
+   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.2},
+   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.78},
+   {transform:'rotate(-4deg) translateX('+(dir*112)+'%)',opacity:0}
+  ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
+  anims.push(charEl.animate([
+   {translate:(dir*-46)+'px 16px',scale:'1.06',opacity:0},
+   {translate:'0 0',scale:'1',opacity:1,offset:0.24},
+   {translate:'0 0',scale:'1',opacity:1,offset:0.8},
+   {translate:(dir*30)+'px 8px',opacity:0}
+  ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
+  anims.push(txtEl.animate([
+   {opacity:0,translate:(dir*-26)+'px 0'},
+   {opacity:1,translate:'0 0',offset:0.3},
+   {opacity:1,translate:'0 0',offset:0.8},
+   {opacity:0,translate:(dir*20)+'px 0'}
+  ],{duration:dur,easing:'ease-out',fill:'forwards'}));
+  if(ult){
+   anims.push(flashEl.animate([{opacity:0.85},{opacity:0}],
+    {duration:340,easing:'ease-out'}));
+   const wrap=document.getElementById('mapWrap');
+   if(wrap)anims.push(wrap.animate([
+    {transform:'translate(0,0)'},{transform:'translate(-5px,3px)'},
+    {transform:'translate(5px,-3px)'},{transform:'translate(-3px,-2px)'},
+    {transform:'translate(0,0)'}],{duration:380,easing:'ease-out'}));
+  }
+ }catch(e){}
+ try{if(typeof SFX!=='undefined'&&SFX.fx)SFX.fx(ult?'dragonSkill':'boltFx');}catch(e){}
+ hideTimer=setTimeout(stop,dur+40);
+}
+// ghi nhớ tướng sắp xuất skill để khớp chân dung/phe khi hộp cũ hiện
+if(typeof castSkill==='function'){
+ const _cast=castSkill;
+ castSkill=async function(u,def,extra){
+  if(u&&u.general)queue.push({u,at:performance.now()});
+  try{return await _cast(u,def,extra);}
+  finally{queue=queue.filter(q=>q.u!==u);}
+ };
+}
+function ultNames(u){
+ try{
+  return (window.__SKILLTREE?__SKILLTREE.unlockedSkills(u):[])
+   .filter(s=>s.slot&&s.slot.startsWith('ult')).map(s=>s.name);
+ }catch(e){return[];}
+}
+function onOldCut(el){
+ const text=(el.textContent||'').replace(/\s+/g,' ').trim();
+ if(!text)return;
+ // dòng 1: ✦/icon + tên skill; dòng 2: Tên tướng — mô tả
+ const now=performance.now();
+ queue=queue.filter(q=>now-q.at<4000);
+ let u=queue.length?queue[0].u:null;
+ if(!u&&typeof alive==='function'){
+  u=alive().find(t=>t.general&&text.includes(t.name+' —'))||null;
+ }
+ if(!u)return;
+ let skill=text.split(u.name+' —')[0].replace(/^[^\p{L}]+/u,'').trim();
+ if(!skill||skill.length>60)return;
+ show(u,skill,ultNames(u).includes(skill));
+}
+const mo=new MutationObserver(muts=>{
+ for(const mu of muts){
+  const el=mu.target.nodeType===1?mu.target:mu.target.parentElement;
+  const cutEl=el&&el.closest?el.closest('#skillTreeCut,#big5SkillCut'):null;
+  if(cutEl&&cutEl.style.display==='flex')onOldCut(cutEl);
+ }
+});
+for(const id of['skillTreeCut','big5SkillCut']){
+ const el=document.getElementById(id);
+ if(el)mo.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+}
+window.__SKILL_CUTIN={show,stop,
+ get active(){return root.classList.contains('on');},
+ get last(){return last;}};
+})();
+
 </script></body></html>
