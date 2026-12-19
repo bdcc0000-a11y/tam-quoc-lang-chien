@@ -9852,4 +9852,185 @@ window.__BIG5.v8={regroup:regroupTroops,skills:SK8,
 
 })();
 
+// ===== MÀN ĐẦU GỌN + CAMERA LIA THEO ĐỊCH (TINA 2026-12-19) =====
+// "kẻ địch đi tới đâu thì camera lia tới đó. ở màn hình đầu game ẩn
+// test, cách chơi, map test, tuyến dài map rộng..., muốn mở test thì
+// ấn dễ thường khó 3 lần mỗi cái là mở"
+(function(){
+'use strict';
+// ---------- 1) Màn đầu gọn sạch + mở test bí mật ----------
+// Ẩn bằng CSS theo class trên body nên nút tạo động (Hoạt cảnh chuyển
+// chức) cũng bị ẩn; dòng tag/mô tả thừa ẩn hẳn kể cả khi đã mở test.
+const st=document.createElement('style');
+st.textContent=
+ '#scr-title .sampleTag,#scr-title #gameSub,#scr-title .subtitle{display:none!important}'+
+ 'body:not(.testUnlocked) #btnClassTest,'+
+ 'body:not(.testUnlocked) #btnHelp,'+
+ 'body:not(.testUnlocked) #btnMapTest,'+
+ 'body:not(.testUnlocked) #btnCfx2Demo{display:none!important}';
+document.head.appendChild(st);
+// Đếm số lần ấn từng độ khó trong phiên màn đầu này (không lưu):
+// đủ Dễ>=3, Thường>=3, Khó>=3 (thứ tự tự do) mới hiện mục test.
+// Handler gốc vẫn chạy nên độ khó chọn = nút ấn sau cùng.
+const diffCount={easy:0,normal:0,hard:0};
+let testUnlocked=false;
+document.querySelectorAll('[data-diff]').forEach(b=>{
+ b.addEventListener('click',()=>{
+  if(testUnlocked)return;
+  diffCount[b.dataset.diff]=(diffCount[b.dataset.diff]||0)+1;
+  if(diffCount.easy>=3&&diffCount.normal>=3&&diffCount.hard>=3){
+   testUnlocked=true;
+   document.body.classList.add('testUnlocked');
+   try{toast('Đã mở mục test');}catch(e){}
+  }
+ });
+});
+
+// ---------- 2) Camera lia theo địch trong lượt địch ----------
+let following=false,panToken=0,pendingSpawnPan=null;
+const camLog=[]; // nhật ký lia camera để kiểm chứng (không hiện UI)
+function camEnabled(){
+ try{
+  if(UI.screen!=='battle'||!B()||B().over)return false;
+  if(typeof TESTMAP!=='undefined'&&TESTMAP&&camView==='all')return false;
+  // toàn cảnh: cả map đã trong khung, không lia phá góc nhìn
+  if(window.__FULLSCREEN_MAP&&!window.__FULLSCREEN_MAP.fill)return false;
+  const wrap=$('mapWrap');
+  return !!(wrap&&wrap.clientWidth&&tile);
+ }catch(e){return false;}
+}
+function camTargetFor(x,y){
+ const wrap=$('mapWrap');
+ return{x:(x+.5)*tile-wrap.clientWidth/2,
+        y:(y+.5)*tile-wrap.clientHeight*0.46};
+}
+function setCam(x,y){camX=x;camY=y;clampCam();}
+const spd=()=>{try{return (typeof duelSpeed!=='undefined'&&duelSpeed)?duelSpeed:1;}catch(e){return 1;}};
+// Lia mượt tới ô (x,y): thời lượng theo khoảng cách, không giật nhảy.
+function panToTile(x,y,why){
+ if(!camEnabled())return Promise.resolve(false);
+ const t=camTargetFor(x,y),sx=camX,sy=camY;
+ // kẹp đích trong biên trước để đo khoảng cách thật
+ setCam(t.x,t.y);const tx=camX,ty=camY;setCam(sx,sy);
+ const distPx=Math.hypot(tx-sx,ty-sy);
+ if(distPx<tile*0.35){setCam(tx,ty);return Promise.resolve(true);}
+ const dur=Math.min(780,Math.max(240,240+distPx/tile*55))/spd();
+ const token=++panToken,t0=performance.now();
+ camLog.push({why:why||'',x,y,fromX:Math.round(sx),fromY:Math.round(sy),
+  toX:Math.round(tx),toY:Math.round(ty),t:Date.now()});
+ if(camLog.length>80)camLog.shift();
+ return new Promise(res=>{
+  const step=now=>{
+   if(token!==panToken){res(false);return;}
+   const p=Math.min(1,(now-t0)/dur);
+   const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2; // easeInOut
+   setCam(sx+(tx-sx)*e,sy+(ty-sy)*e);
+   if(p<1)requestAnimationFrame(step);else res(true);
+  };
+  requestAnimationFrame(step);
+ });
+}
+const panToUnit=(u,why)=>u?panToTile(u.rx!==undefined?u.rx:u.x,
+ u.ry!==undefined?u.ry:u.y,why):Promise.resolve(false);
+// Trong lúc địch chạy, camera bám theo vị trí thật (rx/ry) từng khung.
+async function followDuring(u,fn){
+ if(!camEnabled())return fn();
+ let done=false;
+ const loop=()=>{
+  if(done||!camEnabled())return;
+  const t=camTargetFor(u.rx,u.ry);
+  // lerp mềm: địch luôn trong khung, camera không giật theo từng ô
+  setCam(camX+(t.x-camX)*0.22,camY+(t.y-camY)*0.22);
+  requestAnimationFrame(loop);
+ };
+ requestAnimationFrame(loop);
+ try{return await fn();}
+ finally{done=true;
+  if(camEnabled()){const t=camTargetFor(u.rx,u.ry);setCam(t.x,t.y);}}
+}
+// Địch này có thật sự hành động lượt này không? Cụm giữ trại chương
+// 1-5 chưa kích hoạt thì đứng yên — camera không lia tới từng cụm xa.
+function enemyWillAct(u){
+ try{
+  const b=B();if(!b||u.dead||b.over)return false;
+  if(b.chapterId>=1&&b.chapterId<=5&&b.chapterId!==4&&u._active===false){
+   const cluster=b.units.filter(t=>t.faction==='enemy'&&!t.dead&&t.genId===u.genId);
+   const hurt=cluster.some(t=>t.hp<t.maxHp);
+   const gen=cluster.find(t=>t.general)||u;
+   const near=alive().some(t=>t.faction==='player'&&t.general&&
+    Math.abs(t.x-gen.x)+Math.abs(t.y-gen.y)<=7);
+   return hurt||near;
+  }
+ }catch(e){}
+ return true;
+}
+const _aiActCam=aiAct;
+aiAct=async function(u){
+ if(u&&u.faction==='enemy'&&enemyWillAct(u))
+  await panToUnit(u,'ai:'+u.name);
+ return _aiActCam(u);
+};
+const _animateMoveCam=animateMove;
+animateMove=async function(u,path){
+ if(u&&u.faction==='enemy'&&B()&&B().phase==='enemy'){
+  await panToUnit(u,'move-start:'+u.name);
+  return followDuring(u,()=>_animateMoveCam(u,path));
+ }
+ return _animateMoveCam(u,path);
+};
+const _playDuelCam=playDuel;
+playDuel=async function(att,def,f){
+ if(att&&att.faction==='enemy'&&def)
+  await panToTile((att.x+def.x)/2,(att.y+def.y)/2,'duel:'+att.name);
+ return _playDuelCam(att,def,f);
+};
+const _castSkillCam=castSkill;
+castSkill=async function(u,def,extra){
+ if(u&&u.faction==='enemy')
+  await panToTile(def?(u.x+def.x)/2:u.x,def?(u.y+def.y)/2:u.y,'skill:'+u.name);
+ return _castSkillCam(u,def,extra);
+};
+// Viện binh xuất hiện ở đâu, camera lia tới đó và dừng xem một nhịp
+// trước khi về quân ta (enemyTurn chờ pendingSpawnPan).
+const _spawnReinforceCam=spawnReinforce;
+spawnReinforce=function(){
+ const before=new Set(B()?B().units:[]);
+ const r=_spawnReinforceCam();
+ try{
+  const fresh=(B()?B().units:[]).filter(u=>!before.has(u)&&u.faction==='enemy');
+  if(fresh.length&&camEnabled()){
+   const gen=fresh.find(u=>u.general)||fresh[0];
+   pendingSpawnPan=(async()=>{
+    await panToUnit(gen,'reinforce:'+gen.name);
+    await sleep(650/spd());
+   })();
+  }
+ }catch(e){}
+ return r;
+};
+// Hết lượt địch: camera lia về chủ công/quân ta.
+const _enemyTurnCam=enemyTurn;
+enemyTurn=async function(){
+ following=true;
+ try{return await _enemyTurnCam();}
+ finally{
+  following=false;
+  try{
+   if(pendingSpawnPan){await pendingSpawnPan;pendingSpawnPan=null;}
+   const b=B();
+   if(b&&!b.over&&b.phase==='player'&&UI.screen==='battle'){
+    const lord=alive().find(u=>u.faction==='player'&&u.general&&
+      typeof tdLord==='function'&&u.genId===tdLord())||
+     alive().find(u=>u.faction==='player'&&u.general);
+    if(lord)await panToUnit(lord,'back:'+lord.name);
+   }
+  }catch(e){}
+ }
+};
+window.__CAMFOLLOW={get following(){return following;},
+ get testUnlocked(){return testUnlocked;},
+ get diffCount(){return {...diffCount};},
+ log:camLog,panToUnit,panToTile};
+})();
+
 </script></body></html>
