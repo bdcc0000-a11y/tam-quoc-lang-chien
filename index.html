@@ -1738,9 +1738,9 @@ async function aiAct(u){
   const kind=skillKindOf(u),range=2; // mọi skill địch tầm tối đa 2 ô, kể cả mưa tên
   const foes=alive().filter(t=>t.faction==='player'&&dist(u,t)<=range)
    // skill địch quét lính trước, chỉ dồn tướng khi tướng yếu máu/kết liễu được
-   .sort((a,b)=>((a.general&&a.hp>16)?1:0)-((b.general&&b.hp>16)?1:0)||a.hp-b.hp);
-  if(foes.length&&(u.hp<u.maxHp*0.75||foes[0].hp<=16||B().turn>=3)){
-   await castSkill(u,foes[0]);return;}}
+   .sort((a,b)=>((a.general&&a.hp>5)?1:0)-((b.general&&b.hp>5)?1:0)||a.hp-b.hp);
+  if(foes.length&&(u.hp<u.maxHp*0.75||foes[0].hp<=5||B().turn>=3)){
+   await castSkill(u,foes[0]);if(u.acted)return;}}
  const reach=reachable(u);
  let best=null;
  for(const k in reach){const n=reach[k];
@@ -1774,12 +1774,12 @@ async function aiAct(u){
    for(const k in reach){const n=reach[k],d=Math.abs(n.x-Math.floor(W/2))+Math.abs(n.y-0);
    if(d<bd){bd=d;dest=n;}}
   if(dest&&(dest.x!==u.x||dest.y!==u.y))await animateMove(u,dest.path);
-  u.hp=Math.min(u.maxHp,u.hp+6);addFloat(u.x,u.y,'+6','#8fe388');return;}
+  const _bossEA=['zhangbao','zhangjiao','lubu','yuanshao','caocao','guanyu','liubei','zhangfei','zhaoyun','machao','huangzhong','lumeng','taothuan','xiahouyuan','xuhuang','zhangliao'].includes(u.genId);const _healEA=u._retreatHealed?0:(_bossEA?3:2);u._retreatHealed=1;if(_healEA){u.hp=Math.min(u.maxHp,u.hp+_healEA);addFloat(u.x,u.y,'+'+_healEA,'#8fe388');}u.acted=true;return;}
  if(best){
   if(best.dest.x!==u.x||best.dest.y!==u.y)await animateMove(u,best.dest.path);
   const f=forecast(u,best.target);
   // chỉ đánh khi dự báo có lợi (hoặc kết liễu được)
-  if(f.dmg>=best.target.hp||f.counter===0||f.dmg>f.counter){
+  const allyNear=alive().some(t=>t.faction==='enemy'&&t!==u&&Math.abs(t.x-best.target.x)+Math.abs(t.y-best.target.y)<=2);if(f.dmg>=best.target.hp||f.counter===0||f.dmg>f.counter||(f.dmg>=2&&f.counter<u.hp)||(f.dmg>=1&&allyNear&&f.counter<u.hp+2)){
    await playDuel(u,best.target,f);u.acted=true;return;}
   u.defUp=2;u.acted=true;return;}
  // advance toward nearest player, stay in aura for troops
@@ -7212,12 +7212,12 @@ aiAct=async function(u){
    const skillR=2;
    const foes=alive().filter(t=>t.faction==='player'&&
     Math.abs(t.x-u.x)+Math.abs(t.y-u.y)<=skillR).sort((a,c)=>a.hp-c.hp);
-   if(foes.length&&skillKindOf(u)!=='heal'){await castSkill(u,foes[0]);return;}}
+   if(foes.length&&skillKindOf(u)!=='heal'){await castSkill(u,foes[0]);if(u.acted)return;}}
   const targets=attackTargets(u).filter(t=>t.faction==='player');
   if(targets.length){
    targets.sort((a,c)=>forecast(u,c).dmg-forecast(u,a).dmg);
    const f=forecast(u,targets[0]);
-   if(f.dmg>=targets[0].hp||f.counter===0||f.dmg>f.counter){
+   const allyNear=alive().some(t=>t.faction==='enemy'&&t!==u&&Math.abs(t.x-targets[0].x)+Math.abs(t.y-targets[0].y)<=2);if(f.dmg>=targets[0].hp||f.counter===0||f.dmg>f.counter||(f.dmg>=2&&f.counter<u.hp)||(f.dmg>=1&&allyNear&&f.counter<u.hp+2)){
     await playDuel(u,targets[0],f);u.acted=true;return;}}
   u.defUp=(u.defUp||0)+2;u.acted=true;return;}
  return _aiActBA(u);};
@@ -8121,7 +8121,7 @@ aiAct=async function(u){
     const cluster=b.units.filter(t=>t.faction==='enemy'&&!t.dead&&t.genId===genId);
     const hurt=cluster.some(t=>t.hp<t.maxHp);
     const gen=cluster.find(t=>t.general)||u;
-    const near=alive().some(t=>t.faction==='player'&&t.general&&
+    const near=alive().some(t=>t.faction==='player'&& // linh ta ap sat cung lam cum dich tinh, khong chi tuong
      Math.abs(t.x-gen.x)+Math.abs(t.y-gen.y)<=AGGRO);
     if(hurt||near){for(const t of cluster)t._active=true;
      if(gen.general)toast('⚠ '+gen.name+' xông ra nghênh chiến!');}
@@ -9446,11 +9446,14 @@ spawnReinforce=function(){const before=new Set(B()?B().units:[]);
  _spawnReinforce10();
  if(bigCh()&&B())for(const u of B().units)if(!before.has(u)){
   u.maxHp=10;u.hp=10;u._home={x:u.x,y:u.y};
-  u._active=(B().chapterId===4);}};
+  u._active=true;}}; // vien binh toi la danh ngay, khong ngu cho tuong ta ap sat
 // skill tướng thường/boss chương 2-5 theo thang 10, VFX pixel như v8
 async function castGeneric10(u,def){
- const d=window.__GEN_FULL&&window.__GEN_FULL[u.genId];
- if(!d)return _castSkillV8(u,def);
+ // Tuong moi (Ba Tai/Cao Thang/Truong Man Thanh/Banh Thoat...) chua co
+ // trong GEN_FULL: dung skill goc thang HP10 theo ten skill cua tuong,
+ // khong roi ve ham cu thang 30 HP/toast 'chua co ky nang' mat luot.
+ const d=(window.__GEN_FULL&&window.__GEN_FULL[u.genId])||
+  {shape:'single',effect:'dmg',kind:'charge',cd:3};
  if(u.cd>0){toast(u.name+' hồi chiêu còn '+u.cd+' lượt');return;}
  if(u.faction==='player'&&(u.mp||0)<3){toast('Không đủ MP (cần 3)');return;}
  const foes=alive().filter(t=>t.faction!==u.faction);
@@ -9509,7 +9512,7 @@ async function castGeneric10(u,def){
  if(d.effect==='knock')for(const t of targets)await knock8(t,u);
  if(u.faction==='player'&&typeof grantXp==='function')
   grantXp(u.genId,targets.some(t=>t.dead)?30:12);
- u.acted=true;UI.lock=false;
+ u.acted=true;if(B()&&B().phase==='player')UI.lock=false;
  const end=typeof checkEnd==='function'?checkEnd():null;
  save();updateTop();
  if(end){finishBattle(end);return;}
@@ -9797,8 +9800,8 @@ async function knock8(u,from){
 const _castSkillV8=castSkill,_useSkillV8=useSkill;
 castSkill=async function(u,def,extra){
  const d=SK8[u.genId];
- if(big8()&&!d&&!UI.lock)return castGeneric10(u,def);
- if(!big8()||!d||UI.lock)return _castSkillV8(u,def,extra);
+ if(big8()&&!d&&(!UI.lock||u.faction==='enemy'))return castGeneric10(u,def);
+ if(!big8()||!d||(UI.lock&&u.faction!=='enemy'))return _castSkillV8(u,def,extra);
  if(u.cd>0){toast(u.name+' hồi chiêu còn '+u.cd+' lượt');return;}
  if(u.faction==='player'&&(u.mp||0)<d.mp){
   toast('Không đủ MP cho '+d.name+' (cần '+d.mp+')');return;}
@@ -9850,7 +9853,7 @@ castSkill=async function(u,def,extra){
  if(d.kind==='dragon')for(const t of targets)await knock8(t,u);
  if(u.faction==='player'&&typeof grantXp==='function')
   grantXp(u.genId,targets.some(t=>t.dead)?30:12);
- u.acted=true;UI.lock=false;
+ u.acted=true;if(B()&&B().phase==='player')UI.lock=false;
  const end=typeof checkEnd==='function'?checkEnd():null;
  save();updateTop();
  if(end){finishBattle(end);return;}
@@ -9998,7 +10001,8 @@ function setup(route,pos,map,slots,zone,enemies,reinforce,turns,obj,sub,points,a
  c.turns=turns;c.obj=obj;c.sub=sub;
  if(points)c.points=points;
  c.bosses=[...enemies.map(e=>e.id),...(reinforce?reinforce.list.map(e=>e.id):[])];
- c._big5=true;c._big610=true;c.event=null; // su kien cu thang HP cu (fireRiver/forestFire gay 7-16 dmg) khong hop HP10/map rong, bay trinh sat thay thec._activeAll=!!activeAll;
+ c._big5=true;c._big610=true;c.event=null; // su kien cu thang HP cu tat, bay trinh sat thay the
+ c._activeAll=!!activeAll; // truoc day dong nay bi comment nuot: Ch8/Nguy10 dich ngu oan
  return c;
 }
 // Chương 6 — Trường Bản: hộ tống Lưu Bị lên mép bắc, Triệu Vân gia nhập
@@ -10102,7 +10106,7 @@ aiAct=async function(u){
    const cluster=B().units.filter(t=>t.faction==='enemy'&&!t.dead&&t.genId===u.genId);
    const hurt=cluster.some(t=>t.hp<t.maxHp);
    const gen=cluster.find(t=>t.general)||u;
-   const near=alive().some(t=>t.faction==='player'&&t.general&&
+   const near=alive().some(t=>t.faction==='player'&& // linh ta ap sat cung tinh cum
     Math.abs(t.x-gen.x)+Math.abs(t.y-gen.y)<=7);
    if(hurt||near){for(const t of cluster)t._active=true;
     if(gen.general)toast('⚠ '+gen.name+' xông ra nghênh chiến!');}
@@ -10244,7 +10248,7 @@ function enemyWillAct(u){
    const cluster=b.units.filter(t=>t.faction==='enemy'&&!t.dead&&t.genId===u.genId);
    const hurt=cluster.some(t=>t.hp<t.maxHp);
    const gen=cluster.find(t=>t.general)||u;
-   const near=alive().some(t=>t.faction==='player'&&t.general&&
+   const near=alive().some(t=>t.faction==='player'&&
     Math.abs(t.x-gen.x)+Math.abs(t.y-gen.y)<=7);
    return hurt||near;
   }
@@ -11743,8 +11747,17 @@ setInterval(()=>{
    if(chId()===1&&u.faction==='player'&&!u._buff1){
     u._buff1=1;if(u.general)u.df+=2;else u.at+=1;}
    if(chId()===1&&u.faction==='enemy'&&!u._soft1){
-    u._soft1=1;u.at=Math.max(4,u.at-(u.general?2:3));
-    u.df=Math.max(2,u.df-2);}}
+    u._soft1=1;
+    // Audit Ch1: giam qua tay lam cum giua/boss AT6-7/DF4, linh bi quet
+    // sach. Hai cum dau giu nhe tay day nguoi moi; cum giua giu nguyen
+    // chi so sau he so Thuong (AT8-9/DF6-7), boss Truong Bao/Giac +2
+    // Cong (AT~11/DF7), linh dich chi -1/-1 (AT6-7/DF5-7).
+    if(u.general){
+     if(['dengmou','trinhvienchi'].includes(u.genId)){u.at=Math.max(4,u.at-2);u.df=Math.max(2,u.df-2);}
+     else if(u.genId==='zhangliang'){u.at-=2;} // 11/6 -> 9/6
+     else if(u.genId==='zhangbao'){u.df+=1;} // 11/6 -> 11/7 boss
+     else if(u.genId==='zhangjiao'){u.df+=1;} // boss cuoi, Cong giu nguyen
+    }else{u.at=Math.max(4,u.at-1);u.df=Math.max(2,u.df-1);}}}
   if(playing()&&B().phase==='player'&&!UI.lock&&!firing&&
      !document.getElementById('duel').classList.contains('on')){
    for(const u of alive().filter(t=>t.faction==='player'))tileEffects(u);
@@ -12351,7 +12364,7 @@ async function castTreeSkill(u,d,def){
  }
  if(u.faction==='player'&&typeof grantXp==='function')
   grantXp(u.genId,targets.some(t=>t.dead)?30:12);
- u.acted=true;UI.lock=false;syncCd(u);
+ u.acted=true;if(B()&&B().phase==='player')UI.lock=false;syncCd(u); // dich cast xong van giu khoa luot dich
  const end=typeof checkEnd==='function'?checkEnd():null;
  save();updateTop();
  if(end){finishBattle(end);return true;}
@@ -12545,7 +12558,7 @@ function showSkillList(u){
 const _castSkillTree=castSkill;
 castSkill=async function(u,def,extra){
  try{
-  if(u&&u.general&&!UI.lock){
+  if(u&&u.general&&(!UI.lock||u.faction==='enemy')){ // audit Ch1: UI.lock=true suot luot dich khong duoc chan AI chon skill cay/goc thang HP10
    // địch AI: tự chọn skill đã mở tốt nhất theo tình huống
    if(u.faction==='enemy'&&(!pending||pending.uid!==u.uid)){
     const list=unlockedSkills(u).filter(s=>s.unlocked&&s.slot!=='base'&&
@@ -12568,12 +12581,25 @@ castSkill=async function(u,def,extra){
      if(['F','J'].includes(d.shape)&&!targetsFor(u,d,null).length)continue;
      if(d.shape==='A'&&d.effect==='heal'&&
         !targetsFor(u,d,null).some(t=>t.hp<t.maxHp))continue;
+     // khien/tang Cong/giai trang thai chi dung khi co ich that, khong
+     // xa skill vao doi day mau o xa dich roi mat luot (Truong Bao k2)
+     if(d.shape==='A'&&['shield','atkUp','cleanse'].includes(d.effect)){
+      const allies=targetsFor(u,d,null);
+      const foeNear=alive().some(t=>t.faction!==u.faction&&dist(t,u)<=3);
+      const useful=d.effect==='cleanse'
+       ?allies.some(t=>t.hp<t.maxHp||t.atkDown>0||t.burn>0||t.defDown>0)
+       :foeNear&&allies.length>1;
+      if(!useful)continue;
+      // dich da ke ben + skill goc san sang: danh thang HP10 truoc,
+      // khien/tang Cong de danh cho luot sau
+      if(['shield','atkUp'].includes(d.effect)&&def&&def.faction!==u.faction&&
+       dist(u,def)<=2&&cdLeft(u,'base')<=0)continue;}
      // không phải lúc nào cũng xả skill mạnh nhất: boss giữ ULT khi máu cao
      if(s.slot.startsWith('ult')&&u.hp>7&&B().turn<4)continue;
      return castTreeSkill(u,d,target);
     }
     // không skill cây nào dùng được -> skill gốc nếu hồi xong
-    if(cdLeft(u,'base')>0){u.acted=true;return;}
+    if(cdLeft(u,'base')>0)return; // skill goc dang hoi: tra ve de AI danh thuong, khong nuot luot
    }
    if(pending&&pending.uid===u.uid&&pending.slot!=='base'){
     const d=skillDef(u.genId,pending.slot);
@@ -15545,7 +15571,7 @@ function renderPrepInfo(){
  if(!prepInfoOpen){panel.style.display='none';return;}
  let obj='',team='',gold='',scout='';
  try{const ch=curChapter();obj=ch?ch.obj:'';}catch(e){}
- try{gold='💰 '+G.gold;
+ try{gold='💰 '+(G.gold-(typeof hireCost==='function'?hireCost():0))+' (đã trừ thuê lính)'; // nhat quan voi thanh Chuan bi: gold-hireCost
   team=(G.deploy||[]).map(k=>(GENS[k]?GENS[k].name:k)+
    ' ('+((G.hires&&G.hires[k])||[]).length+' đội lính)').join(' · ');
  }catch(e){}
@@ -16087,6 +16113,80 @@ window.__AUDIT2={
  coordMoved,
  sanitizeChapterCoords,
 };
+})();
+
+// ===== AUDIT PHE DICH CHUONG 1 (2026-12-20, live enemyfix2012) =====
+// Lop cuoi: vien binh dich ra som khi tran da sach tuong dich ban dau
+// (khong bat nguoi choi bam qua luot trong cho gio hen), vien binh toi
+// la danh ngay. Cac muc khac sua tai lop goc: skill_tree.js (UI.lock
+// khong chan dich), map_rong_1_5/6_10 (cum tinh khi linh ta ap sat,
+// skill goc HP10 cho tuong chua co GEN_FULL), tactical_traps (chi so
+// cum giua/boss/linh Ch1), build script (AI rut lui hoi +2/+3 co acted,
+// nguong skill HP10, AI dam danh khi dmg>=2 khong bi phan chet).
+(function(){
+'use strict';
+let earlyCount=0;
+// Vien binh toi: tinh ngay + HP thang 10 (moi chuong, ke ca 11+ map cu
+// da chuan hoa HP10 boi audit_fix; giu nguyen neu da dung).
+if(typeof spawnReinforce==='function'){
+ const _spawnEA=spawnReinforce;
+ spawnReinforce=function(){
+  const before=new Set(B()?B().units:[]);
+  const r=_spawnEA.apply(this,arguments);
+  try{
+   if(B())for(const u of B().units)if(!before.has(u)&&u.faction==='enemy'){
+    u._active=true;u._home={x:u.x,y:u.y};
+    if(u.maxHp!==10){u.maxHp=10;u.hp=Math.min(10,u.hp||10);}
+   }
+  }catch(e){}
+  return r;
+ };
+}
+// Diệt sạch tướng địch ban đầu (hoặc hạ Trương Bảo ở Ch1) trước giờ hẹn
+// viện binh: gọi viện binh ra ngay kèm thông báo, không chờ trống tới
+// lượt hẹn. Chỉ chương thắng bằng hạ tướng (không điểm chiếm/đốt, hộ
+// tống, thủ lượt — các chương đó thắng bằng mục tiêu, không đổi nhịp).
+function maybeEarlyReinforce(){
+ try{
+  const b=B();if(!b||b.over||b.prep||b.test||b.reinforced)return false;
+  const ch=typeof curChapter==='function'?curChapter():null;
+  if(!ch||!ch.reinforce||!ch.reinforce.list||!ch.reinforce.list.length)return false;
+  if(ch.points&&ch.points.length)return false;
+  if(ch.objType&&['capture','burn','escort','survive'].includes(ch.objType))return false;
+  if(b.turn>=ch.reinforce.turn)return false; // tới giờ hẹn thì luồng cũ lo
+  const initial=(ch.enemies||[]).map(e=>e.id);
+  if(!initial.length)return false;
+  const aliveInitial=alive().filter(u=>u.faction==='enemy'&&u.general&&
+   initial.includes(u.genId));
+  const ch1BossDown=ch.route==='common'&&ch.pos===1&&
+   !alive().some(u=>u.faction==='enemy'&&u.general&&u.genId==='zhangbao');
+  if(aliveInitial.length&&!ch1BossDown)return false;
+  // chủ công còn sống mới gọi (thua rồi thì checkEnd xử lý)
+  const lordAlive=alive().some(u=>u.faction==='player'&&u.general);
+  if(!lordAlive)return false;
+  b.reinforced=true;earlyCount++;
+  const names=ch.reinforce.list.map(e=>{
+   const g=(typeof ENEMY_DEFS!=='undefined'&&ENEMY_DEFS[e.id])||
+    (typeof GENS!=='undefined'&&GENS[e.id]);
+   return g?g.name:e.id;}).join(', ');
+  spawnReinforce();
+  toast('⚠ Quân địch tan vỡ — '+names+' kéo viện binh tới ngay, không chờ thêm!');
+  try{if(typeof SFX!=='undefined'&&SFX.hit)SFX.hit();}catch(e){}
+  try{save();updateTop();}catch(e){}
+  return true;
+ }catch(e){return false;}
+}
+if(typeof checkEnd==='function'){
+ const _checkEndEA=checkEnd;
+ checkEnd=function(){
+  // gọi trước khi xét thắng: còn viện binh chưa ra thì chưa thắng,
+  // nhưng viện binh phải ra ngay lúc này thay vì chờ lượt hẹn
+  maybeEarlyReinforce();
+  return _checkEndEA.apply(this,arguments);
+ };
+}
+window.__ENEMY_AUDIT={version:'enemyfix2012',
+ get earlyCount(){return earlyCount;},maybeEarlyReinforce};
 })();
 
 </script></body></html>
