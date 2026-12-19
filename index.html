@@ -3701,7 +3701,7 @@ UI.diff='normal';
 document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{
  UI.diff=b.dataset.diff;SFX.tap();initTitle();});
 $('btnNew').onclick=()=>{SFX.tap();startMusic();
- if(localStorage.getItem(SAVE_KEY)&&!confirm('Chơi mới sẽ xóa tiến trình cũ. Tiếp tục?'))return;
+ if(localStorage.getItem(SAVE_KEY)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình cũ. Tiếp tục?',()=>newGame(UI.diff));return;}
  newGame(UI.diff);};
 $('btnContinue').onclick=()=>{SFX.tap();startMusic();
  if(!loadSave()){newGame(UI.diff);return;}
@@ -4528,8 +4528,8 @@ CH({route:'shu',pos:6,era:'KỲ SƠN · NĂM 231',title:'Thục 6 — Tuyết K�
  obj:'Thủ điểm Kỳ Sơn đủ 9 lượt',sub:'Tuyết phủ đèo núi, Tư Mã Ý vây công',turns:13,reward:1400,
  map:tdMap(11,13,'s',[['rect',3,3,5,5,'w'],['pts','c',[[5,5]]],['col',5,'r',0,12],['pts','m',[[0,0],[10,0],[0,12],[10,12],[1,6],[9,6]]],['pts','f',[[2,2],[8,2],[2,10],[8,10]]]]),
  slots:[[5,5],[4,6],[6,6],[4,4],[6,4],[5,7],[5,3]],
- enemies:[E('simayi',5,1,['muu','bo','cung']),E('zhanghe',2,6,['ky','bo']),E('xuhuang',8,6,['bo','phu']),E('guojia',5,11,['muu','cung'])],
- reinforce:{turn:5,list:[E('taonhan',0,0,['bo','thuan'])]},
+ enemies:[E('simayi',5,1,['muu','bo','cung']),E('zhanghe',3,6,['ky','bo']),E('xuhuang',7,6,['bo','phu']),E('guojia',5,11,['muu','cung'])],
+ reinforce:{turn:5,list:[E('taonhan',5,0,['bo','thuan'])]},
  dlg:[{who:'zhugeliang',text:'Kỳ Sơn tuyết phủ, lương thảo khó khăn. Giữ điểm này, chờ thời cơ bắc phạt.'},{who:'jiangwei',text:'Khương Duy nguyện theo thừa tướng, kế thừa chí bắc phạt!'}],
  choice:{q:'Khương Duy xin bái sư Khổng Minh.',opts:[{label:'Thu nạp Khương Duy',desc:'Khương Duy gia nhập',fx:'recruit:jiangwei'},{label:'Thưởng quân giữ đèo',desc:'+500 vàng',fx:'gold500'}]},
  end:[{who:'zhugeliang',text:'Kỳ Sơn giữ vững. Ngũ Trượng Nguyên là trận quyết định.'}]});
@@ -4603,7 +4603,7 @@ CH({route:'wei',pos:5,era:'KỲ SƠN · NĂM 231',title:'Ngụy 5 — Tuyết Ch
  map:tdMap(11,13,'s',[['col',5,'r',0,12],['pts','m',[[0,0],[10,0],[1,6],[9,6],[0,12],[10,12]]],['pts','c',[[5,2]]],['pts','f',[[2,4],[8,4],[2,9],[8,9]]]]),
  slots:[[5,11],[2,12],[8,12],[3,11],[7,11],[5,12],[1,11]],
  enemies:[E('jiangwei',5,2,['bo','cung','thuan','no']),E('zhugeliang',3,4,['muu','cung','hoatien']),E('weiyan',7,4,['bo','thuong','thuan'])],
- reinforce:{turn:4,list:[E('zhaoyun',10,0,['ky','bo'])]},
+ reinforce:{turn:4,list:[E('zhaoyun',9,0,['ky','bo'])]},
  dlg:[{who:'simayi',text:'Gia Cát Lượng bắc phạt, lương thảo là điểm yếu của hắn. Kiên nhẫn chờ, rồi đánh một trận.'},{who:'guojia',text:'Quỷ tài Quách Gia đã tính sẵn đường lui của quân Thục.'}],
  choice:{q:'Tư Mã Ý, Quách Gia xin cầm quân.',opts:[{label:'Giao binh quyền',desc:'Tư Mã Ý + Quách Gia gia nhập',fx:'recruit2:simayi,guojia'},{label:'Giữ binh quyền',desc:'+550 vàng',fx:'gold550'}]},
  end:[{who:'caocao',text:'Bắc phạt bị phá. Hợp Phì phía đông, Đông Ngô đang dòm ngó.'}]});
@@ -5149,7 +5149,7 @@ drawMap=function(){_drawMapTD();
 
 // nút mở đầu/kết quả theo khóa lưu tuyến dài
 $('btnNew').onclick=()=>{SFX.tap();startMusic();
- if(localStorage.getItem(TD_SAVE)&&!confirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?'))return;
+ if(localStorage.getItem(TD_SAVE)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?',()=>newGame(UI.diff));return;}
  newGame(UI.diff);};
 $('btnContinue').onclick=()=>{SFX.tap();startMusic();
  if(!loadSave()){newGame(UI.diff);return;}
@@ -8047,7 +8047,7 @@ setupBig(1,buildMap2(),SOUTH_SLOTS,[6,21,18,28],[
   E('dengmou',5,19,['ky','thuong']),E('trinhvienchi',19,19,['cung','bo']),
   E('banhthoat',6,12,['thuong','bo']),E('zhangliang',18,12,['muu','bo']),
   E('zhangbao',12,4,['muu','cung','bo'])],
- {turn:9,list:[E('zhangjiao',12,1,['muu','ky','cung'])]},30,
+ {turn:9,list:[E('zhangjiao',13,1,['muu','ky','cung'])]},30,
  'Đánh lên đồi phía bắc, phá các cụm Khăn Vàng và hạ Trương Bảo',
  'Map rộng: địch giữ làng/trại trên đồi, áp sát mới xông ra — viện binh Trương Giác lượt 9');
 setupBig(2,buildMap3(),SOUTH_SLOTS,[6,21,18,28],[
@@ -8789,7 +8789,7 @@ function drawMinimap(){
  ctx.strokeRect(camX/tile*sx,camY/tile*sy,
   wrap.clientWidth/tile*sx,wrap.clientHeight/tile*sy);
 }
-setInterval(drawMinimap,500);
+setInterval(()=>{if(!document.hidden&&$('scr-battle').classList.contains('on'))drawMinimap();},700);
 // ---------- chống chớp nháy: đứng yên thì không vẽ lại 60 lần/giây ----------
 // Vòng rAF gốc gọi drawMap mỗi khung hình: vẽ lại toàn map + hiệu ứng
 // sống + 68 quân. Map thường chịu được, map 25x29 trên iPhone SE2/
@@ -9407,7 +9407,7 @@ setInterval(()=>{
   p5Bar.classList.remove('on');p5Sheet.classList.remove('on');
   $('btnEndTurn').style.display='';mm.style.top='50px';
  }
-},400);
+},900);
 window.__BIG5.prep={get active(){return p5Active();},
  get sel(){return P5.sel;},get view(){return P5.view;},
  get mode(){return P5.mode;},get undo(){return P5.undo.length;},get troop(){return P5.troop?P5.troop.name:null;},
@@ -9595,22 +9595,7 @@ function showDetail10(u){
  detSheet.classList.add('on');
  SFX.tap();
 }
-// chèn nút ! vào vòng menu 7 nút -> 8 nút đều quanh quân, không bấm nhầm
-setInterval(()=>{
- const radial=$('radial');
- if(!radial||!radial.classList.contains('on')||!bigCh())return;
- if(radial.querySelector('.rBtn[data-act="info"]'))return;
- const angles={move:-90,attack:-45,skill:0,form:45,close:90,wait:135,item:180};
- radial.querySelectorAll('.rBtn').forEach(b=>{
-  if(angles[b.dataset.act]!==undefined)b.dataset.ang=angles[b.dataset.act];});
- const btn=document.createElement('button');
- btn.className='rBtn rInfo';btn.dataset.act='info';btn.dataset.ang=-135;
- btn.dataset.label='Chi tiết';btn.setAttribute('aria-label','Chi tiết');
- btn.title='Chi tiết tướng/lính';
- btn.innerHTML='<span class="ic">!</span>';
- btn.onclick=()=>{const u=UI.selected;if(u)showDetail10(u);};
- radial.appendChild(btn);
-},120);
+// nút ! vòng menu do talent_exp.js chèn một lần cho mọi chương (audit 2026-12-20: bỏ poll trùng).
 window.__BIG5.detail=showDetail10;
 
 // ---------- v8: TỰ VỀ QUANH TƯỚNG + SKILL PIXEL RIÊNG ----------
@@ -10020,7 +10005,7 @@ setup('common',6,riverMap(),SOUTH,[6,21,18,28],[
  E('yuejin',5,17,['ky','bo']),E('yujin',19,17,['bo','thuong']),
  E('hahoudon',6,8,['ky','bo']),E('taonhan',18,8,['bo','cung']),
  E('taothuan',12,6,['ky','kyxa','bo'])],
- {turn:6,list:[E('xiahouyuan',0,2,['ky','bo'])]},34,
+ {turn:6,list:[E('xiahouyuan',4,2,['ky','bo'])]},34,
  'Đưa Lưu Bị qua cầu Trường Bản tới mép trên bản đồ',
  'Map rộng: Triệu Vân cứu A Đẩu, Trương Phi chặn cầu — kỵ Tào truy kích hai cánh');
 // Chương 7 — Xích Bích: đốt 3 dãy thuyền, Khổng Minh + Chu Du gia nhập
@@ -10054,7 +10039,7 @@ setup('wei',1,passMap(true),NORTH,[6,0,18,7],[
  E('weiyan',9,14,['bo','thuong']),E('liaohua',15,14,['bo','thuan']),
  E('zhaoyun',10,20,['ky','bo']),E('huangzhong',12,25,['cung','bo','no']),
  E('machao',14,20,['ky','bo'])],
- {turn:7,list:[E('guanping',24,24,['bo','thuong'])]},32,
+ {turn:7,list:[E('guanping',16,22,['bo','thuong'])]},32,
  'Đánh xuống đèo Hán Trung, hạ Hoàng Trung và phá quân Thục',
  'Chương 9 · Map rộng: quân Ngụy giữ đầu đèo phía bắc, Thục đánh lên từ phía nam');
 setup('wu',1,whiteRobeMap(),SOUTH,[6,21,18,28],[
@@ -10069,7 +10054,7 @@ setup('shu',2,passMap(false),SOUTH,[6,21,18,28],[
  E('zhanghe',10,10,['bo','thuong']),E('xuhuang',14,18,['bo','phu']),
  E('quachhoai',9,14,['bo','cung']),E('xiahouyuan',12,3,['ky','bo','cung']),
  E('hahouthuong',15,8,['ky','thuan'])],
- {turn:8,list:[E('caocao',24,2,['bo','muu','cung'])]},34,
+ {turn:8,list:[E('caocao',16,2,['bo','muu','cung'])]},34,
  'Đánh lên đèo Hán Trung, hạ Hạ Hầu Uyên ở Định Quân Sơn',
  'Chương 10 · Map rộng: đèo hẹp, Hoàng Trung chiếm điểm cao bắn xuống');
 setup('wei',2,floodCityMap(),CENTER,[9,10,15,16],[
@@ -10653,7 +10638,7 @@ function applyBaseToUnit(u){
 let lastMpTurn=null;
 setInterval(()=>{
  try{
-  if(!G||!G.battle||!G.battle.units)return;
+  if(document.hidden||!G||!G.battle||!G.battle.units)return;
   G.battle.units.forEach(applyBaseToUnit);
   // Linh Lực cấp 3: +1 MP hồi mỗi lượt người chơi
   const b=G.battle,key=b.turn+'/'+(b.chapter||'');
@@ -10664,7 +10649,7 @@ setInterval(()=>{
      u.mp=Math.min(u.maxMp||u.mp,u.mp+1);});
   }
  }catch(e){}
-},350);
+},800);
 
 // ---------- tướng địch: cấp + cây tự cộng theo cấp ----------
 function enemyLevel(gen){
@@ -10998,7 +10983,7 @@ setInterval(()=>{
   }
   btn.onclick=()=>{if(UI.selected)showDetail(UI.selected,'info');};
  }catch(e){}
-},150);
+},450);
 // Sổ tướng + màn chuẩn bị: ghi mốc Lv10/20/30 và điểm chưa dùng
 setInterval(()=>{
  try{
@@ -11024,7 +11009,7 @@ setInterval(()=>{
    if(r&&r.level>=MAX_LV)gs.innerHTML=gs.innerHTML.replace(/XP \d+\/\d+/,'XP MAX (Lv30)');
   }
  }catch(e){}
-},600);
+},1200);
 
 migrateAll();
 window.__TALENT={NODES,BRANCHES,MAX_LV,CLASS1_LV,CLASS2_LV,
@@ -11745,6 +11730,7 @@ startBattle=function(){
 // poll nhẹ: bắt teleport đội hình/bot, hiện dấu trinh sát khi chuẩn bị
 setInterval(()=>{
  try{
+  if(document.hidden)return;
   const prep=inBig()&&B().prep;
   signBar.style.display=prep?'block':'none';
   if(prep)signBar.textContent='👁 '+EV[chId()].signs;
@@ -11764,7 +11750,7 @@ setInterval(()=>{
    checkEvents();
   }
  }catch(e){}
-},450);
+},800);
 
 // TINA 2026-12-19: bo icon dich/bay/dau noi tren tranh son dau;
 // trinh sat chi bao bang chu/banner, khong ve dau tren ban do.
@@ -12113,7 +12099,7 @@ dmgRange=function(att,def,attHp,opts){
 let lastTurnKey='';
 setInterval(()=>{
  try{
-  if(!G||!G.battle||!G.battle.units)return;
+  if(document.hidden||!G||!G.battle||!G.battle.units)return;
   for(const u of G.battle.units){
    if(!u.general||u.dead)continue;
    const p=passiveOf(u);
@@ -12134,7 +12120,7 @@ setInterval(()=>{
    }
   }
  }catch(e){}
-},400);
+},800);
 
 // ---------- VFX pixel riêng theo loại skill ----------
 const fxC=document.createElement('canvas');
@@ -13136,7 +13122,12 @@ function bind(){
  btn.addEventListener('click',e=>{
   if(bypass){bypass=false;return;}
   e.preventDefault();e.stopImmediatePropagation();
-  play(1,()=>{bypass=true;btn.click();toPrepWithTooltip();});
+  const start=()=>play(1,()=>{window.__skipNewConfirm=1;bypass=true;btn.click();
+   window.__skipNewConfirm=0;toPrepWithTooltip();});
+  // audit 2026-12-20: hoi ghi de save TRUOC cutscene, popup trong game
+  if(localStorage.getItem('tqlc_tuyendai_v1')&&window.gameConfirm)
+   gameConfirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?',start);
+  else start();
  },true);
  // Chương 2-5: vào chương là cutscene CG, bỏ thoại intro cũ như chương 1.
  try{
@@ -13267,7 +13258,7 @@ function clampHp(){
   }
  }catch(e){}
 }
-setInterval(clampHp,1500);
+setInterval(()=>{if(!document.hidden)clampHp();},2500);
 
 // ---------- 3) Battle không để nút bỏ qua nhanh (đính chính TINA) ----------
 function removeDuelSkip(){
@@ -13390,7 +13381,7 @@ function hideRadialWhenSkill(){
 }
 new MutationObserver(()=>{iconStats();hideRadialWhenSkill();}).observe(document.body,
  {childList:true,subtree:true});
-setInterval(()=>{iconStats();hideRadialWhenSkill();},300);
+// audit: MutationObserver ở trên đã đủ, bỏ poll 300ms trùng.
 })();
 
 // Crit zoom/rung mạnh + tiếng mạnh từ kho supply & game 2v2 (TINA 2026-12-19)
@@ -14313,7 +14304,7 @@ function fixOldRoster(){
   }
  }catch(e){}
 }
-setInterval(fixOldRoster,1200);
+setInterval(()=>{if(!document.hidden)fixOldRoster();},2500);
 
 // ---------- 2) drawImage an toàn: ảnh chưa nạp/cắt ngoài ảnh thì bỏ qua ----------
 try{
@@ -14462,7 +14453,7 @@ if(typeof startBattle==='function'&&!startBattle._enemyClass){
  wrapped._enemyClass=1;startBattle=wrapped;
 }
 // viện binh/bẫy spawn giữa trận cũng chuyển chức đúng cấp
-setInterval(applyAllEnemyClass,1200);
+setInterval(()=>{if(!document.hidden)applyAllEnemyClass();},2500);
 
 // ---------- 2) Xem lại cutscene chương 1-5, CHỈ hiện khi mở mẹo 3-3-3 ----------
 // Đang chơi dở xem xong quay lại đúng chỗ: cutscene chỉ là lớp phủ,
@@ -15011,7 +15002,7 @@ setInterval(()=>{addExitButton();
   (G.pos===1&&G.route==='common')&&hiredTroopCount()===0&&G.gold>1300&&!G._auditGoldCapped){
   G.gold=1300;G._auditGoldCapped=1;save();
   const el=document.getElementById('p5Gold');if(el)el.textContent='💰 1300';}}catch(e){}
-},700);
+},1400);
 
 // ---------- xác nhận kết thúc lượt ----------
 document.addEventListener('click',e=>{
@@ -15021,8 +15012,10 @@ document.addEventListener('click',e=>{
   const b=B();
   if(!b||b.phase!=='player'||b.over)return;
   const idle=alive().filter(u=>u.faction==='player'&&!u.acted).length;
-  if(idle>0&&!confirm('Còn '+idle+' đội chưa hành động. Kết thúc lượt luôn?')){
+  if(idle>0){
    e.preventDefault();e.stopImmediatePropagation();
+   gameConfirm('Còn '+idle+' đội chưa hành động. Kết thúc lượt luôn?',()=>{
+    t.dataset.auditConfirmed='1';t.click();delete t.dataset.auditConfirmed;});
   }
  }catch(err){}
 },true);
@@ -15071,7 +15064,8 @@ function hash(x,y,s){s=(s|0)+seedBase;let n=(Math.imul(x|0,374761393)+Math.imul(
  n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295;}
 function chapterKey(){try{const ch=curChapter();if(!ch)return '';
  return ch.route+':'+ch.pos+':'+ch.title;}catch(e){return '';}}
-function isMapPack(){try{const ch=curChapter();if(!ch||W<20||!B()||B().test)return false;
+function isMapPack(){try{if(typeof MapChunkRenderer!=='function'||!window.MAP_ASSET_URIS)return false;
+ const ch=curChapter();if(!ch||W<20||!B()||B().test)return false;
  const overall=ch.route==='common'?ch.pos:8+ch.pos;
  return !!ch._big5&&overall>=1&&overall<=10;}catch(e){return false;}}
 function isCh1(){try{const ch=curChapter();
@@ -15442,9 +15436,16 @@ function ensureGridBtn(){
   b.style.opacity=gridOn?'1':'.45';try{drawMap();}catch(err){}};
  scr.appendChild(b);
 }
-setInterval(()=>{try{ensureGridBtn();
+function syncMapPackButtons(){try{ensureGridBtn();
  const b=document.getElementById('chunkGridBtn');
- if(b)b.style.display=isMapPack()?'block':'none';}catch(e){}},700);
+ if(b)b.style.display=isMapPack()?'block':'none';
+ const el=ensurePrepInfo();if(!el)return;
+ const scr=$('scr-battle'),ch=curChapter(),bb=B();
+ const show=!!(scr&&scr.classList.contains('on')&&ch&&ch._big5&&bb&&!bb.prep&&!bb.over);
+ el.btn.style.display=show?'block':'none';
+ if(!show&&prepInfoOpen){prepInfoOpen=false;el.panel.style.display='none';}
+ }catch(e){}}
+setInterval(()=>{if(!document.hidden)syncMapPackButtons();},900);
 let _vel={x:0,y:0},_lastCam=null,_inertiaRaf=0,_dragging=false;
 document.addEventListener('pointerdown',()=>{_dragging=true;
  cancelAnimationFrame(_inertiaRaf);_vel={x:0,y:0};},true);
@@ -15456,9 +15457,15 @@ document.addEventListener('pointerup',()=>{
   _inertiaRaf=requestAnimationFrame(step);};
  _inertiaRaf=requestAnimationFrame(step);
 },true);
-setInterval(()=>{try{
- if(_lastCam&&_dragging&&isMapPack()){_vel.x=camX-_lastCam.x;_vel.y=camY-_lastCam.y;}
- _lastCam={x:camX,y:camY};}catch(e){}},50);
+// audit 2026-12-20: vận tốc quán tính tính theo sự kiện pointermove,
+ // không poll 50ms nữa (chỉ khi đang kéo thật mới tốn việc).
+let _lastCamT=0;
+document.addEventListener('pointermove',()=>{try{
+ if(!_dragging||!isMapPack()){_lastCam={x:camX,y:camY};_lastCamT=performance.now();return;}
+ const now=performance.now(),dt=Math.max(8,now-_lastCamT);
+ if(_lastCam){const k=Math.min(2.2,50/dt);
+  _vel.x=(camX-_lastCam.x)*k;_vel.y=(camY-_lastCam.y)*k;}
+ _lastCam={x:camX,y:camY};_lastCamT=now;}catch(e){}},true);
 document.addEventListener('pointermove',e=>{
  const mm=document.getElementById('big5Minimap');
  if(!mm||e.target!==mm||!(e.buttons&1))return;
@@ -15526,13 +15533,7 @@ function renderPrepInfo(){
  const x=document.getElementById('prepInfoClose');
  if(x)x.onclick=e=>{e.stopPropagation();prepInfoOpen=false;renderPrepInfo();};
 }
-setInterval(()=>{try{
- const el=ensurePrepInfo();if(!el)return;
- const scr=$('scr-battle'),ch=curChapter(),b=B();
- const show=!!(scr&&scr.classList.contains('on')&&ch&&ch._big5&&b&&!b.prep&&!b.over);
- el.btn.style.display=show?'block':'none';
- if(!show&&prepInfoOpen){prepInfoOpen=false;el.panel.style.display='none';}
-}catch(e){}},350);
+syncMapPackButtons();
 window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,sanitize:()=>sanitizeStagePlacement(renderer),layers:'terrain>props>units>atmosphere',
  stats:()=>renderer?{ready:renderer.ready,chunks:renderer.cache.size,
   maxChunks:renderer.maxCached,props:renderer.props.length,
@@ -15936,6 +15937,122 @@ function embers(ctx,W,H,now,n){
  ctx.restore();
 }
 window.__BATTLE_REMASTER={dress,chapterNo};
+})();
+
+// ===== AUDIT 2026-12-20: crash file lẻ / confirm WebView / tọa độ =====
+// 1) Thiếu MapChunkRenderer.js hoặc map_assets_bundle.js: isMapPack()
+//    (map_pack_adapter.js) kiểm typeof + MAP_ASSET_URIS nên game tự
+//    thu về vẽ bản đồ dự phòng, không crash; lớp này báo rõ một lần.
+// 2) gameConfirm: popup sơn mài trong game thay window.confirm (bị
+//    Messenger/Zalo/WebView iOS nuốt mất, trả false oan).
+// 3) Rà tọa độ địch/viện binh/ô xuất quân/điểm mục tiêu toàn bộ 35
+//    chương: ô núi 'm'/sông '~'/ngoài bản đồ tự dời tới ô hợp lệ
+//    gần nhất ngay lúc nạp dữ liệu (nguồn dữ liệu cũng đã sửa tay).
+(function(){
+'use strict';
+// ---------- popup xác nhận sơn mài ----------
+let confirmBox=null,confirmCb=null;
+function ensureConfirm(){
+ if(confirmBox)return confirmBox;
+ const st=document.createElement('style');
+ st.textContent='#gameConfirm{position:fixed;inset:0;z-index:99990;display:none;'+
+  'align-items:center;justify-content:center;background:rgba(10,7,5,.66);padding:22px}'+
+  '#gameConfirm .gcCard{width:min(340px,92vw);background:linear-gradient(180deg,#261B12,#17100A);'+
+  'border:2px solid #C89B4B;border-radius:6px;box-shadow:0 12px 36px rgba(0,0,0,.75),'+
+  'inset 0 0 0 2px rgba(200,155,75,.22);padding:18px 16px 14px;text-align:center;'+
+  'color:#F3E7CE;font-family:TLSans,system-ui,sans-serif}'+
+  '#gameConfirm .gcTitle{font-family:TLSerif,serif;font-weight:700;font-size:18px;'+
+  'color:#F6C967;margin-bottom:8px}'+
+  '#gameConfirm .gcMsg{font-size:15px;line-height:1.5;color:#EFE0C2}'+
+  '#gameConfirm .gcBtns{display:flex;gap:10px;margin-top:16px}'+
+  '#gameConfirm button{flex:1;min-height:48px;border-radius:4px;font-size:16px;'+
+  'font-weight:700;cursor:pointer;touch-action:manipulation}'+
+  '#gameConfirm .gcYes{background:linear-gradient(180deg,#A83226,#6E1B14);'+
+  'border:1.5px solid #E6B85C;color:#FFF5DC}'+
+  '#gameConfirm .gcNo{background:#241A12;border:1.5px solid rgba(200,155,75,.5);color:#D8C3A0}';
+ document.head.appendChild(st);
+ confirmBox=document.createElement('div');
+ confirmBox.id='gameConfirm';
+ confirmBox.innerHTML='<div class="gcCard" role="alertdialog" aria-modal="true">'+
+  '<div class="gcTitle">⚔ Xác nhận</div><div class="gcMsg"></div>'+
+  '<div class="gcBtns"><button class="gcNo" type="button">Hủy</button>'+
+  '<button class="gcYes" type="button">Đồng ý</button></div></div>';
+ document.body.appendChild(confirmBox);
+ const close=ok=>{
+  confirmBox.style.display='none';
+  const cb=confirmCb;confirmCb=null;
+  if(ok&&cb)try{cb();}catch(e){}
+ };
+ confirmBox.querySelector('.gcYes').onclick=()=>close(true);
+ confirmBox.querySelector('.gcNo').onclick=()=>close(false);
+ confirmBox.addEventListener('click',e=>{if(e.target===confirmBox)close(false);});
+ return confirmBox;
+}
+window.gameConfirm=function(msg,onYes){
+ const box=ensureConfirm();
+ box.querySelector('.gcMsg').textContent=msg;
+ confirmCb=onYes||null;
+ box.style.display='flex';
+ try{SFX.tap();}catch(e){}
+};
+// ---------- thiếu file map pack: báo rõ, chơi bằng nền dự phòng ----------
+let packWarned=false;
+function warnMissingPack(){
+ try{
+  if(packWarned)return;
+  const missing=typeof MapChunkRenderer!=='function'||!window.MAP_ASSET_URIS;
+  if(!missing)return;
+  const ch=typeof curChapter==='function'?curChapter():null;
+  const scr=document.getElementById('scr-battle');
+  if(!ch||!ch._big5||!scr||!scr.classList.contains('on'))return;
+  packWarned=true;
+  if(typeof toast==='function')
+   toast('⚠ Thiếu file đồ họa bản đồ (MapChunkRenderer.js / map_assets_bundle.js) — đang dùng nền dự phòng. Đặt 2 file cạnh index.html để có tranh sơn dầu.');
+ }catch(e){}
+}
+new MutationObserver(warnMissingPack).observe(document.body,
+ {attributes:true,subtree:true,attributeFilter:['class']});
+document.addEventListener('click',()=>setTimeout(warnMissingPack,600),true);
+// ---------- rà tọa độ toàn bộ chương ----------
+function sanitizeChapterCoords(){
+ const moved=[];
+ try{
+  const chapters=(window.__TUYENDAI&&window.__TUYENDAI.chapters)||[];
+  for(const ch of chapters){
+   if(!ch.map||!ch.map.length)continue;
+   const h=ch.map.length,w=ch.map[0].length;
+   const bad=(x,y)=>x<0||y<0||x>=w||y>=h||ch.map[y][x]==='m'||ch.map[y][x]==='~';
+   const taken=new Set();
+   const fix=(e,kind)=>{
+    if(!bad(e.x,e.y)){taken.add(e.x+','+e.y);return;}
+    let best=null,bd=1e9;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     if(bad(x,y)||taken.has(x+','+y))continue;
+     const d=Math.abs(x-e.x)+Math.abs(y-e.y);
+     if(d<bd){bd=d;best=[x,y];}
+    }
+    if(best){
+     moved.push({title:ch.title,kind,id:e.id||'',from:[e.x,e.y],to:best});
+     e.x=best[0];e.y=best[1];taken.add(e.x+','+e.y);
+    }
+   };
+   (ch.enemies||[]).forEach(e=>fix(e,'enemy'));
+   ((ch.reinforce&&ch.reinforce.list)||[]).forEach(e=>fix(e,'reinforce'));
+   (ch.slots||[]).forEach((s,i)=>{
+    const o={id:'slot'+i,x:s[0],y:s[1]};fix(o,'slot');s[0]=o.x;s[1]=o.y;});
+   (ch.points||[]).forEach((s,i)=>{
+    const o={id:'point'+i,x:s[0],y:s[1]};fix(o,'point');s[0]=o.x;s[1]=o.y;});
+  }
+ }catch(e){}
+ return moved;
+}
+const coordMoved=sanitizeChapterCoords();
+window.__AUDIT2={
+ gameConfirm:window.gameConfirm,
+ packMissing:()=>typeof MapChunkRenderer!=='function'||!window.MAP_ASSET_URIS,
+ coordMoved,
+ sanitizeChapterCoords,
+};
 })();
 
 </script></body></html>
