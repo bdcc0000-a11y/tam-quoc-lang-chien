@@ -15317,6 +15317,67 @@ function camBounds(wrap){
  const k=48/tile,vw=wrap?wrap.clientWidth:375,vh=wrap?wrap.clientHeight:553;
  return[camX*k,camY*k,(camX+vw)*k,(camY+vh)*k];
 }
+
+// sanitizeStagePlacement: chay khi khoi tao moi chuong + quan moi xuat
+// hien (vien binh). Don vi dat trung o vat can thi dich o trong gan
+// nhat ban kinh 1-3. O walkable (cau/thuyen/tro/cong/lang) giu nguyen.
+// Chi xu ly luc dat quan: nguoi choi tu di vao o muc tieu/rung sau do
+// khong bi day ra.
+const BLOCK_PROPS=new Set(['mountain','rocks','castle_wall','palace_hall',
+ 'granary','watchtower','spike_barricade','siege_tower','boulder_trap',
+ 'pine','maple','peach_tree']);
+const WALK_PROPS=new Set(['bridge','stone_bridge','warship','chain_plank',
+ 'small_boat','ruined_char','fortress_gate','cottage']);
+let _sanSeen=new Set(),_sanKey='';
+function sanitizeStagePlacement(r){
+ try{
+  const b=B();if(!b||!r)return 0;
+  const key=chapterKey();
+  if(key!==_sanKey){_sanKey=key;_sanSeen=new Set();}
+  const blocked=new Set(),walk=new Set();
+  for(const pr of r.props){
+   const tx=Math.round(pr.wx/48-.5),ty=Math.round(pr.wy/48-.85);
+   if(BLOCK_PROPS.has(pr.type)){blocked.add(tx+','+ty);
+    // cong trinh cao dich len bac: o san/muc tieu ngay duoi neo ve
+    // cung la o trong cong trinh, quan dat san phai dich ra
+    if(pr.type==='palace_hall'||pr.type==='fortress_gate'||
+       pr.type==='castle_wall'||pr.type==='granary')
+     blocked.add(tx+','+(ty+1));}
+   if(WALK_PROPS.has(pr.type))walk.add(tx+','+ty);
+  }
+  const units=(b.units||[]).filter(u=>u.hp>0&&!u.dead);
+  const occ=new Set(units.map(u=>u.x+','+u.y));
+  let moved=0;
+  for(const u of units){
+   const id=u.uid!==undefined?u.uid:u;
+   if(_sanSeen.has(id))continue;
+   _sanSeen.add(id);
+   const k=u.x+','+u.y;
+   if(!blocked.has(k)||walk.has(k))continue;
+   let best=null,bd=1e9;
+   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const nx=u.x+dx,ny=u.y+dy,nk=nx+','+ny;
+    if(nx<0||ny<0||nx>=W||ny>=H||occ.has(nk))continue;
+    if(blocked.has(nk)&&!walk.has(nk))continue;
+    const t=MAP[ny]&&MAP[ny][nx];
+    if(t==='~'||t==='m'||t==='w')continue;
+    const d=Math.abs(dx)+Math.abs(dy);
+    if(d<bd){bd=d;best=[nx,ny];}
+   }
+   if(best){occ.delete(k);u.x=best[0];u.y=best[1];u.rx=best[0];u.ry=best[1];
+    occ.add(best[0]+','+best[1]);moved++;}
+  }
+  return moved;
+ }catch(e){return 0;}
+}
+function lightSourcesOf(r){
+ const out=[];
+ r.props.forEach((pr,i)=>{
+  if(pr.type==='torch_post')out.push({x:pr.wx,y:pr.wy-46,r:105*pr.scale,seed:i});
+  else if(pr.type==='brazier_fire')out.push({x:pr.wx,y:pr.wy-24,r:125*pr.scale,seed:i});
+ });
+ return out;
+}
 function unitList(){
  try{return (B().units||[]).filter(u=>u.hp>0).map(u=>({wx:(u.rx+.5)*48,wy:(u.ry+.72)*48,u}));}
  catch(e){return[];}
@@ -15332,7 +15393,7 @@ drawMap=function(){
  if(!isMapPack()){_prevDrawMap();return;}
  const c=$('map');if(!c)return;
  const ctx=c.getContext('2d'),wrap=$('mapWrap');
- const r=buildData(),bounds=camBounds(wrap),units=unitList();
+ const r=buildData(),bounds=camBounds(wrap);sanitizeStagePlacement(r);const units=unitList();
  const origDrawImage=ctx.drawImage;let replaced=false;
  ctx.drawImage=function(src,...rest){
   if(src&&src.__mapPackDummy&&!replaced){
@@ -15341,12 +15402,13 @@ drawMap=function(){
    if(r.ready){
     const timeSec=performance.now()/1000;
     syncDynamicFire(r);
+    // Lop 1: nen + luoi (o di chuyen/tam danh game ve sau, duoi quan)
     r.drawTerrain(ctx,bounds[0],bounds[1],bounds[2],bounds[3],
      timeSec,{showGrid:gridOn});
-    // props + quan Y-sort; quan that game ve ngay sau lop nen nay,
-    // prop phia nam quan duoc ve lai de len sau _prevDrawMap.
-    // timeSec bat buoc de lua bap bung + anh sang dem chay.
-    r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],units,()=>{},timeSec);
+    // Lop 2: TOAN BO vat the map, KHONG tron quan vao Y-sort props,
+    // tat khi quyen tu dong de ve rieng Lop 4 sau quan.
+    r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],[],null,
+     timeSec,{autoAtmosphere:false});
    }else{
     ctx.fillStyle='#6d682c';ctx.fillRect(bounds[0],bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]);
    }
@@ -15355,18 +15417,16 @@ drawMap=function(){
   return origDrawImage.call(ctx,src,...rest);
  };
  try{_prevDrawMap();}finally{ctx.drawImage=origDrawImage;}
- // Y-sort chieu sau: prop dung phia nam (gan camera hon) quan thi de len quan
- if(r.ready&&units.length){
-  const south=r.props.filter(p=>units.some(u=>
-   Math.abs(u.wx-p.wx)<62&&p.wy>u.wy+34&&p.wy<u.wy+84));
-  if(south.length){
-   const all=r.props;r.props=south;
-   ctx.save();ctx.setTransform(2,0,0,2,-camX*2,-camY*2);
-   ctx.scale(tile/48,tile/48);ctx.imageSmoothingEnabled=true;
-   r.drawPropsAndUnits(ctx,bounds[0],bounds[1],bounds[2],bounds[3],[],null,
-    performance.now()/1000,{autoAtmosphere:false});
-   ctx.restore();r.props=all;
-  }
+ // Lop 3 da ve trong _prevDrawMap: toan bo quan (Y-sort rieng trong
+ // game) + vong chan + thanh HP/MP NAM TREN Lop 2, khong bao gio bi
+ // mai nha/tuong/cay che. Tuyet doi khong ve lai prop de len quan.
+ // Lop 4: khi quyen (anh sang dem/quang duoc/tan lua) phu cuoi cung.
+ if(r.ready&&replaced){ // chi phu khi khung that su ve lai, tranh cong don alpha
+  ctx.save();ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+  ctx.scale(tile/48,tile/48);ctx.imageSmoothingEnabled=true;
+  r.drawAtmosphere(ctx,bounds[0],bounds[1],bounds[2],bounds[3],
+   performance.now()/1000,lightSourcesOf(r));
+  ctx.restore();
  }
 };
 // nut bat/tat luoi + quan tinh camera + minimap keo (giu UI cu)
@@ -15473,7 +15533,7 @@ setInterval(()=>{try{
  el.btn.style.display=show?'block':'none';
  if(!show&&prepInfoOpen){prepInfoOpen=false;el.panel.style.display='none';}
 }catch(e){}},350);
-window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,
+window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,sanitize:()=>sanitizeStagePlacement(renderer),layers:'terrain>props>units>atmosphere',
  stats:()=>renderer?{ready:renderer.ready,chunks:renderer.cache.size,
   maxChunks:renderer.maxCached,props:renderer.props.length,
   theme:renderer.theme,
