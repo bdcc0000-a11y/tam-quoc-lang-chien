@@ -10713,8 +10713,8 @@ setInterval(()=>{
 migrateAll();
 window.__TALENT={NODES,BRANCHES,MAX_LV,CLASS1_LV,CLASS2_LV,
  needFor,cumXp,pointsOf,spentOf,canUpgrade,upgrade,respec,
- enemyTalent,enemyLevel,showDetail,expInfoOf,
- get sheet(){return sheet;}};
+ enemyTalent,enemyLevel,showDetail,expInfoOf,talentOf,
+ get curUnit(){return curUnit;},get sheet(){return sheet;}};
 if(window.__BIG5)window.__BIG5.detail=u=>showDetail(u,'info');
 if(window.__SAMPLE)Object.assign(window.__SAMPLE,{talent:window.__TALENT,grantXp,dmgRange,counterRelation,auraBonusOf});
 })();
@@ -12077,11 +12077,13 @@ function showConfirm(u,slot,d,target,pool){
   else{UI.mode=null;UI.targets=null;showSkillList(cs.u);}
  };
 }
+function hideRadialForSkill(){try{for(const id of['radial','radialChip','itemSheet']){
+ const el=$(id);if(el)el.classList.remove('on');}}catch(e){}}
 function startPick(u,slot,d,pool){
  pickState={u,slot,d,pool};
  UI.selected=u;UI.targets=pool;UI.mode='skill';UI.moveTiles=null;
+ hideRadialForSkill(); // vòng menu mất như Attack, không đè mục tiêu
  toast('Chạm mục tiêu cho ✦ '+(slot==='base'?skillInfoFor(u).name:d.name)+' · chạm ô trống để hủy');
- try{panelUnit(u);}catch(e){}
 }
 function chooseSkill(u,slot){
  sheet.style.display='none';hideConfirm();
@@ -12093,12 +12095,12 @@ function chooseSkill(u,slot){
   }
   if(kind==='roar'){
    const foes=alive().filter(t=>t.faction!==u.faction&&dist(t,u)<=1);
-   if(!foes.length){toast('Không có địch kề bên để gầm');return;}
+   if(!foes.length){toast('Không có địch kề bên để gầm');try{panelUnit(u);}catch(e){}return;}
    showConfirm(u,'base',null,foes[0],null);return;
   }
   const range=u.genId==='huangzhong'?3:2;
   const pool=alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=range);
-  if(!pool.length){toast('Không có địch trong tầm '+range+' ô');return;}
+  if(!pool.length){toast('Không có địch trong tầm '+range+' ô');try{panelUnit(u);}catch(e){}return;}
   startPick(u,'base',null,pool);return;
  }
  const d=skillDef(u.genId,slot);
@@ -12113,7 +12115,8 @@ function chooseSkill(u,slot){
   ?alive().filter(t=>t.faction===u.faction&&dist(u,t)<=d.range)
   :alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=d.range);
  if(!pool.length){
-  toast('Không có mục tiêu trong tầm '+d.range+' ô cho '+d.name);return;}
+  toast('Không có mục tiêu trong tầm '+d.range+' ô cho '+d.name);
+  try{panelUnit(u);}catch(e){}return;}
  startPick(u,slot,d,pool);
 }
 // chạm mục tiêu khi đang chọn skill: hiện hỏi OK/Hủy, chưa xuất skill;
@@ -12140,6 +12143,7 @@ window.__SKILL_CONFIRM={get pick(){return pickState;},
  get confirm(){return confirmState;},choose:chooseSkill};
 
 function showSkillList(u){
+ hideRadialForSkill();
  const list=unlockedSkills(u),pass=passiveOf(u);
  sheet.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
   '<b style="color:#ffe9a8;font-size:16px">✦ Kỹ năng của '+esc(u.name)+'</b>'+
@@ -12172,7 +12176,8 @@ function showSkillList(u){
   }).join('')+
   '<div style="font-size:11.5px;color:#dfe3ff">Cộng điểm cây kỹ năng ở mục ! của tướng · tẩy điểm 300 vàng để đổi nhánh.</div>';
  sheet.style.display='block';
- document.getElementById('skClose').onclick=()=>{sheet.style.display='none';};
+ document.getElementById('skClose').onclick=()=>{sheet.style.display='none';
+  try{panelUnit(u);}catch(e){}}; // đóng danh sách: vòng menu hiện lại
  sheet.querySelectorAll('[data-slot]').forEach(b=>{
   b.onclick=()=>chooseSkill(u,b.dataset.slot);
  });
@@ -12685,6 +12690,117 @@ _hideSkip.textContent='#duelSkip{display:none!important}';
 document.head.appendChild(_hideSkip);
 
 window.__FIXES_SHOP={UNLOCK,progress,shopFilter,clampHp,wearingShield};
+})();
+
+// Skill mất vòng menu + chỉ số icon crit/kháng skill/né (TINA 2026-12-19)
+// "khi click để ra skill cũng mất vòng tròn menu như attack chứ ko bị đè
+// ko chọn dc. chỉ số trong chi tiết tướng để icon là dc rồi, thêm
+// critrate,defskill,né"
+(function(){
+'use strict';
+function talent(u){try{return window.__TALENT?__TALENT.talentOf(u.genId,u.faction):{};}catch(e){return{};}}
+function equipIds(u){try{return (u.general&&u.faction==='player'&&G.roster[u.genId]&&G.roster[u.genId].equip)||[];}catch(e){return[];}}
+function statsOf(u){
+ const t=talent(u),eq=equipIds(u);
+ let crit=(u.general?13:9)+(t.crit||0)*4+(t.warlord?5:0);
+ try{const p=window.__SKILLTREE&&__SKILLTREE.passiveOf?__SKILLTREE.passiveOf(u):null;
+  if(p&&p.type==='crit')crit+=8;}catch(e){}
+ let dodge=(u.general?6:4)+((u.type==='ky'||u.type==='cung')?4:0)+(t.move||0)*2;
+ if(eq.includes('chienma'))dodge+=4;
+ if(eq.includes('ngocboi'))dodge+=2;
+ let skillDef=(u.general?8:0)+Math.max(0,(u.df||0)-8)*2+(t.aura||0)*2;
+ if(eq.includes('thietgiap'))skillDef+=5;
+ if(eq.includes('huyenwugiap'))skillDef+=12;
+ if(eq.includes('ngocboi'))skillDef+=5;
+ return{crit:Math.min(45,crit),dodge:Math.min(20,dodge),
+  skillDef:Math.min(35,skillDef)};
+}
+window.__COMBAT_STATS={of:statsOf};
+// né đòn thường: bọc rollForecast (kết quả dự báo -> sát thương thật)
+if(typeof rollForecast==='function'){
+ const _roll=rollForecast;
+ rollForecast=function(f){
+  const r=_roll(f);
+  try{
+   const def=f&&(f.def||f.defender||f.target);
+   const att=f&&(f.att||f.attacker);
+   if(def&&r&&r.dmg>0&&Math.random()*100<statsOf(def).dodge){
+    r.dmg=0;r.dodged=true;
+    setTimeout(()=>{try{addFloat(def.x,def.y,'💨 NÉ','#bfe8ff');}catch(e){}},350);
+   }
+   if(att&&r&&r.counter>0&&Math.random()*100<statsOf(att).dodge){
+    r.counter=0;r.counterDodged=true;
+    setTimeout(()=>{try{addFloat(att.x,att.y,'💨 NÉ','#bfe8ff');}catch(e){}},700);
+   }
+  }catch(e){}
+  return r;
+ };
+}
+// kháng skill + né skill (né skill = một nửa tỉ lệ né thường)
+let skillCaster=null;
+if(typeof castSkill==='function'){
+ const _cast=castSkill;
+ castSkill=async function(u,def,extra){
+  const prev=skillCaster;skillCaster=u;
+  try{return await _cast(u,def,extra);}
+  finally{skillCaster=prev;}
+ };
+}
+if(typeof dealDamage==='function'){
+ const _deal=dealDamage;
+ dealDamage=function(u,dmg){
+  try{
+   if(skillCaster&&dmg>0&&u&&u.faction!==skillCaster.faction&&!u.dead){
+    const st=statsOf(u);
+    if(Math.random()*100<st.dodge/2){
+     addFloat(u.x,u.y,'💨 NÉ SKILL','#bfe8ff');
+     return _deal(u,0);
+    }
+    if(st.skillDef>0){
+     const reduced=Math.max(1,Math.round(dmg*(1-st.skillDef/100)));
+     if(reduced<dmg)addFloat(u.x,u.y-0.5,'🔮 kháng -'+(dmg-reduced),'#c9a8ff');
+     dmg=reduced;
+    }
+   }
+  }catch(e){}
+  return _deal(u,dmg);
+ };
+}
+// chi tiết tướng/lính: chỉ số icon + số, thêm 🎯 crit 🔮 kháng skill 💨 né
+function iconStats(){
+ const card=document.getElementById('talentCard');
+ if(!card)return;
+ const box=card.querySelector('.stats');
+ if(!box||box.dataset.iconStats)return;
+ const u=window.__TALENT&&__TALENT.curUnit?__TALENT.curUnit:null;
+ if(!u)return;
+ const st=statsOf(u);
+ box.dataset.iconStats='1';
+ box.style.gridTemplateColumns='1fr 1fr 1fr';
+ box.innerHTML=
+  '<span title="Công">⚔ <b>'+u.at+'</b></span>'+
+  '<span title="Thủ">🛡 <b>'+u.df+'</b></span>'+
+  '<span title="Di chuyển">👣 <b>'+u.move+'</b></span>'+
+  '<span title="Tầm đánh">◎ <b>'+(u.minR===u.maxR?u.maxR:u.minR+'–'+u.maxR)+'</b></span>'+
+  (u.general?'<span title="Vùng chỉ huy">⚑ <b>'+u.aura+'</b></span>'+
+   '<span title="Hồi chiêu">✦ <b>'+(u.cd>0?u.cd:'✓')+'</b></span>'
+   :'<span title="Trong vùng chỉ huy">⚑ <b>'+
+    (typeof inAura==='function'&&inAura(u)?'+'+auraBonusOf(u):'—')+'</b></span><span></span>')+
+  '<span title="Tỉ lệ chí mạng">🎯 <b>'+st.crit+'%</b></span>'+
+  '<span title="Kháng skill: giảm sát thương skill">🔮 <b>'+st.skillDef+'%</b></span>'+
+  '<span title="Tỉ lệ né tránh">💨 <b>'+st.dodge+'%</b></span>';
+}
+function hideRadialWhenSkill(){
+ const sh=document.getElementById('skillSheet');
+ const cf=document.getElementById('skillConfirm');
+ const open=(sh&&sh.style.display==='block')||(cf&&cf.style.display==='block')||
+  (window.__SKILL_CONFIRM&&__SKILL_CONFIRM.pick);
+ if(open)for(const id of['radial','radialChip']){
+  const el=document.getElementById(id);if(el)el.classList.remove('on');}
+}
+new MutationObserver(()=>{iconStats();hideRadialWhenSkill();}).observe(document.body,
+ {childList:true,subtree:true});
+setInterval(()=>{iconStats();hideRadialWhenSkill();},300);
 })();
 
 </script></body></html>
