@@ -420,7 +420,7 @@ button,input,select,textarea{font-family:inherit}
  <div class="topbar"><button class="btn small" id="btnCtBack" style="min-height:44px">← Quay lại</button>
  <div class="ttl">⚜ TEST chuyển chức</div><span class="sampleTag">TEST</span></div>
  <div id="ctBody">
-  <div id="ctNote"><b>Chỉ xem trước:</b> chọn tướng rồi bấm hai nhánh để xem trọn 2 lần chuyển chức (cấp 5 và cấp 10). Không áp vào ván, không đổi tiến trình đã lưu.</div>
+  <div id="ctNote"><b>Chỉ xem trước:</b> chọn tướng rồi bấm hai nhánh để xem trọn 2 lần chuyển chức (Lv10 và Lv20, tối đa Lv30). Không áp vào ván, không đổi tiến trình đã lưu.</div>
   <div id="ctGens"></div>
   <div id="ctTree"></div>
   <div id="ctPath"></div>
@@ -455,7 +455,7 @@ button,input,select,textarea{font-family:inherit}
 • <b>Lính nâng cấp theo tướng:</b> chuyển chức lần 1 lính thành tinh nhuệ ★, lần 2 thành cấm vệ/thần binh ★★ — đổi tên, chỉ số, hình dáng cờ/viền và hiệu ứng đánh. Thống Soái lính Thủ cao, hồi máu tốt; Mãnh Tướng lính Công cao, đi nhanh, khắc chế đau hơn.<br>
 • <b>20 loại lính:</b> Phủ phá thuẫn/trọng giáp · Chùy đánh trúng gây <b>choáng −3 Công lượt sau</b> · Song Đao đi nhanh đánh <b>hai nhát</b> (Thủ cao chặn tốt) · Hỏa Tiễn bắn lửa 2 ô, địch trong rừng/làng/trại cháy đau hơn · Trống Binh <b>+3 Công cho đồng đội kề bên</b> · Thích Khách đi rất xa, qua rừng rẻ, săn Mưu/Y/tướng · Máy Bắn Đá bắn 2–3 ô <b>gây sát thương diện</b> cho địch kề mục tiêu, không leo núi · Trường Thương chống Kỵ cực mạnh nhưng sợ Bộ/Phủ.<br>
 • <b>Đi sai ô?</b> Sau khi di chuyển (kể cả đội hình) panel hiện nút lớn <b>↩ Hoàn lại</b>: bấm để về đúng ô cũ, chọn lại và đi hướng khác, hoàn được nhiều lần trong lượt. Đã đánh/dùng kỹ năng/hồi máu/kết thúc lượt thì không hoàn lại được nữa.<br>
-• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, cấp 5/10 chuyển chức thật rẽ nhánh, MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 5 tướng ra trận, độ khó Dễ/Thường/Khó, lưu tiến trình tự động.</p>
+• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, Lv10/Lv20 chuyển chức thật rẽ nhánh (tối đa Lv30, lên 1 cấp +1 điểm Năng Khiếu trong mục !), MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 5 tướng ra trận, độ khó Dễ/Thường/Khó, lưu tiến trình tự động.</p>
 <button class="btn primary" id="btnHelpClose" style="width:100%">Đã hiểu</button></div></div>
 
 </div>
@@ -2878,7 +2878,7 @@ function showClassTest(from){CT.from=from||'title';
 function renderClassTest(){const genId=CT.gen,g=GENS[genId],tree=CLASS_TREE[genId];
  $('ctNote').innerHTML=CT.apply?
   '<b>TEST áp thật ngay vào ván:</b> bấm nhánh/danh hiệu là tướng đổi diện mạo, chỉ số, vùng chỉ huy, sức chứa và kỹ năng ngay, lưu luôn. Bấm <b>Về dạng gốc</b> để test lại. Quay lại đúng màn '+(CT.from==='prep'?'chuẩn bị':'trận đang dở')+'.':
-  '<b>Chỉ xem trước:</b> chọn tướng rồi bấm hai nhánh để xem trọn 2 lần chuyển chức (cấp 5 và cấp 10). Không áp vào ván, không đổi tiến trình đã lưu.';
+  '<b>Chỉ xem trước:</b> chọn tướng rồi bấm hai nhánh để xem trọn 2 lần chuyển chức (Lv10 và Lv20, tối đa Lv30). Không áp vào ván, không đổi tiến trình đã lưu.';
  $('btnCtReset').textContent=(CT.apply&&CT.branch)?'↩ Về dạng gốc':'Đổi nhánh';
  $('btnCtTitle').textContent=CT.apply?(CT.from==='prep'?'Quay lại chuẩn bị ▶':'Quay lại trận ▶'):'Về màn mở đầu';
  $('ctGens').innerHTML=Object.keys(GENS).map(k=>`
@@ -3324,7 +3324,7 @@ const ITEMS={
  lenhbai:{name:'Lệnh Bài',icon:'🏳',kind:'equip',price:650,aura:1,desc:'Vùng chỉ huy +1 ô'},
  hoixuan:{name:'Hồi Xuân Đan',icon:'💊',kind:'item',price:120,desc:'Trong trận: hồi 14 máu cho đội đang chọn'}};
 function curChapter(){return CHAPTERS[Math.min(5,(G?G.chapter:1)-1)];}
-function xpNeed(lv){return 45+25*(lv-1);}
+function xpNeed(lv){return lv>=30?0:45+12*(lv-1);}
 function ensureRoster(){if(!G)return;G.roster=G.roster||{};G.classState=G.classState||{};
  for(const k in GENS){if(!G.roster[k])G.roster[k]={level:1,xp:0,joined:['liubei','guanyu','zhangfei'].includes(k),equip:[]};
   const cs=G.classState[k];if(cs){G.roster[k].branch=cs.branch;G.roster[k].tier2=cs.tier2;}}
@@ -3343,7 +3343,7 @@ function genClassStats(gen){ensureRoster();const st=classStateOf(gen);
  s.level=lv;return s;}
 function grantXp(gen,amt){if(!G||TESTMAP||!GENS[gen])return;ensureRoster();
  const r=G.roster[gen];if(!r.joined)return;r.xp+=amt;
- while(r.level<15&&r.xp>=xpNeed(r.level)){r.xp-=xpNeed(r.level);r.level++;
+ while(r.level<30&&r.xp>=xpNeed(r.level)){r.xp-=xpNeed(r.level);r.level++;
   toast('⭐ '+GENS[gen].name+' lên cấp '+r.level+'!');SFX.coin();}}
 function recruit(gen){ensureRoster();if(!G.roster[gen].joined){G.roster[gen].joined=true;
  G.roster[gen].level=Math.max(G.roster[gen].level,G.chapter+2);
@@ -3550,8 +3550,8 @@ function finishBattle(result){const b=B();if(b.over)return;b.over=true;stopLoop(
   // hàng chờ chuyển chức thật
   G.pendingClass=[];
   for(const k in GENS){if(!G.roster[k].joined)continue;const st=classStateOf(k);
-   if(G.roster[k].level>=5&&!st)G.pendingClass.push({gen:k,tier:1});
-   else if(G.roster[k].level>=10&&st&&!st.tier2)G.pendingClass.push({gen:k,tier:2});}
+   if(G.roster[k].level>=10&&!st)G.pendingClass.push({gen:k,tier:1});
+   else if(G.roster[k].level>=20&&st&&!st.tier2)G.pendingClass.push({gen:k,tier:2});}
   G.phase='result';
  }else{G.gold=Math.max(G.gold-hire,0)+200;G.phase='defeat';}
  save();
@@ -5041,8 +5041,8 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
   xpLines=G.deploy.map(k=>GENS[k].name+' Lv'+G.roster[k].level).join(' · ');
   G.pendingClass=[];
   for(const k in GENS){if(!G.roster[k].joined)continue;const st=classStateOf(k);
-   if(G.roster[k].level>=5&&!st)G.pendingClass.push({gen:k,tier:1});
-   else if(G.roster[k].level>=10&&st&&!st.tier2)G.pendingClass.push({gen:k,tier:2});}
+   if(G.roster[k].level>=10&&!st)G.pendingClass.push({gen:k,tier:1});
+   else if(G.roster[k].level>=20&&st&&!st.tier2)G.pendingClass.push({gen:k,tier:2});}
   G.phase='result';
  }else{G.gold=Math.max(G.gold-hire,0)+400;G.phase='defeat';}
  save();
@@ -10031,6 +10031,681 @@ window.__CAMFOLLOW={get following(){return following;},
  get testUnlocked(){return testUnlocked;},
  get diffCount(){return {...diffCount};},
  log:camLog,panToUnit,panToTile};
+})();
+
+// ===== EXP CHI TIẾT + CÂY NĂNG KHIẾU + LV10/20/30 (TINA 2026-12-19) =====
+// "hiện chi tiết exp trong mục !, làm thêm cây năng khiếu trong mục chi
+// tiết tướng luôn, lv 10 chuyển chức lần 1, 20 chuyển chức lần 2,
+// lv 30 là max, lên 1 lv có điểm úp cây năng khiếu"
+// Ảnh mẫu: cây 2 nhánh, nút tròn icon + cấp x/y, đường nối, nút vàng
+// cuối nhánh, nút chưa mở mờ. Gọn cho điện thoại dọc 375x553.
+(function(){
+'use strict';
+const MAX_LV=30, CLASS1_LV=10, CLASS2_LV=20, RESPEC_GOLD=300;
+// EXP cần lên cấp kế: 45 + 12*(lv-1). Tổng lv1->30 = 6.177 EXP.
+// Thưởng thắng chương 230 + EXP đánh/skill ~100-200/chương cho tướng
+// ra trận: chương 1 lên khoảng lv5-6 (có điểm cộng sớm), chuyển chức
+// lần 1 quanh chương 3, lần 2 quanh chương 8-9, gần lv30 cuối tuyến.
+const needFor=lv=>lv>=MAX_LV?0:45+12*(lv-1);
+const cumXp=lv=>{let s=0;for(let i=1;i<Math.min(lv,MAX_LV);i++)s+=needFor(i);return s;};
+try{xpNeed=needFor;}catch(e){}
+
+// ---------- dữ liệu cây: 2 nhánh x 8 nút, tổng 40 cấp nút ----------
+// Điểm tối đa 29 (lv1->30, +1 điểm mỗi cấp) nên không nâng hết cây.
+const NODES=[
+ // Chiến Đấu
+ {id:'atk',br:'combat',x:1,y:0,ic:'⚔',name:'Sức Mạnh',max:3,req:[],
+  desc:r=>'Tướng +'+r+' Công.'},
+ {id:'crit',br:'combat',x:0,y:1,ic:'🎯',name:'Nhãn Lực',max:3,req:[['atk',1]],
+  desc:r=>'Tướng và lính của tướng +'+(r*4)+'% chí mạng.'},
+ {id:'def',br:'combat',x:2,y:1,ic:'🛡',name:'Thiết Giáp',max:3,req:[],
+  desc:r=>'Tướng +'+r+' Thủ.'},
+ {id:'skill',br:'combat',x:0,y:2,ic:'✦',name:'Tuyệt Kỹ',max:3,req:[['crit',1]],
+  desc:r=>'Sức mạnh kỹ năng +'+r+(r>=3?'; kỹ năng gây thêm 1 sát thương/hồi thêm 1 máu.':'; cấp 3 kỹ năng gây thêm 1 sát thương/hồi thêm 1 máu.')},
+ {id:'counter',br:'combat',x:1,y:2,ic:'♟',name:'Phá Thế',max:3,req:[['atk',1]],
+  desc:r=>'Khắc chế mạnh thêm +'+(r*5)+'%; bị khắc nhẹ đi '+(r*2)+'% (tướng và lính).'},
+ {id:'troopAtk',br:'combat',x:2,y:2,ic:'🚩',name:'Binh Uy',max:3,req:[['def',1]],
+  desc:r=>'Lính của tướng +'+r+' Công.'},
+ {id:'move',br:'combat',x:0,y:3,ic:'👣',name:'Thần Hành',max:1,req:[['crit',1]],
+  desc:()=>'Tướng +1 ô di chuyển.'},
+ {id:'warlord',br:'combat',x:1,y:4,ic:'🏆',name:'Vô Song',max:1,req:[['skill',2],['counter',2]],gold:true,
+  desc:()=>'Tướng +2 Công, +1 Thủ, +5% chí mạng; kỹ năng gây thêm 1 sát thương.'},
+ // Chỉ Huy
+ {id:'aura',br:'command',x:1,y:0,ic:'⚑',name:'Uy Nghiêm',max:3,req:[],
+  desc:r=>'Lính trong vùng chỉ huy +'+(r>=3?2:r>=1?1:0)+' Công/Thủ (cấp 1: +1, cấp 3: +2).'},
+ {id:'radius',br:'command',x:0,y:1,ic:'◎',name:'Vùng Rộng',max:2,req:[['aura',1]],
+  desc:r=>'Vùng chỉ huy +'+r+' ô.'},
+ {id:'troopDef',br:'command',x:2,y:1,ic:'🧱',name:'Quân Kỷ',max:3,req:[],
+  desc:r=>'Lính của tướng +'+r+' Thủ.'},
+ {id:'mp',br:'command',x:0,y:2,ic:'🔮',name:'Linh Lực',max:3,req:[['aura',1]],
+  desc:r=>'MP tối đa +'+(r*2)+(r>=3?'; hồi thêm 1 MP mỗi lượt.':'; cấp 3 hồi thêm 1 MP mỗi lượt.')},
+ {id:'heal',br:'command',x:2,y:2,ic:'🌿',name:'Hồi Quân',max:3,req:[['troopDef',1]],
+  desc:r=>'Đầu lượt, lính kề tướng hồi thêm '+r+' máu.'},
+ {id:'troopMove',br:'command',x:0,y:3,ic:'🐎',name:'Hành Quân',max:2,req:[['radius',1]],
+  desc:r=>'Lính +1 ô di chuyển'+(r>=2?'; lính +1 Thủ.':'; cấp 2 lính +1 Thủ.')},
+ {id:'xp',br:'command',x:2,y:3,ic:'📜',name:'Luyện Binh',max:3,req:[['heal',1]],
+  desc:r=>'EXP tướng nhận thêm +'+(r*10)+'%.'},
+ {id:'marshal',br:'command',x:1,y:4,ic:'👑',name:'Đại Thống Soái',max:1,req:[['aura',2],['heal',2]],gold:true,
+  desc:()=>'Vùng chỉ huy +1 ô; lính +1 Công, +1 Thủ; lính kề tướng hồi thêm 1 máu đầu lượt.'},
+];
+const NODE={};NODES.forEach(n=>NODE[n.id]=n);
+const BRANCHES=[{id:'combat',name:'⚔ Chiến Đấu'},{id:'command',name:'⚑ Chỉ Huy'}];
+
+// ---------- trạng thái / ván cũ ----------
+function rosterOf(gen){
+ if(!G||!GENS[gen])return null;
+ G.roster=G.roster||{};
+ if(!G.roster[gen])G.roster[gen]={level:1,xp:0,joined:false,equip:[]};
+ const r=G.roster[gen];
+ r.level=Math.max(1,Math.min(MAX_LV,r.level||1));
+ r.xp=Math.max(0,r.xp||0);
+ if(r.level>=MAX_LV)r.xp=0;
+ else if(r.xp>=needFor(r.level)*3)r.xp=needFor(r.level)-1; // ván cũ XP thừa bất thường
+ r.talent=r.talent||{};
+ for(const id in r.talent){
+  if(!NODE[id]){delete r.talent[id];continue;}
+  r.talent[id]=Math.max(0,Math.min(NODE[id].max,r.talent[id]|0));
+  if(!r.talent[id])delete r.talent[id];}
+ if(r.totalXp===undefined||r.totalXp===null)
+  r.totalXp=cumXp(r.level)+r.xp; // ước tính từ cấp/EXP hiện tại của ván cũ
+ return r;
+}
+function spentOf(t){return Object.values(t||{}).reduce((s,v)=>s+(v|0),0);}
+function pointsOf(gen){
+ const r=rosterOf(gen);if(!r)return 0;
+ return Math.max(0,(r.level-1)-spentOf(r.talent));
+}
+function migrateAll(){
+ if(!G)return;
+ for(const k in GENS)rosterOf(k);
+}
+if(typeof ensureRoster==='function'){
+ const _ensureRoster=ensureRoster;
+ ensureRoster=function(){_ensureRoster();migrateAll();};
+}
+
+// ---------- EXP / lên cấp / điểm năng khiếu ----------
+grantXp=function(gen,amt){
+ if(!G||TESTMAP||!GENS[gen])return;
+ ensureRoster();
+ const r=rosterOf(gen);
+ if(!r||!r.joined)return;
+ if(r.level>=MAX_LV){r.xp=0;return;}
+ const bonus=1+0.10*((r.talent&&r.talent.xp)||0);
+ const gain=Math.max(0,Math.round(amt*bonus));
+ r.xp+=gain;r.totalXp=(r.totalXp||0)+gain;
+ let ups=0;
+ while(r.level<MAX_LV&&r.xp>=needFor(r.level)){
+  r.xp-=needFor(r.level);r.level++;ups++;}
+ if(r.level>=MAX_LV)r.xp=0;
+ if(ups){
+  toast('⭐ '+GENS[gen].name+' lên cấp '+r.level+
+   (r.level>=MAX_LV?' (MAX)':'')+'! +'+ups+' điểm Năng Khiếu'+
+   (pointsOf(gen)>0?' (chưa dùng '+pointsOf(gen)+' điểm — chạm ! để cộng)':''));
+  try{SFX.coin();}catch(e){}
+ }
+};
+if(typeof recruit==='function'){
+ const _recruit=recruit;
+ recruit=function(gen){
+  const was=G&&G.roster&&G.roster[gen]&&G.roster[gen].joined;
+  _recruit(gen);
+  if(!was&&GENS[gen]){
+   const r=rosterOf(gen);
+   let prog=1;try{prog=typeof tdProgress==='function'?tdProgress():(G.chapter||1);}catch(e){}
+   // tướng gia nhập muộn theo kịp tuyến: chương 8 ~lv11, cuối tuyến ~lv25
+   r.level=Math.max(r.level,Math.min(26,1+Math.floor((prog-1)*1.55)));
+   if(r.totalXp<cumXp(r.level))r.totalXp=cumXp(r.level)+r.xp;
+   if(pointsOf(gen)>0)
+    setTimeout(()=>toast('🌿 '+GENS[gen].name+' Lv'+r.level+' có '+pointsOf(gen)+
+     ' điểm Năng Khiếu chưa dùng — chạm ! để cộng'),600);
+  }
+ };
+}
+
+// ---------- hiệu ứng thật ----------
+function talentOf(gen,faction){
+ if(faction==='player'){
+  const r=rosterOf(gen);return r?(r.talent||{}):{};
+ }
+ return enemyTalent(gen).talent;
+}
+function rankOf(gen,faction,id){return talentOf(gen,faction)[id]||0;}
+function fxOf(t){
+ t=t||{};
+ return{
+  genAt:(t.atk||0)+(t.warlord?2:0),
+  genDf:(t.def||0)+(t.warlord?1:0),
+  genMove:t.move?1:0,
+  radius:(t.radius||0)+(t.marshal?1:0),
+  mp:(t.mp||0)*2,
+  skillPow:t.skill||0,
+  troopAt:(t.troopAtk||0)+(t.marshal?1:0),
+  troopDf:(t.troopDef||0)+((t.troopMove||0)>=2?1:0)+(t.marshal?1:0),
+  troopMove:(t.troopMove||0)>=1?1:0,
+ };
+}
+// chỉ số tướng ở chuẩn bị/Sổ tướng/battle: cộng năng khiếu, tăng trưởng
+// theo cấp giãn ra cho thang lv30 (lv15 gần như cũ, lv30 không phình)
+if(typeof genClassStats==='function'){
+ const _genClassStats=genClassStats;
+ genClassStats=function(gen){
+  const s=_genClassStats(gen);
+  const r=rosterOf(gen),lv=r?r.level:1;
+  // gỡ phần tăng trưởng cũ (hp 6+2/lv, at 2+lv/2, df lv/3) thay thang mới
+  s.hp+=(6+(lv-1)*1)-(6+(lv-1)*2);
+  s.at+=(2+Math.floor((lv-1)/3))-(2+Math.floor((lv-1)/2));
+  s.df+=Math.floor((lv-1)/4)-Math.floor((lv-1)/3);
+  const f=fxOf(r?r.talent:{});
+  s.at+=f.genAt;s.df+=f.genDf;s.move=(s.move||GENS[gen].move)+f.genMove;
+  s.radius=(s.radius||GENS[gen].aura)+f.radius;
+  s.mp=(s.mp||6)+f.mp;s.skillPow=(s.skillPow||0)+f.skillPow;
+  s.level=lv;s.talentPoints=pointsOf(gen);
+  return s;
+ };
+}
+// lính trong vùng chỉ huy: Uy Nghiêm cộng thêm
+if(typeof auraBonusOf==='function'){
+ const _auraBonusOf=auraBonusOf;
+ auraBonusOf=function(u){
+  const base=_auraBonusOf(u);
+  if(!base||u.general)return base;
+  const r=rankOf(u.genId,u.faction,'aura');
+  return base+(r>=3?2:r>=1?1:0);
+ };
+}
+// khắc chế: Phá Thế
+if(typeof counterRelation==='function'){
+ const _counterRelation=counterRelation;
+ counterRelation=function(att,def){
+  const r=_counterRelation(att,def);
+  const rk=att?rankOf(att.genId,att.faction,'counter'):0;
+  if(!rk)return r;
+  if(r.kind==='counter'){
+   const pct=r.pct+rk*5;
+   return{kind:'counter',pct,mul:1+pct/100};
+  }
+  if(r.kind==='countered'){
+   const pen=Math.max(5,r.pct-rk*2);
+   return{kind:'countered',pct:pen,revPct:r.revPct,mul:1-pen/100};
+  }
+  return r;
+ };
+}
+// chí mạng: Nhãn Lực + Vô Song
+if(typeof dmgRange==='function'){
+ const _dmgRange=dmgRange;
+ dmgRange=function(att,def,attHp,opts){
+  const r=_dmgRange(att,def,attHp,opts);
+  if(att&&r&&r.critP!==undefined){
+   const t=talentOf(att.genId,att.faction);
+   r.critP=Math.min(0.60,r.critP+(t.crit||0)*0.04+(t.warlord?0.05:0));
+  }
+  return r;
+ };
+}
+// hồi máu đầu lượt: Hồi Quân + Đại Thống Soái
+if(typeof auraHeal==='function'){
+ const _auraHeal=auraHeal;
+ auraHeal=function(faction){
+  _auraHeal(faction);
+  try{
+   alive().filter(u=>u.faction===faction&&!u.general&&!u.dead).forEach(u=>{
+    const t=talentOf(u.genId,u.faction);
+    const extra=(t.heal||0)+(t.marshal?1:0);
+    if(!extra||u.hp>=u.maxHp)return;
+    const c=commanderOf(u);
+    if(c&&dist(u,c)<=1){
+     const amt=Math.min(extra,u.maxHp-u.hp);
+     if(amt>0){u.hp+=amt;addFloat(u.x,u.y,'🌿+'+amt,'#8fe388');}
+    }
+   });
+  }catch(e){}
+ };
+}
+// kỹ năng cấp 3 Tuyệt Kỹ / Vô Song: +1 sát thương khi tung skill
+let skillCtx=null;
+if(typeof dealDamage==='function'){
+ const _dealDamage=dealDamage;
+ dealDamage=function(u,dmg){
+  if(skillCtx&&dmg>0&&u.faction!==skillCtx.faction){
+   const t=talentOf(skillCtx.genId,skillCtx.faction);
+   dmg+=((t.skill||0)>=3?1:0)+(t.warlord?1:0);
+  }
+  return _dealDamage(u,dmg);
+ };
+}
+if(typeof castSkill==='function'){
+ const _castSkill=castSkill;
+ castSkill=async function(u,def,extra){
+  skillCtx=u;
+  try{return await _castSkill(u,def,extra);}
+  finally{
+   // kỹ năng hồi máu cấp 3 Tuyệt Kỹ: đồng đội trong vùng hồi thêm 1
+   try{
+    const t=talentOf(u.genId,u.faction);
+    if((t.skill||0)>=3&&u.faction==='player')
+     alive().filter(x=>x.faction===u.faction&&!x.dead&&dist(x,u)<=(u.aura||2)&&x.hp<x.maxHp)
+      .forEach(x=>{x.hp=Math.min(x.maxHp,x.hp+1);});
+   }catch(e){}
+   skillCtx=null;
+  }
+ };
+}
+// áp chỉ số năng khiếu lên quân đang trên bản đồ
+function applyNodeDelta(u,nodeId,dRank){
+ if(!dRank)return;
+ const one=(field,v)=>{u[field]=(u[field]||0)+v*dRank;};
+ if(u.general){
+  if(nodeId==='atk')one('at',1);
+  else if(nodeId==='def')one('df',1);
+  else if(nodeId==='move')one('move',1);
+  else if(nodeId==='radius')one('aura',1);
+  else if(nodeId==='mp'){one('maxMp',2);if(dRank>0)u.mp=Math.min(u.maxMp,(u.mp||0)+2*dRank);}
+  else if(nodeId==='skill')one('skillPow',1);
+  else if(nodeId==='warlord'){one('at',2);one('df',1);}
+  else if(nodeId==='marshal')one('aura',1);
+ }else{
+  if(nodeId==='troopAtk')one('at',1);
+  else if(nodeId==='troopDef')one('df',1);
+  else if(nodeId==='troopMove'){if(dRank>0&&u._talMoveApplied!==1){one('move',1);u._talMoveApplied=1;}
+   else if(dRank<0&&u._talMoveApplied===1){one('move',-1);u._talMoveApplied=0;}
+   /* cấp 2 +1 Thủ tính riêng ở applyRankDelta */ }
+  else if(nodeId==='marshal'){one('at',1);one('df',1);}
+ }
+}
+function applyRankDelta(gen,faction,nodeId,from,to){
+ if(from===to||!G||!G.battle)return;
+ try{
+  alive().filter(u=>u.genId===gen&&u.faction===faction).forEach(u=>{
+   if(nodeId==='troopMove'&&!u.general){
+    // cấp1 +1 Đi, cấp2 +1 Thủ: tính theo mốc thật
+    const dMove=(to>=1?1:0)-(from>=1?1:0);
+    const dDf=(to>=2?1:0)-(from>=2?1:0);
+    u.move=(u.move||0)+dMove;u.df=(u.df||0)+dDf;return;
+   }
+   applyNodeDelta(u,nodeId,to-from);
+  });
+ }catch(e){}
+}
+// quân mới xuất hiện (viện binh/lính thuê/địch): áp năng khiếu một lần.
+// Tướng người chơi đã cộng qua genClassStats nên không cộng lại.
+function applyBaseToUnit(u){
+ if(!u||u._talentApplied)return;
+ u._talentApplied=1;
+ const t=talentOf(u.genId,u.faction),f=fxOf(t);
+ if(u.general){
+  if(u.faction!=='player'){
+   u.at+=f.genAt;u.df+=f.genDf;u.move+=f.genMove;
+   u.aura=(u.aura||2)+f.radius;
+   u.maxMp=(u.maxMp||8)+f.mp;u.mp=Math.min(u.maxMp,(u.mp||0)+f.mp);
+   u.skillPow=(u.skillPow||0)+f.skillPow;
+  }
+ }else{
+  u.at+=f.troopAt;u.df+=f.troopDf;u.move+=f.troopMove;
+ }
+}
+let lastMpTurn=null;
+setInterval(()=>{
+ try{
+  if(!G||!G.battle||!G.battle.units)return;
+  G.battle.units.forEach(applyBaseToUnit);
+  // Linh Lực cấp 3: +1 MP hồi mỗi lượt người chơi
+  const b=G.battle,key=b.turn+'/'+(b.chapter||'');
+  if(b.phase==='player'&&lastMpTurn!==key){
+   const first=lastMpTurn===null;lastMpTurn=key;
+   if(!first)alive().filter(u=>u.general&&u.faction==='player').forEach(u=>{
+    if(rankOf(u.genId,'player','mp')>=3&&u.mp!==undefined)
+     u.mp=Math.min(u.maxMp||u.mp,u.mp+1);});
+  }
+ }catch(e){}
+},350);
+
+// ---------- tướng địch: cấp + cây tự cộng theo cấp ----------
+function enemyLevel(gen){
+ let prog=1;
+ try{prog=typeof tdProgress==='function'?tdProgress():(G.chapter||1);}catch(e){}
+ const ch=typeof curChapter==='function'?curChapter():null;
+ const boss=ch&&ch.bosses&&ch.bosses.includes(gen);
+ return Math.max(1,Math.min(MAX_LV,Math.round(1+(prog-1)*1.55)+(boss?2:0)));
+}
+const _enemyCache={};
+function enemyTalent(gen){
+ const lv=enemyLevel(gen);
+ const key=gen+'@'+lv;
+ if(_enemyCache[key])return _enemyCache[key];
+ const role=(GENS[gen]&&GENS[gen].role)||'war';
+ const combatFirst=['war','cav','arc','navy'].includes(role);
+ const prio=combatFirst
+  ?['atk','def','crit','counter','troopAtk','skill','aura','troopDef','move','heal','radius','mp','troopMove','xp','warlord','marshal']
+  :['aura','troopDef','radius','heal','mp','troopMove','xp','atk','def','counter','crit','troopAtk','skill','move','marshal','warlord'];
+ const talent={};let pts=lv-1,guard=0;
+ while(pts>0&&guard++<200){
+  let progressed=false;
+  for(const id of prio){
+   if(pts<=0)break;
+   const n=NODE[id],cur=talent[id]||0;
+   if(cur>=n.max)continue;
+   if(!n.req.every(([rid,rr])=>(talent[rid]||0)>=rr))continue;
+   talent[id]=cur+1;pts--;progressed=true;
+  }
+  if(!progressed)break;
+ }
+ const xp=Math.floor(needFor(lv)*0.5);
+ const out={level:lv,xp,totalXp:cumXp(lv)+xp,talent,spent:spentOf(talent)};
+ _enemyCache[key]=out;
+ return out;
+}
+
+// ---------- nâng cấp / tẩy điểm ----------
+function canUpgrade(gen,id){
+ const r=rosterOf(gen),n=NODE[id];
+ if(!r||!n)return{ok:false,why:'Không có tướng'};
+ const cur=r.talent[id]||0;
+ if(cur>=n.max)return{ok:false,why:'Đã tối đa '+n.max+'/'+n.max};
+ for(const[rid,rr]of n.req)
+  if((r.talent[rid]||0)<rr)
+   return{ok:false,why:'Cần '+NODE[rid].name+' cấp '+rr+' trước'};
+ if(pointsOf(gen)<=0)
+  return{ok:false,why:'Hết điểm — lên cấp để có thêm điểm (Lv'+r.level+', đã dùng '+spentOf(r.talent)+'/'+(r.level-1)+')'};
+ return{ok:true};
+}
+function upgrade(gen,id){
+ const c=canUpgrade(gen,id);
+ if(!c.ok){toast('🌿 '+c.why);return false;}
+ const r=rosterOf(gen),from=r.talent[id]||0;
+ r.talent[id]=from+1;
+ applyRankDelta(gen,'player',id,from,from+1);
+ save();
+ toast('🌿 '+GENS[gen].name+': '+NODE[id].name+' cấp '+(from+1)+'/'+NODE[id].max+
+  ' · còn '+pointsOf(gen)+' điểm');
+ try{SFX.coin();}catch(e){}
+ return true;
+}
+function respec(gen){
+ const r=rosterOf(gen);
+ if(!r||!spentOf(r.talent)){toast('🌿 Chưa cộng điểm nào để tẩy');return false;}
+ if((G.gold||0)<RESPEC_GOLD){toast('🌿 Tẩy điểm cần '+RESPEC_GOLD+' vàng');return false;}
+ G.gold-=RESPEC_GOLD;
+ for(const id in r.talent)applyRankDelta(gen,'player',id,r.talent[id],0);
+ r.talent={};
+ save();
+ toast('🌿 Đã tẩy cây Năng Khiếu của '+GENS[gen].name+' — hoàn '+pointsOf(gen)+' điểm');
+ return true;
+}
+
+// ---------- giao diện ! chi tiết + cây năng khiếu ----------
+const css=document.createElement('style');
+css.textContent=`
+#talentDetail{position:absolute;inset:0;z-index:60;display:none;background:rgba(8,8,20,.62)}
+#talentDetail.on{display:block}
+#talentCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(358px,96vw);max-height:96%;overflow-y:auto;border-radius:16px;
+ background:linear-gradient(180deg,#3b3f7d,#7d86c9 45%,#cfd3ee);
+ border:2px solid #e8d9a0;box-shadow:0 16px 40px rgba(0,0,0,.75);
+ color:#fff;font-family:'TLSans',system-ui,sans-serif;padding:9px 10px 11px}
+#talentCard .hd{display:flex;gap:9px;align-items:center}
+#talentCard .port{width:52px;height:52px;flex:none;border-radius:10px;
+ border:1.5px solid #e8d9a0;background-color:#1c2a3a}
+#talentCard .nm{font-weight:800;color:#ffe9a8;font-size:16px;line-height:1.15}
+#talentCard .sub{font-size:11.5px;color:#eef}
+#talentCard .x{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;
+ border:1.5px solid #e8d9a0;background:rgba(20,20,50,.55);color:#ffe9b0;font-size:15px}
+#talentCard .tabs{display:flex;gap:6px;margin:8px 0}
+#talentCard .tabs button{flex:1;min-height:38px;border-radius:10px;border:1.5px solid #cfd3ee;
+ background:rgba(30,32,80,.55);color:#fff;font-weight:800;font-size:13.5px}
+#talentCard .tabs button.on{background:linear-gradient(180deg,#ffd873,#c9a24d);color:#2a1e05}
+#talentCard .bar{height:10px;border-radius:99px;background:rgba(0,0,0,.45);
+ border:1px solid rgba(255,233,168,.7);overflow:hidden;margin:3px 0}
+#talentCard .bar i{display:block;height:100%}
+#talentCard .hpbar i{background:linear-gradient(90deg,#2ee6a8,#8fe388)}
+#talentCard .xpbar i{background:linear-gradient(90deg,#5ff2c0,#ffd873)}
+#talentCard .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:7px 0;font-size:13px}
+#talentCard .stats b{color:#ffe9a8}
+#talentCard .box{background:rgba(18,18,48,.45);border:1px solid rgba(207,211,238,.5);
+ border-radius:10px;padding:7px 9px;margin:7px 0;font-size:13px;line-height:1.45}
+#talentCard .branches{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#talentCard .branch{background:rgba(255,255,255,.14);border-radius:12px;padding:5px 2px 2px}
+#talentCard .bhead{text-align:center;font-weight:800;font-size:13px;
+ background:linear-gradient(90deg,#4a4fc0,#6a70d8);border-radius:99px;
+ padding:3px 4px;margin:0 4px 2px}
+#talentCard .tree{position:relative;height:202px}
+#talentCard .tree svg{position:absolute;inset:0;width:100%;height:100%}
+#talentCard .node{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;
+ border-radius:50%;border:2px solid #2a2c50;background:radial-gradient(circle at 35% 30%,#565a86,#23243f 70%);
+ color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;padding:0}
+#talentCard .node .rk{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+ background:#fff;color:#23243f;border-radius:99px;font-size:10px;font-weight:800;
+ padding:0 6px;line-height:15px;white-space:nowrap}
+#talentCard .node.locked{opacity:.42;filter:grayscale(.8)}
+#talentCard .node.has{border-color:#8fe388;box-shadow:0 0 9px rgba(120,255,170,.75)}
+#talentCard .node.maxed{border-color:#ffd873;box-shadow:0 0 11px rgba(255,216,115,.9)}
+#talentCard .node.gold{background:radial-gradient(circle at 35% 30%,#fff2b0,#e0aa2e 60%,#8a5f10);
+ color:#3a2703;border-color:#ffe9a8}
+#talentCard .node.sel{outline:3px solid #fff;outline-offset:1px}
+#talentCard .node .up{position:absolute;right:-3px;top:-6px;color:#ffd873;font-size:13px;
+ text-shadow:0 1px 2px #000}
+#talentCard .act{display:flex;gap:6px;margin-top:7px}
+#talentCard .act button{flex:1;min-height:42px;border-radius:10px;font-weight:800;font-size:13.5px;
+ border:1.5px solid #e8d9a0;background:linear-gradient(180deg,#ffd873,#c9a24d);color:#2a1e05}
+#talentCard .act button:disabled{opacity:.45}
+#talentCard .act button.ghost{background:rgba(30,32,80,.55);color:#fff;border-color:#cfd3ee}
+#radial .rBtn.rInfo{background:radial-gradient(circle at 35% 30%,#bfe8ff,#3a7ab8 55%,#1d3a5c 100%);
+ border-color:#dff3ff;color:#fff;font-weight:900}`;
+document.head.appendChild(css);
+const sheet=document.createElement('div');
+sheet.id='talentDetail';
+sheet.innerHTML='<div id="talentCard"></div>';
+(document.getElementById('scr-battle')||document.body).appendChild(sheet);
+sheet.addEventListener('pointerdown',e=>{
+ if(e.target===sheet)sheet.classList.remove('on');});
+
+let curUnit=null,curTab='info',selNode='atk';
+function expInfoOf(u){
+ const cmd=u.general?u:commanderOf(u);
+ const gen=cmd?cmd.genId:u.genId;
+ const faction=cmd?cmd.faction:u.faction;
+ if(faction==='player'){
+  const r=rosterOf(gen)||{level:1,xp:0,totalXp:0,talent:{}};
+  return{gen,faction,level:r.level,xp:r.xp,totalXp:r.totalXp||0,
+   talent:r.talent||{},points:pointsOf(gen),spent:spentOf(r.talent)};
+ }
+ const e=enemyTalent(gen);
+ return{gen,faction,level:e.level,xp:e.xp,totalXp:e.totalXp,
+  talent:e.talent,points:0,spent:e.spent};
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,
+ c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function renderDetail(){
+ const u=curUnit;if(!u)return;
+ const cmd=u.general?u:commanderOf(u);
+ const genName=cmd?cmd.name:(GENS[u.genId]?GENS[u.genId].name:u.genId);
+ const ex=expInfoOf(u);
+ const need=needFor(ex.level);
+ const xpPct=ex.level>=MAX_LV?100:Math.max(0,Math.min(100,ex.xp/need*100));
+ const hpPct=Math.max(0,Math.min(100,u.hp/u.maxHp*100));
+ const info=u.general&&typeof skillInfoFor==='function'?skillInfoFor(u):null;
+ const eq=u.general&&ex.faction==='player'&&G.roster[ex.gen]?
+  ((G.roster[ex.gen].equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'):null;
+ const status=[];
+ if(u.atkDown>0)status.push('💫 giảm Công ('+u.atkDown+' lượt)');
+ if(u.defUp)status.push('🛡 +'+u.defUp+' Thủ');
+ if(u.atkUp>0)status.push('⚔ tăng Công ('+u.atkUp+' lượt)');
+ if(u.defDown>0)status.push('🛡 bị phá Thủ ('+u.defDown+' lượt)');
+ if(u.burn>0)status.push('🔥 đang cháy');
+ if(u.acted)status.push('đã hành động lượt này');
+ else if(u.moved)status.push('đã di chuyển');
+ let port='';
+ try{port=u.general&&u.classForm!==undefined?
+  classPortraitStyle(u.genId,portraitFormOfBattle(u.classForm),52):
+  portraitStyle(u.portrait||u.genId,52);}catch(e){}
+ const classNote=ex.level>=CLASS2_LV?'đã đủ mốc chuyển chức lần 2 (Lv20)':
+  ex.level>=CLASS1_LV?'đã đủ mốc chuyển chức lần 1 (Lv10) · lần 2 ở Lv20':
+  'chuyển chức lần 1 ở Lv10 · lần 2 ở Lv20 · tối đa Lv30';
+ const expHtml=`
+  <div class="box">⭐ <b>${esc(genName)} Lv${ex.level}${ex.level>=MAX_LV?' MAX':''}</b>
+   ${u.general?'':'<span style="color:#dfe3ff">(lính không có EXP riêng — theo tướng)</span>'}<br>
+   EXP <b>${ex.level>=MAX_LV?'MAX':ex.xp+' / '+need}</b>
+   ${ex.level>=MAX_LV?'· đã đạt cấp tối đa 30':'· còn thiếu <b>'+(need-ex.xp)+' EXP</b> lên Lv'+(ex.level+1)}
+   · tổng EXP đã nhận <b>${ex.totalXp}</b>
+   <div class="bar xpbar"><i style="width:${xpPct}%"></i></div>
+   🌿 Điểm Năng Khiếu: <b>${ex.faction==='player'?ex.points+' điểm chưa dùng':'đã cộng '+ex.spent+' điểm (AI)'}</b>
+   · đã dùng ${ex.spent}/${ex.level-1} điểm (lên 1 cấp +1 điểm)<br>
+   <span style="color:#dfe3ff">⚜ ${classNote}</span></div>`;
+ let body='';
+ if(curTab==='info'){
+  body=`
+  <div style="margin-top:2px">❤ HP <b>${u.hp}/${u.maxHp}</b>
+   ${u.general&&u.mp!==undefined?'· MP <b>'+u.mp+'/'+(u.maxMp||u.mp)+'</b>':''}</div>
+  <div class="bar hpbar"><i style="width:${hpPct}%"></i></div>
+  ${expHtml}
+  <div class="stats">
+   <span>⚔ Công <b>${u.at}</b></span><span>🛡 Thủ <b>${u.df}</b></span>
+   <span>👣 Đi <b>${u.move}</b> ô</span>
+   <span>◎ Tầm <b>${u.minR===u.maxR?u.maxR:u.minR+'–'+u.maxR}</b> ô</span>
+   ${u.general?'<span>⚑ Vùng chỉ huy <b>'+u.aura+' ô</b></span><span>✦ Hồi chiêu <b>'+
+     (u.cd>0?u.cd+' lượt':'sẵn sàng')+'</b></span>'
+    :'<span>⚑ Trong vùng chỉ huy <b>'+(typeof inAura==='function'&&inAura(u)?
+      'có (+'+auraBonusOf(u)+')':'không')+'</b></span>'}
+  </div>
+  <div class="box">${u.general?
+    '✦ <b>'+esc(info?info.name:'Kỹ năng')+'</b><br>'+esc(info?info.desc:'')+
+    (eq!==null?'<br>🎒 Trang bị: '+esc(eq):'')
+   :esc(TROOPS[u.type]?TROOPS[u.type].desc:'')+'<br>'+
+    (typeof counterText==='function'?counterText(u.type):'')}
+   ${status.length?'<br>Trạng thái: '+esc(status.join(' · ')):''}</div>`;
+ }else{
+  const branches=BRANCHES.map(br=>{
+   const nodes=NODES.filter(n=>n.br===br.id);
+   const spentBr=nodes.reduce((s,n)=>s+(ex.talent[n.id]||0),0);
+   const maxBr=nodes.reduce((s,n)=>s+n.max,0);
+   const pos=n=>[28+n.x*56,25+n.y*41];
+   const lines=nodes.flatMap(n=>n.req.map(([rid])=>{
+    const a=pos(NODE[rid]),b=pos(n);
+    const open=(ex.talent[rid]||0)>0;
+    return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+
+     '" stroke="'+(open?'#7ee2a8':'rgba(70,90,200,.55)')+'" stroke-width="3"/>';
+   })).join('');
+   const btns=nodes.map(n=>{
+    const r=ex.talent[n.id]||0;
+    const locked=!n.req.every(([rid,rr])=>(ex.talent[rid]||0)>=rr);
+    const can=ex.faction==='player'&&canUpgrade(ex.gen,n.id).ok;
+    const p=pos(n);
+    return '<button class="node'+(n.gold?' gold':'')+(locked?' locked':'')+
+     (r>=n.max?' maxed':r>0?' has':'')+(selNode===n.id?' sel':'')+
+     '" data-node="'+n.id+'" style="left:'+p[0]+'px;top:'+p[1]+'px" '+
+     'aria-label="'+esc(n.name)+'">'+n.ic+
+     (can?'<span class="up">⇪</span>':'')+
+     '<span class="rk">'+r+'/'+n.max+'</span></button>';
+   }).join('');
+   return '<div class="branch"><div class="bhead">'+br.name+' '+spentBr+'/'+maxBr+'</div>'+
+    '<div class="tree"><svg viewBox="0 0 168 202" preserveAspectRatio="none">'+lines+'</svg>'+
+    btns+'</div></div>';
+  }).join('');
+  const n=NODE[selNode]||NODES[0];
+  const r=ex.talent[n.id]||0;
+  const reqTxt=n.req.length?n.req.map(([rid,rr])=>
+   NODE[rid].name+' cấp '+rr+' ('+(ex.talent[rid]||0)+'/'+rr+')').join(' · '):'không cần điều kiện';
+  const can=ex.faction==='player'?canUpgrade(ex.gen,n.id):{ok:false,why:'Tướng địch — AI tự cộng điểm theo cấp'};
+  body=`
+  <div class="box" style="margin-top:0">🌿 <b>${esc(genName)} Lv${ex.level}</b> ·
+   ${ex.faction==='player'?'<b>'+ex.points+' điểm chưa dùng</b>':'AI tự cộng '+ex.spent+' điểm'} ·
+   đã dùng ${ex.spent}/${ex.level-1} · lên 1 cấp +1 điểm · tối đa 29 điểm ở Lv30</div>
+  <div class="branches">${branches}</div>
+  <div class="box"><b>${n.ic} ${esc(n.name)}</b> · cấp ${r}/${n.max} ·
+   ${BRANCHES.find(b=>b.id===n.br).name}<br>
+   ${esc(n.desc(Math.max(1,r)))}${r>0&&r<n.max?'<br>Cấp kế: '+esc(n.desc(r+1)):''}<br>
+   <span style="color:#dfe3ff">Điều kiện: ${esc(reqTxt)}</span>
+   ${ex.faction==='player'&&!can.ok?'<br><span style="color:#ffb03a">'+esc(can.why)+'</span>':''}</div>
+  ${ex.faction==='player'?'<div class="act">'+
+   '<button id="talUp" '+(can.ok?'':'disabled')+'>🌿 Nâng cấp (1 điểm)</button>'+
+   '<button id="talRespec" class="ghost" '+(ex.spent>0?'':'disabled')+
+   '>↩ Tẩy điểm ('+RESPEC_GOLD+' vàng)</button></div>':''}`;
+ }
+ document.getElementById('talentCard').innerHTML=`
+  <div class="hd"><div class="port" style="${port}"></div><div>
+   <div class="nm">${u.general?'⭐':(TROOPS[u.type]?TROOPS[u.type].icon:'')} ${esc(u.name)} Lv${ex.level}</div>
+   <div class="sub">${u.general?esc(u.title||''):esc(u.gradeLabel||'Lính thường')+' · thuộc tướng '+esc(genName)}
+    · ${u.faction==='player'?'quân ta':'địch'}</div></div>
+   <button class="x" id="talClose">✕</button></div>
+  <div class="tabs">
+   <button data-tab="info" class="${curTab==='info'?'on':''}">! Chi tiết · EXP</button>
+   <button data-tab="talent" class="${curTab==='talent'?'on':''}">🌿 Năng Khiếu${ex.faction==='player'&&ex.points>0?' ('+ex.points+')':''}</button>
+  </div>
+  ${body}`;
+ document.getElementById('talClose').onclick=()=>{
+  try{SFX.tap();}catch(e){}sheet.classList.remove('on');};
+ document.querySelectorAll('#talentCard [data-tab]').forEach(b=>
+  b.onclick=()=>{curTab=b.dataset.tab;try{SFX.tap();}catch(e){}renderDetail();});
+ document.querySelectorAll('#talentCard [data-node]').forEach(b=>
+  b.onclick=()=>{selNode=b.dataset.node;try{SFX.tap();}catch(e){}renderDetail();});
+ const up=document.getElementById('talUp');
+ if(up)up.onclick=()=>{if(upgrade(ex.gen,selNode))renderDetail();};
+ const rs=document.getElementById('talRespec');
+ if(rs)rs.onclick=()=>{if(respec(ex.gen))renderDetail();};
+}
+function showDetail(u,tab){
+ if(!u)return;
+ curUnit=u;curTab=tab||'info';
+ if(!NODE[selNode])selNode='atk';
+ renderDetail();
+ sheet.classList.add('on');
+ try{SFX.tap();}catch(e){}
+}
+// nút ! trên vòng menu mọi chương (bản cũ chỉ chương map rộng 1-5)
+setInterval(()=>{
+ try{
+  const radial=document.getElementById('radial');
+  if(!radial||!radial.classList.contains('on')||!UI.selected)return;
+  let btn=radial.querySelector('.rBtn[data-act="info"]');
+  if(!btn){
+   const angles={move:-90,attack:-45,skill:0,form:45,close:90,wait:135,item:180};
+   radial.querySelectorAll('.rBtn').forEach(b=>{
+    if(angles[b.dataset.act]!==undefined)b.dataset.ang=angles[b.dataset.act];});
+   btn=document.createElement('button');
+   btn.className='rBtn rInfo';btn.dataset.act='info';btn.dataset.ang=-135;
+   btn.dataset.label='Chi tiết';btn.setAttribute('aria-label','Chi tiết');
+   btn.title='Chi tiết tướng/lính · EXP · Năng Khiếu';
+   btn.innerHTML='<span class="ic">!</span>';
+   radial.appendChild(btn);
+  }
+  btn.onclick=()=>{if(UI.selected)showDetail(UI.selected,'info');};
+ }catch(e){}
+},150);
+// Sổ tướng + màn chuẩn bị: ghi mốc Lv10/20/30 và điểm chưa dùng
+setInterval(()=>{
+ try{
+  const rd=document.getElementById('rosterDetail');
+  if(rd&&rd.offsetParent&&G){
+   const joined=Object.keys(GENS).filter(k=>G.roster&&G.roster[k]&&G.roster[k].joined&&pointsOf(k)>0);
+   const key=joined.map(k=>k+pointsOf(k)).join(',');
+   let note=rd.querySelector('.talentNote');
+   if(!note){note=document.createElement('div');note.className='talentNote box';
+    note.style.cssText='background:rgba(18,18,48,.55);border:1px solid #c9a24d;border-radius:10px;padding:7px 9px;margin-top:8px;color:#f5e6c4;font-size:13px';
+    rd.appendChild(note);}
+   if(note.dataset.key!==key){
+    note.dataset.key=key;
+    note.innerHTML='⚜ Chuyển chức lần 1 ở <b>Lv10</b>, lần 2 ở <b>Lv20</b>, tối đa <b>Lv30</b>. '+
+     'Lên 1 cấp +1 điểm Năng Khiếu (chạm ! của tướng trong trận để cộng).'+
+     (joined.length?'<br>🌿 Điểm chưa dùng: '+joined.map(k=>
+      esc(GENS[k].name)+' '+pointsOf(k)+' điểm').join(' · '):'');
+   }
+  }
+  const gs=document.getElementById('genStats');
+  if(gs&&G&&UI.selGen&&G.roster&&G.roster[UI.selGen]){
+   const r=rosterOf(UI.selGen);
+   if(r&&r.level>=MAX_LV)gs.innerHTML=gs.innerHTML.replace(/XP \d+\/\d+/,'XP MAX (Lv30)');
+  }
+ }catch(e){}
+},600);
+
+migrateAll();
+window.__TALENT={NODES,BRANCHES,MAX_LV,CLASS1_LV,CLASS2_LV,
+ needFor,cumXp,pointsOf,spentOf,canUpgrade,upgrade,respec,
+ enemyTalent,enemyLevel,showDetail,expInfoOf,
+ get sheet(){return sheet;}};
+if(window.__BIG5)window.__BIG5.detail=u=>showDetail(u,'info');
+if(window.__SAMPLE)Object.assign(window.__SAMPLE,{talent:window.__TALENT,grantXp,dmgRange,counterRelation,auraBonusOf});
 })();
 
 </script></body></html>
