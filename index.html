@@ -15100,13 +15100,18 @@ function buildData(){
   }else if(t==='.'&&hash(x,y,25)>.94){
    props.push({type:'rocks',tx:x,ty:y+.18,scale:.5+hash(x,y,26)*.18,flipX:hash(x,y,27)>.5});
   }else if(t==='v'){
-   props.push({type:'cottage',tx:x-.1,ty:y+.1,scale:.72,flipX:hash(x,y,28)>.5});
-   props.push({type:'pine',tx:x+.36,ty:y-.12,scale:.52,flipX:false});
+   // o lang dung duoc: thu nho .68 + dich len mep tren wy-=tile*0.22
+   // (ty y+.1 -> y-.12) de quan dung san truoc nha, khong de noc
+   props.push({type:'cottage',tx:x-.1,ty:y-.12,scale:.68,flipX:hash(x,y,28)>.5});
+   props.push({type:'pine',tx:x+.44,ty:y-.36,scale:.52,flipX:false}); // thong sau nha, khong che san truoc
   }else if(t==='c'){
    props.push({type:'tent',tx:x-.12,ty:y+.06,scale:.74,flipX:hash(x,y,29)>.5});
    props.push({type:'watchtower',tx:x+.34,ty:y-.08,scale:.56,flipX:false});
   }else if(t==='='){
-   props.push({type:'bridge',tx:x,ty:y,scale:.58,flipX:false});
+   // dh*=1.25 qua scale .58->.725 (dh 57.6->72px); ty+.41 dich xuong
+   // can giua truc song: dau bac gac ~12px len bo bac, dau nam gac
+   // ~12px len bo nam, khong ho nuoc (truoc lech bac, ho nam ~8px)
+   props.push({type:'bridge',tx:x,ty:y+.41,scale:.725,flipX:false});
   }else if(t==='w'){
    props.push({type:'watchtower',tx:x,ty:y+.06,scale:.68,flipX:hash(x,y,30)>.5});
   }else if(t==='g'){
@@ -15114,9 +15119,31 @@ function buildData(){
    props.push({type:'watchtower',tx:x+.34,ty:y-.1,scale:.58,flipX:false});
    props.push({type:'rocks',tx:x+.28,ty:y+.3,scale:.42,flipX:hash(x,y,32)>.5});
   }else if(t==='p'&&hash(x,y,33)>.74){
-   props.push({type:hash(x,y,34)>.45?'cottage':'rocks',tx:x,ty:y+.12,
-    scale:.5+hash(x,y,35)*.16,flipX:hash(x,y,36)>.5});
+   // cottage trang tri tren nen thanh p la o di/spawn duoc: thu nho
+   // tuong tu o lang (scale ha ~10%, ty-=0.22) cho quan dung san truoc
+   const isCot=hash(x,y,34)>.45;
+   props.push({type:isCot?'cottage':'rocks',tx:x,ty:isCot?y-.10:y+.12,
+    scale:isCot?.45+hash(x,y,35)*.14:.5+hash(x,y,35)*.16,flipX:hash(x,y,36)>.5});
   }
+ }
+ if(isCh1()){
+  // duong chinh uon cheo tung o (vd phia nam gan tuong xanh: 11,22 ->
+  // lang 12,23 -> 13,24 -> 14,25) splat ra vet dat le dut doan. Noi
+  // bang o duong trung gian chi trong terrainGrid hien thi; MAP va
+  // gameplay (chi phi di chuyen/phong thu) giu nguyen 100%.
+  const roadLike=c=>c==='r'||c==='v'||c==='c'||c==='=';
+  const add=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   if(MAP[y][x]!=='r')continue;
+   for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){
+    const nx=x+dx,ny=y+dy;
+    if(nx<0||ny<0||nx>=W||ny>=H||!roadLike(MAP[ny][nx]))continue;
+    if(roadLike(MAP[y][nx])||roadLike(MAP[ny][x]))continue;
+    if(MAP[y][nx]==='.')add.push([nx,y]);
+    else if(MAP[ny][x]==='.')add.push([x,ny]);
+   }
+  }
+  for(const[ax,ay]of add)terrainGrid[ay*W+ax]=2;
  }
  renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props});
  dataKey=key;
@@ -15216,6 +15243,72 @@ document.addEventListener('pointermove',e=>{
   camX=gx*tile-wrap.clientWidth/2;camY=gy*tile-wrap.clientHeight/2;
   clampCam();drawMap();}catch(err){}
 },true);
+
+// ---- thu gon bang Chuan bi + dong Trinh sat sau Bat dau tran ----
+// Luc chuan bi 2 bang chiem phan tren map (che song/cau). Bam Bat dau
+// tran xong tu thu gon thanh 1 nut nho goc tren phai, lo vung song/cau;
+// bam nut mo lai panel gon xem doi hinh/muc tieu/trinh sat (chi xem,
+// chuan bi da khoa), dong lai ve nut nho, khong che map.
+let prepInfoOpen=false;
+function ensurePrepInfo(){
+ const scr=$('scr-battle');if(!scr)return null;
+ let btn=document.getElementById('prepInfoBtn');
+ if(!btn){
+  btn=document.createElement('button');btn.id='prepInfoBtn';btn.textContent='👁';
+  btn.title='Xem lại chuẩn bị & trinh sát';
+  btn.setAttribute('aria-label','Xem lại chuẩn bị và trinh sát');
+  btn.style.cssText='position:absolute;right:8px;top:48px;z-index:29;width:44px;height:44px;'+
+   'border-radius:12px;border:1.5px solid rgba(201,162,77,.9);background:rgba(16,22,10,.85);'+
+   'color:#ffe9a8;font-size:19px;line-height:1;display:none;touch-action:none';
+  btn.onclick=e=>{e.stopPropagation();prepInfoOpen=!prepInfoOpen;renderPrepInfo();};
+  scr.appendChild(btn);
+ }
+ let panel=document.getElementById('prepInfoPanel');
+ if(!panel){
+  panel=document.createElement('div');panel.id='prepInfoPanel';
+  panel.style.cssText='position:absolute;left:6px;right:6px;top:48px;z-index:32;display:none;'+
+   'max-height:42%;overflow-y:auto;-webkit-overflow-scrolling:touch;'+
+   'background:linear-gradient(rgba(43,32,16,.97),rgba(26,19,8,.98));'+
+   'border:2px solid #c9a24d;border-radius:14px;padding:8px 10px;color:#f5e6c4;'+
+   "font-family:'TLSans',system-ui,sans-serif;font-size:13px;line-height:1.45;"+
+   'box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  scr.appendChild(panel);
+ }
+ return{btn,panel};
+}
+function renderPrepInfo(){
+ const el=ensurePrepInfo();if(!el)return;
+ const{btn,panel}=el;
+ if(!prepInfoOpen){panel.style.display='none';return;}
+ let obj='',team='',gold='',scout='';
+ try{const ch=curChapter();obj=ch?ch.obj:'';}catch(e){}
+ try{gold='💰 '+G.gold;
+  team=(G.deploy||[]).map(k=>(GENS[k]?GENS[k].name:k)+
+   ' ('+((G.hires&&G.hires[k])||[]).length+' đội lính)').join(' · ');
+ }catch(e){}
+ try{const sign=document.getElementById('trapSigns');
+  scout=sign?sign.textContent.trim():'';}catch(e){}
+ if(!scout)scout='👁 Trinh sát: không có dấu hiệu lạ.';
+ panel.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
+  '<b style="color:#ffd873;font-size:14px;flex:1">⚑ Chuẩn bị — đã khóa khi bắt đầu trận</b>'+
+  '<button id="prepInfoClose" aria-label="Đóng" style="flex:none;width:38px;height:38px;'+
+  'border-radius:50%;border:1.5px solid #c9a24d;background:#3a2a14;color:#ffe9b0;'+
+  'font-size:15px">✕</button></div>'+
+  (obj?'<div style="margin-top:4px">🎯 '+obj+'</div>':'')+
+  (team?'<div style="margin-top:4px">👥 '+team+(gold?' · '+gold:'')+'</div>':'')+
+  '<div style="margin-top:6px;background:rgba(0,0,0,.28);border:1px solid rgba(201,162,77,.45);'+
+  'border-radius:10px;padding:6px 8px">'+scout+'</div>';
+ panel.style.display='block';
+ const x=document.getElementById('prepInfoClose');
+ if(x)x.onclick=e=>{e.stopPropagation();prepInfoOpen=false;renderPrepInfo();};
+}
+setInterval(()=>{try{
+ const el=ensurePrepInfo();if(!el)return;
+ const scr=$('scr-battle'),ch=curChapter(),b=B();
+ const show=!!(scr&&scr.classList.contains('on')&&ch&&ch._big5&&b&&!b.prep&&!b.over);
+ el.btn.style.display=show?'block':'none';
+ if(!show&&prepInfoOpen){prepInfoOpen=false;el.panel.style.display='none';}
+}catch(e){}},350);
 window.__MAP_PACK={isCh1,isActive:isMapPack,chapter:chapterKey,renderer:()=>renderer,
  stats:()=>renderer?{ready:renderer.ready,chunks:renderer.cache.size,
   maxChunks:renderer.maxCached,props:renderer.props.length,
