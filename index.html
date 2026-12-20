@@ -7905,6 +7905,7 @@ window.__COMPACT_STORY={fitApp};
 <script src="MapChunkRenderer.js"></script>
 <script src="skill_icons_bundle.js"></script>
 <script src="equip_icons_bundle.js"></script>
+<script src="class_promo_vfx_bundle.js"></script>
 <script>
 // ===== MAP RỘNG CHƯƠNG 1-5 (gấp ~5 lần) — BẢN CHÍNH THỨC (2026-12-19) =====
 // TINA: "tạm ổn rồi, trên vòng tròn menu thiếu ! chi tiết tướng hoặc lính,
@@ -17700,6 +17701,526 @@ if(typeof selectUnit==='function'){
 window.__TEST_ALL={open:openPanel,close:closePanel,promoteGen,promoteTroop,resetAll,counts,
  state:()=>({genState:JSON.parse(JSON.stringify(genState)),
   troopState:{...troopState},tab})};
+})();
+
+// ===== HOẠT ẢNH CHUYỂN CHỨC HOÀNH TRÁNG (cả 60 tướng, 2 lần, 2 nhánh) =====
+// Lớp cuối ghi đè playClassCeremony: mở màn dạng cũ -> tụ lực trận pháp/cột sáng
+// màu phe -> chớp biến hình tan hạt -> dạng mới hiện lớn + sprite -> danh hiệu
+// thư pháp vàng + chỉ số chạy số. Dùng lại chân dung/sprite sẵn có, hạt canvas
+// giới hạn, một vòng rAF, chạm/Bỏ qua được, không đổi tiến trình.
+(function(){
+const FAC_THEME={
+ shu:{a:'rgba(46,230,168,.55)',b:'#7dffce',main:'#2ee6a8',deep:'#0b3d2a',cols:['#2ee6a8','#ffd873','#eafff5','#37b24d']},
+ wei:{a:'rgba(77,163,255,.55)',b:'#a8d4ff',main:'#4da3ff',deep:'#0d2a52',cols:['#4da3ff','#ffd873','#eaf4ff','#2f6fd0']},
+ wu:{a:'rgba(255,90,60,.55)',b:'#ffb35c',main:'#ff6a3c',deep:'#4d1508',cols:['#ff6a3c','#ffd166','#fff3e0','#d63c1e']},
+ warlord:{a:'rgba(180,120,255,.55)',b:'#e3c2ff',main:'#b478ff',deep:'#2e1a42',cols:['#b478ff','#ffd873','#f6ecff','#7d4fd0']}};
+const P2B={0:0,1:1,2:2,4:3,5:4,6:5,7:6}; // portrait form -> battle form
+function facOf(gen){return (window.__TUYENDAI&&window.__TUYENDAI.factionOf[gen])||'warlord';}
+function kindOf(toForm){ // 1 Thống1, 2 Mãnh1, 4/6 Đại Thống, 5/7 Vô Song
+ if(toForm===1)return{branch:'A',tier:1,final:'commander'};
+ if(toForm===2)return{branch:'B',tier:1,final:'champion'};
+ if(toForm===4)return{branch:'A',tier:2,final:'grand'};
+ if(toForm===6)return{branch:'B',tier:2,final:'grand'};
+ if(toForm===5)return{branch:'A',tier:2,final:'peerless'};
+ if(toForm===7)return{branch:'B',tier:2,final:'peerless'};
+ return{branch:null,tier:0,final:'base'};}
+
+const CSS=`
+#cfx2{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;
+ z-index:90;display:none;overflow:hidden;color:#fff2d0;text-align:center;
+ background:radial-gradient(ellipse at 50% 38%,var(--cfxDeep) 0,#05070d 62%,#010204 100%)}
+#cfx2.on{display:block}
+#cfx2Canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#cfx2Front{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#cfx2Vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 0 36%,rgba(0,0,0,.78) 82%);pointer-events:none}
+#cfx2Pillar{position:absolute;left:50%;top:-6%;width:210px;height:78%;transform:translateX(-50%) scaleY(0);
+ transform-origin:top;opacity:0;pointer-events:none;
+ background:linear-gradient(90deg,transparent,var(--cfxA) 26%,rgba(255,251,232,.95) 50%,var(--cfxA) 74%,transparent);
+ filter:blur(1px)}
+#cfx2Rays{position:absolute;left:50%;top:40%;width:620px;height:620px;opacity:0;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg,var(--cfxA) 0 4deg,transparent 4deg 15deg);
+ -webkit-mask-image:radial-gradient(circle,transparent 0 18%,#000 42%,transparent 72%);
+ mask-image:radial-gradient(circle,transparent 0 18%,#000 42%,transparent 72%)}
+.cfx2Form{position:absolute;left:50%;top:132px;width:min(66vw,246px);aspect-ratio:1;
+ transform:translateX(-50%);border-radius:16px;background-color:#14100a;
+ box-shadow:0 0 0 3px #241806,0 0 0 5px rgba(201,162,77,.75),0 0 46px var(--cfxA),0 20px 38px rgba(0,0,0,.85)}
+#cfx2Old{display:none}
+#cfx2New{opacity:0}
+#cfx2Stage{position:absolute;left:50%;top:96px;width:min(90vw,344px);aspect-ratio:1;
+ transform:translateX(-50%);z-index:3;pointer-events:none;image-rendering:pixelated}
+#cfx2.done #cfx2Stage{opacity:0;transform:translateX(-50%) scale(.72);transition:all .42s ease}
+#cfx2Flash{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:6;background:#fffdf4}
+#cfx2Plate{position:absolute;left:10px;right:10px;top:38px;padding:0 104px 0 10px;box-sizing:border-box;z-index:7;pointer-events:none}
+#cfx2Kicker{font-size:11.5px;font-weight:bold;letter-spacing:2px;white-space:nowrap;color:var(--cfxB);text-shadow:0 2px 8px #000}
+#cfx2OldName{font-family:TLSerif,serif;font-size:24px;font-weight:bold;color:#ffe9a8;margin-top:3px;
+ text-shadow:0 2px 0 #6e4a12,0 4px 14px #000}
+#cfx2OldTitle{font-size:14px;color:#f3e6c8;text-shadow:0 2px 8px #000}
+#cfx2Text{position:absolute;left:10px;right:10px;top:434px;z-index:7;pointer-events:none}
+#cfx2Title{font-family:TLSerif,serif;font-size:33px;line-height:1.18;font-weight:bold;color:#ffe9a8;
+ text-shadow:0 3px 0 #6e4a12,0 0 26px var(--cfxA),0 6px 18px #000;opacity:0}
+#cfx2Title.long{font-size:27px}
+#cfx2.done #cfx2Title.long{font-size:24px}
+#cfx2Sub{font-size:15px;color:#fdf3da;text-shadow:0 2px 8px #000;opacity:0;margin-top:2px}
+#cfx2Sprite{position:absolute;left:calc(50% + 74px);top:318px;width:92px;height:92px;z-index:3;
+ background-repeat:no-repeat;image-rendering:pixelated;opacity:0;pointer-events:none;z-index:7;
+ filter:drop-shadow(0 8px 10px rgba(0,0,0,.75)) drop-shadow(0 0 14px var(--cfxA))}
+.cfx2Troop{position:absolute;top:342px;width:54px;height:64px;z-index:7;background-repeat:no-repeat;
+ image-rendering:pixelated;opacity:0;pointer-events:none}
+#cfx2TroopL{left:14px}#cfx2TroopR{right:14px;transform:scaleX(-1)}
+.cfx2Troop::after{content:attr(data-badge);position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);
+ white-space:normal;max-width:88px;text-align:center;line-height:1.15;font-size:10px;font-weight:bold;color:#ffe9a8;background:rgba(20,14,6,.92);
+ border:1px solid #c9a24d;border-radius:10px;padding:2px 6px}
+#cfx2TroopR::after{transform:translateX(-50%) scaleX(-1)}
+.cfx2Banner{position:absolute;top:118px;width:34px;height:196px;z-index:1;opacity:0;pointer-events:none;
+ transform-origin:top center}
+#cfx2BannerL{left:16px}#cfx2BannerR{right:16px}
+.cfx2Banner .pole{position:absolute;left:50%;top:0;width:4px;height:100%;transform:translateX(-50%);
+ background:linear-gradient(#8a6a2f,#4a3408);border-radius:2px}
+.cfx2Banner .cloth{position:absolute;left:50%;top:8px;width:30px;height:128px;transform:translateX(-50%);
+ background:linear-gradient(180deg,var(--cfxMain),var(--cfxDeep));
+ border:2px solid #ffd873;clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%);
+ box-shadow:0 0 18px var(--cfxA)}
+.cfx2Banner .cloth::after{content:'⚜';position:absolute;left:50%;top:34px;transform:translateX(-50%);
+ font-size:17px;color:#ffe9a8;text-shadow:0 0 8px #000}
+.cfx2Slash{position:absolute;left:50%;top:218px;width:340px;height:5px;z-index:3;opacity:0;pointer-events:none;
+ border-radius:3px;background:linear-gradient(90deg,transparent,#fffdf2 38%,var(--cfxB) 62%,transparent);
+ box-shadow:0 0 18px var(--cfxB),0 0 42px var(--cfxA)}
+#cfx2Stats{position:absolute;left:12px;right:12px;bottom:88px;z-index:7;display:flex;flex-wrap:wrap;
+ gap:7px;justify-content:center;opacity:0;pointer-events:none}
+.cfx2Stat{background:rgba(16,12,5,.9);border:1.5px solid #c9a24d;border-radius:18px;padding:6px 12px;
+ font-size:14px;font-weight:bold;box-shadow:0 4px 12px rgba(0,0,0,.55)}
+.cfx2Stat b{color:#a8e69a;font-variant-numeric:tabular-nums}
+#cfx2Skip{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:8;
+ min-height:44px;min-width:88px}
+#cfx2Result{position:absolute;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:8;
+ background:linear-gradient(rgba(36,26,13,.97),rgba(20,14,6,.98));border:2.5px solid #c9a24d;
+ border-radius:16px;padding:11px 12px;transform:translateY(135%);
+ transition:transform .4s cubic-bezier(.16,1.2,.3,1);box-shadow:0 -8px 30px rgba(0,0,0,.7)}
+#cfx2Gain{font-size:14.5px;line-height:1.5;color:#f3e6c8}
+#cfx2Gain b{color:#ffd873}
+#cfx2Btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#cfx2Btns .btn{min-height:44px;flex:1}
+#cfx2.done #cfx2Result{transform:none}
+#cfx2.done .cfx2Form{top:52px;width:172px}
+#cfx2.done #cfx2Text{top:238px}
+#cfx2.done #cfx2Title{font-size:27px;opacity:1}
+#cfx2.done #cfx2Sub{opacity:1}
+#cfx2.done #cfx2Stats{bottom:246px;opacity:1}
+#cfx2.done #cfx2Sprite{top:158px;left:calc(50% + 52px);width:76px;height:76px;opacity:1}
+#cfx2.done .cfx2Troop{top:158px;opacity:1}
+#cfx2.done #cfx2New{opacity:1;transform:translateX(-50%)}
+#cfx2.done #cfx2Old{opacity:0}
+#cfx2.done #cfx2Plate{opacity:0}
+#cfx2.done .cfx2Form,#cfx2.done #cfx2Text,#cfx2.done #cfx2Stats,#cfx2.done #cfx2Sprite,#cfx2.done .cfx2Troop{transition:all .42s cubic-bezier(.16,1.15,.3,1)}
+#cfx2Picker{position:fixed;inset:0;z-index:95;display:none;background:rgba(2,3,8,.82)}
+#cfx2Picker.on{display:flex;align-items:center;justify-content:center;padding:16px}
+#cfx2PickerBox{width:100%;max-width:400px;max-height:92dvh;overflow-y:auto;background:linear-gradient(#2a1e0e,#171006);
+ border:2.5px solid #c9a24d;border-radius:16px;padding:16px;color:#f5e6c4;text-align:center;
+ box-shadow:0 18px 50px rgba(0,0,0,.8)}
+#cfx2PickerBox h3{margin:2px 0 4px;color:#ffd873;font-family:TLSerif,serif;font-size:21px}
+#cfx2PickerBox select{width:100%;min-height:48px;font-size:16px;border-radius:10px;padding:8px;
+ background:#120d06;color:#ffe9a8;border:1.5px solid #c9a24d;margin:10px 0}
+#cfx2PickerGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cfx2PickerGrid .btn{min-height:52px}
+@media (max-height:620px){.cfx2Form{top:88px;width:min(58vw,216px)}#cfx2Text{top:322px}
+ #cfx2Sprite{top:252px}.cfx2Troop{top:276px}#cfx2Stats{bottom:104px}
+ #cfx2.done .cfx2Form{width:148px}#cfx2.done #cfx2Text{top:212px}#cfx2.done #cfx2Stats{bottom:222px}}
+`;
+let root=null,state=null;
+function build(){
+ if(root)return root;
+ document.querySelectorAll('#cfx2,#cfx2Style,#cfx2Picker').forEach(el=>el.remove());
+ const st=document.createElement('style');st.id='cfx2Style';st.textContent=CSS;
+ document.head.appendChild(st);
+ root=document.createElement('div');root.id='cfx2';root.setAttribute('aria-live','polite');
+ root.innerHTML=
+  '<canvas id="cfx2Canvas"></canvas><div id="cfx2Rays"></div><div id="cfx2Pillar"></div>'+
+  '<div class="cfx2Banner" id="cfx2BannerL"><div class="pole"></div><div class="cloth"></div></div>'+
+  '<div class="cfx2Banner" id="cfx2BannerR"><div class="pole"></div><div class="cloth"></div></div>'+
+  '<div class="cfx2Form" id="cfx2Old"></div><div class="cfx2Form" id="cfx2New"></div>'+
+  '<canvas id="cfx2Stage" width="384" height="384"></canvas>'+
+  '<canvas id="cfx2Front" style="position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none"></canvas>'+
+  '<div class="cfx2Troop" id="cfx2TroopL"></div><div class="cfx2Troop" id="cfx2TroopR"></div>'+
+  '<div id="cfx2Sprite"></div>'+
+  '<div class="cfx2Slash" id="cfx2Slash1"></div><div class="cfx2Slash" id="cfx2Slash2"></div>'+
+  '<div id="cfx2Vig"></div><div id="cfx2Flash"></div>'+
+  '<div id="cfx2Plate"><div id="cfx2Kicker"></div><div id="cfx2OldName"></div><div id="cfx2OldTitle"></div></div>'+
+  '<div id="cfx2Text"><div id="cfx2Title"></div><div id="cfx2Sub"></div></div>'+
+  '<div id="cfx2Stats"></div>'+
+  '<button class="btn small" id="cfx2Skip">Bỏ qua ≫</button>'+
+  '<div id="cfx2Result"><div id="cfx2Gain"></div><div id="cfx2Btns"></div></div>';
+ document.body.appendChild(root);
+ root.querySelector('#cfx2Skip').onclick=e=>{e.stopPropagation();finish();};
+ root.addEventListener('pointerdown',e=>{
+  if(state&&state.phase==='play'&&!e.target.closest('button'))finish();});
+ return root;}
+const $2=id=>document.getElementById(id);
+function clearFront(){
+ if(root)root.style.transform='';
+ const fcv=$2('cfx2Front');
+ if(fcv)fcv.getContext('2d').clearRect(0,0,fcv.width,fcv.height);}
+function closeAll(){
+ if(state&&state.raf)cancelAnimationFrame(state.raf);
+ state=null;clearFront();
+ if(root){root.classList.remove('on','done');root.dataset.phase='closed';}
+ const old=document.getElementById('classFx');
+ if(old)old.classList.remove('on','play','done');}
+function finish(){
+ if(!state||state.phase==='done')return;
+ if(state.raf)cancelAnimationFrame(state.raf);
+ state.phase='done';clearFront();
+ const cv=$2('cfx2Canvas');if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+ for(const id of['cfx2Old','cfx2New','cfx2Pillar','cfx2Rays','cfx2Flash','cfx2Title','cfx2Sub',
+   'cfx2Stats','cfx2Sprite','cfx2TroopL','cfx2TroopR','cfx2BannerL','cfx2BannerR',
+   'cfx2Slash1','cfx2Slash2','cfx2Plate','cfx2Stage',
+   'cfx2Stage']){
+  const el=$2(id);if(el){el.style.opacity='';el.style.transform='';el.style.filter='';}}
+ $2('cfx2Old').style.opacity='0';
+ $2('cfx2BannerL').style.opacity=state.cmd?'1':'0';
+ $2('cfx2BannerR').style.opacity=state.cmd?'1':'0';
+ $2('cfx2Skip').style.display='none';
+ document.querySelectorAll('#cfx2Stats b').forEach(el=>{el.textContent=el.dataset.to;});
+ root.classList.add('done');root.dataset.phase='done';}
+function ceremonySound(kind){
+ try{
+  const t2=kind.tier===2;
+  // tia lửa vàng leng keng nhẹ lúc trắng dần
+  [523,784,1046,1318,1568,2093].forEach((f,i)=>
+   setTimeout(()=>beep(f,.16,'sine',.028),420+i*180));
+  noiseSweep(.9,.014,2600,5200,.55);
+  drumHit(.5,.08);drumHit(1.05,.1);
+  // bùng trầm đúng chớp trắng 1,55s
+  drumHit(1.55,t2?.34:.27);
+  noiseHit(.45,.1,1200,1.55);
+  toneSweep(340,40,.65,'sine',.15,1.55);
+  // chuông ngân lúc màu dạng mới hiện dần
+  [659,784,1046,1318].forEach((f,i)=>
+   setTimeout(()=>beep(f,.5,'triangle',.065),2320+i*150));
+  if(t2)[1046,1568,2093].forEach((f,i)=>
+   setTimeout(()=>beep(f,.55,'sine',.05),2960+i*140));
+ }catch(e){}}
+function cleanIsolated(c){
+ // xóa mảnh sprite lạ lọt từ ô bên cạnh trong sheet (cụm alpha nhỏ
+ // tách rời thân chính) để hoạt cảnh không còn phần thừa lơ lửng
+ try{
+  const x=c.getContext('2d',{willReadFrequently:true});
+  const img=x.getImageData(0,0,192,192),d=img.data;
+  const seen=new Uint8Array(192*192),comps=[];
+  for(let i=0;i<192*192;i++){
+   if(seen[i]||d[i*4+3]<=90)continue;
+   const stack=[i];seen[i]=1;const comp=[];
+   while(stack.length){const j=stack.pop();comp.push(j);
+    const jx=j%192,jy=(j/192)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+     const nx=jx+dx,ny=jy+dy;
+     if(nx<0||ny<0||nx>=192||ny>=192)continue;
+     const k=ny*192+nx;
+     if(!seen[k]&&d[k*4+3]>90){seen[k]=1;stack.push(k);}}}
+   comps.push(comp);}
+  if(comps.length>1){
+   const box=comp=>{let x0=999,x1=-1,y0=999,y1=-1;
+    for(const j of comp){const jx=j%192,jy=(j/192)|0;
+     if(jx<x0)x0=jx;if(jx>x1)x1=jx;if(jy<y0)y0=jy;if(jy>y1)y1=jy;}
+    return{x0,x1,y0,y1};};
+   const main=comps.reduce((a,b)=>b.length>a.length?b:a),mb=box(main);
+   for(const comp of comps){if(comp===main)continue;
+    const b=box(comp);
+    const dx=Math.max(mb.x0-b.x1,b.x0-mb.x1,0);
+    const dy=Math.max(mb.y0-b.y1,b.y0-mb.y1,0);
+    // cụm nhỏ hoặc tách xa thân chính = mảnh lọt ô bên / nhân vật thừa
+    if(comp.length<main.length*0.04||Math.hypot(dx,dy)>16||
+     (comp.length<main.length*0.2&&(b.x0<=32||b.x1>=158)))
+     for(const j of comp)d[j*4+3]=0;}
+   for(let i=0;i<192*192;i++)if(d[i*4+3]<70)d[i*4+3]=0; // cầu alpha mờ nối mảnh thừa
+   x.putImageData(img,0,0);}
+ }catch(e){}
+ return c;}
+function renderPix(gen,battleForm){
+ // Sprite dạng chuyển chức VẼ RIÊNG từng tướng (2026-12-18 TINA chốt):
+ // dáng/trang phục đổi thật như GIF mẫu, hình liền mạch không overlay
+ // phụ kiện lệch (lỗi mũ chuông/chấm giữa thân đã bỏ hẳn).
+ const c=document.createElement('canvas');c.width=c.height=192;
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ const S=138,cx=96,cy=104;
+ try{
+  const fc=(battleForm&&window.__classSpriteCell)
+   ?window.__classSpriteCell(gen,battleForm):null;
+  if(fc){
+   const h=S*1.30,w=h*fc.sw/fc.sh;
+   x.drawImage(fc.img,fc.sx,fc.sy,fc.sw,fc.sh,cx-w/2,cy+66-h,w,h);
+  }else{
+   const r=spriteRowOf(SPRITE_KEYS,gen);
+   const insetL=gen==='dianwei'?11:4,insetR=gen==='huaxiong'?15:4;
+   x.drawImage(IMG.sprites,insetL,r*SPH+2,SPW-insetL-insetR,SPH-4,
+    cx-S/2,cy-S*0.58,S,S*SPH/SPW);
+  }
+ }catch(e){}
+ return cleanIsolated(c);}
+function whiteOf(src){
+ const c=document.createElement('canvas');c.width=c.height=192;
+ const x=c.getContext('2d');x.drawImage(src,0,0);
+ x.globalCompositeOperation='source-in';x.fillStyle='#ffffff';
+ x.fillRect(0,0,192,192);return c;}
+function play(o){
+ build();closeAll();
+ const gen=o.gen,g=GENS[gen]||{name:gen,title:''};
+ const kind=kindOf(o.toForm);
+ const fac=facOf(gen),theme=FAC_THEME[fac]||FAC_THEME.warlord;
+ const gold=kind.final==='grand',peerless=kind.final==='peerless';
+ const main=gold?'#ffd873':peerless?'#e8b93c':theme.main;
+ const cols=gold?['#ffd873','#fff3c4','#e8b93c','#fffdf2']
+  :peerless?['#ffd873','#ffffff','#c9a24d','#8a6a2f']:theme.cols;
+ root.style.setProperty('--cfxA',gold?'rgba(255,216,115,.6)':theme.a);
+ root.style.setProperty('--cfxB',gold||peerless?'#ffe9a8':theme.b);
+ root.style.setProperty('--cfxMain',main);
+ root.style.setProperty('--cfxDeep',peerless?'#17130a':gold?'#6e4d05':theme.deep);
+ root.dataset.gen=gen;root.dataset.fromForm=o.fromForm;root.dataset.toForm=o.toForm;
+ root.dataset.title=o.title||'';root.dataset.phase='play';
+ root.dataset.faction=fac;root.dataset.kind=kind.final;
+ const size=Math.min(246,Math.floor(Math.min(innerWidth,430)*0.66));
+ $2('cfx2Old').style.cssText=classPortraitStyle(gen,o.fromForm,size);
+ $2('cfx2New').style.cssText=classPortraitStyle(gen,o.toForm,size);
+ $2('cfx2Sprite').style.cssText=classSpriteStyle(gen,P2B[o.toForm]||0,0); // sprite dạng mới vẽ riêng
+ const pixOldC=renderPix(gen,P2B[o.fromForm]||0);
+ const pixNewC=renderPix(gen,P2B[o.toForm]||0);
+ const pixOldW=whiteOf(pixOldC),pixNewW=whiteOf(pixNewC);
+ const tg=o.troopGrade||{tier:kind.tier,branch:kind.branch};
+ const tInfo=troopGradeInfo('bo',tg),tInfo2=troopGradeInfo('ky',tg);
+ $2('cfx2TroopL').style.cssText=spriteStyle('bo_p',2,54);
+ $2('cfx2TroopR').style.cssText=spriteStyle('ky_p',2,54);
+ $2('cfx2TroopL').dataset.badge=tInfo.name;
+ $2('cfx2TroopR').dataset.badge=tInfo2.name;
+ const glow='drop-shadow(0 0 '+(kind.tier===2?13:8)+'px '+main+')';
+ $2('cfx2TroopL').style.filter=kind.tier?glow:'';
+ $2('cfx2TroopR').style.filter=kind.tier?glow:'';
+ $2('cfx2Kicker').textContent=o.kicker||'';
+ $2('cfx2OldName').textContent=g.name;
+ $2('cfx2OldTitle').textContent=formTitle(gen,P2B[o.fromForm]||0);
+ $2('cfx2Title').textContent=o.title||'';
+ $2('cfx2Title').classList.toggle('long',(o.title||'').length>22);
+ $2('cfx2Sub').textContent=o.sub||'';
+ $2('cfx2Stats').innerHTML=(o.stats||[]).map(([label,from,to])=>
+  '<span class="cfx2Stat">'+label+' <b data-from="'+from+'" data-to="'+to+'">'+from+'</b>'+
+  (to!==from?' <span style="color:'+(to>from?'#a8e69a':'#ff9a7a')+'">'+
+   (to>from?'▲':'▼')+Math.abs(to-from)+'</span>':'')+'</span>').join('');
+ $2('cfx2Gain').innerHTML=o.gainHtml||'';
+ const btns=$2('cfx2Btns');btns.innerHTML='';
+ (o.buttons||[{label:'Tiếp tục ▶',primary:true}]).forEach(btn=>{
+  const b=document.createElement('button');
+  b.className='btn'+(btn.primary?' primary':'');b.textContent=btn.label;
+  b.onclick=e=>{e.stopPropagation();SFX.tap();closeAll();btn.action&&btn.action();};
+  btns.appendChild(b);});
+ $2('cfx2Skip').style.display='';
+ root.classList.remove('done');root.classList.add('on');
+ ceremonySound(kind);
+ const cv=$2('cfx2Canvas'),ctx=cv.getContext('2d');
+ const W=cv.width=root.clientWidth||375,H=cv.height=root.clientHeight||667;
+ const cx=W/2,cy=262,baseY=392;
+ const cmd=kind.final==='commander'||kind.final==='grand';
+ const DUR=kind.tier===2?3600:3400,BURST=1550;
+ const reducedMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const vfxEl=window.PromoVFX?window.PromoVFX.elementOf(gen,kind.branch,kind.tier===2):'dragon';
+ const vfxEng=window.PromoVFX?window.PromoVFX.createEngine(vfxEl,kind.tier===2):null;
+ if(window.PromoVFX&&!reducedMotion)window.PromoVFX.playSfx(vfxEl,kind.tier===2);
+ const fcv=$2('cfx2Front'),fctx=fcv?fcv.getContext('2d'):null;
+ if(fcv){fcv.width=W;fcv.height=H;}
+ root.dataset.element=vfxEl;
+ const NP=kind.tier===2?64:48;
+ const parts=Array.from({length:NP},(_,i)=>({a:Math.random()*6.283,
+  r:16+Math.random()*size*.66,y:baseY-Math.random()*size*.3,
+  v:.5+Math.random()*1.4,s:1.1+Math.random()*2.7,c:i%4===3?main:'#ffd873',
+  ph:Math.random()*6.283,burst:false,vx:0,vy:0}));
+ state={phase:'play',raf:0,gen,fromForm:o.fromForm,toForm:o.toForm,title:o.title,cmd,element:vfxEl};
+ const reduced=reducedMotion;
+ const t0=performance.now();
+ const clamp01=v=>Math.max(0,Math.min(1,v));
+ const ease=v=>1-Math.pow(1-clamp01(v),3);
+ const frame=now=>{
+  if(!state||state.phase!=='play')return;
+  const t=reduced?DUR:now-t0;
+  // nhịp GIF: idle -> trắng dần từng nấc -> chớp trắng -> bóng trắng đổi dáng
+  // -> màu dạng mới hiện dần -> idle dạng mới
+  const step=v=>Math.floor(clamp01(v)*9)/9; // trắng từng nấc pixel, vẫn mượt
+  const whiten=step((t-480)/1020);
+  const morph=ease((t-1680)/560);
+  const colorIn=ease((t-2280)/760);
+  const bob=Math.sin(t/340)*4;
+  const stage=$2('cfx2Stage'),sx=stage.getContext('2d');
+  sx.clearRect(0,0,384,384);sx.imageSmoothingEnabled=false;
+  const sc=0.96+0.04*ease(t/500)+0.03*Math.sin(clamp01((t-1500)/700)*3.1416);
+  const dw=384*sc,dh=384*sc,dx=(384-dw)/2,dy=(384-dh)/2+bob;
+  // bóng đổ dưới chân, cùng đường chân mọi dạng
+  sx.save();sx.fillStyle='rgba(0,0,0,.62)';
+  sx.beginPath();sx.ellipse(192,338+bob*0.3,86*(1-bob*0.008),15,0,0,7);sx.fill();sx.restore();
+  const layer=(img,a)=>{if(a<=0.003)return;sx.save();sx.globalAlpha=Math.min(1,a);
+   sx.shadowColor='rgba(0,0,0,.75)';sx.shadowBlur=14;sx.shadowOffsetY=9;
+   sx.drawImage(img,dx,dy,dw,dh);sx.restore();};
+  layer(pixOldC,clamp01(t/360)*(1-whiten)*(t<1680?1:0));
+  layer(pixOldW,whiten*(1-morph));
+  layer(pixNewW,morph*(1-colorIn));
+  if(colorIn>0.003){sx.save();sx.globalAlpha=colorIn;
+   sx.shadowColor=main;sx.shadowBlur=26;sx.shadowOffsetY=0;
+   sx.drawImage(pixNewC,dx,dy,dw,dh);sx.restore();}
+  // chớp trắng ngắn toàn màn hình
+  const baseFlash=t<1470?0:t<1550?(t-1470)/80:Math.max(0,1-(t-1550)/300);
+  $2('cfx2Flash').style.opacity=String(baseFlash);
+  // chân dung chỉ hiện ở kết màn
+  $2('cfx2New').style.opacity='0';
+  $2('cfx2Plate').style.opacity=String(clamp01(t/420)*(1-clamp01((t-1400)/300)));
+  // hào quang phe nhẹ + cột sáng mờ sau sprite
+  const charge=ease((t-480)/1020),settle=ease((t-2600)/700);
+  const pil=$2('cfx2Pillar');
+  pil.style.opacity=vfxEng?'0':String(0.34*charge*(1-0.5*settle));
+  pil.style.transform='translateX(-50%) scaleY('+charge+') scaleX(0.8)';
+  const rays=$2('cfx2Rays');
+  rays.style.opacity=vfxEng?'0':String(0.34*colorIn*(1-0.4*settle));
+  rays.style.transform='translate(-50%,-50%) rotate('+(-10+18*colorIn+t*0.003)+'deg) scale('+
+   (0.7+0.3*colorIn)+')';
+  // cờ lệnh Thống Soái / vệt chém Mãnh Tướng: nhẹ, sau khi hiện dạng mới
+  const ban=ease((t-2350)/550);
+  for(const id of['cfx2BannerL','cfx2BannerR']){
+   const el=$2(id);
+   el.style.opacity=cmd&&!vfxEng?String(0.9*ban):'0';
+   el.style.transform='scaleY('+(0.3+0.7*ban)+') rotate('+
+    (Math.sin(t/420+(id.endsWith('L')?0:2.1))*2.2)+'deg)';}
+  const slash=(id,delay,ang)=>{
+   const el=$2(id),u=clamp01((t-delay)/430);
+   el.style.opacity=cmd||vfxEng?'0':String(u>0&&u<1?Math.sin(u*3.1416)*0.9:0);
+   el.style.transform='translateX('+(-50+(-46+92*u))+'%) rotate('+ang+'deg) scaleX('+
+    (0.35+0.75*Math.sin(u*3.1416))+')';};
+  slash('cfx2Slash1',2380,-24);slash('cfx2Slash2',2560,19);
+  // sprite nhỏ + lính hai bên chỉ ở kết màn
+  $2('cfx2Sprite').style.opacity='0';
+  $2('cfx2TroopL').style.opacity='0';
+  $2('cfx2TroopR').style.opacity='0';
+  // danh hiệu + chỉ số hiện cuối nhịp
+  const tit=ease((t-2720)/520);
+  const titEl=$2('cfx2Title');
+  titEl.style.opacity=String(tit);
+  titEl.style.transform='translateY('+((1-tit)*20)+'px) scale('+(0.8+0.24*tit)+')';
+  $2('cfx2Sub').style.opacity=String(ease((t-2880)/460));
+  $2('cfx2Stats').style.opacity=String(ease((t-2960)/420));
+  if(t>3000){const u=ease((t-3000)/520);
+   document.querySelectorAll('#cfx2Stats b').forEach(el=>{
+    const from=+el.dataset.from,to=+el.dataset.to;
+    el.textContent=Math.round(from+(to-from)*u);});}
+  // VFX 5 hệ nguyên tố 2 lớp: ctx vẽ sau sprite, fctx bay trước mặt (3D)
+  ctx.clearRect(0,0,W,H);
+  if(vfxEng&&fctx){
+   const r=vfxEng.render(ctx,fctx,W,H,t,DUR,cx,cy,baseY+12);
+   if(r.flash>0.02)$2('cfx2Flash').style.opacity=String(Math.max(baseFlash,r.flash));
+   root.style.transform=r.shake>0.2
+    ?'translateX(-50%) translate('+((Math.random()-.5)*r.shake).toFixed(1)+'px,'+
+     ((Math.random()-.5)*r.shake).toFixed(1)+'px)':'';
+  }else if(fctx)fctx.clearRect(0,0,W,H);
+  if(t>=DUR){finish();return;}
+  state.raf=requestAnimationFrame(frame);};
+ state.raf=requestAnimationFrame(frame);}
+// ---------- demo picker: xem hoạt cảnh mọi tướng, không đổi tiến trình ----------
+const PATHS=[
+ {label:'⚜ Thống Soái · lần 1',fromBranch:null,fromTier2:null,toBranch:'A',toTier2:null},
+ {label:'⚔ Mãnh Tướng · lần 1',fromBranch:null,fromTier2:null,toBranch:'B',toTier2:null},
+ {label:'👑 Đại Thống Soái · lần 2',fromBranch:'A',fromTier2:null,toBranch:'A',toTier2:'A'},
+ {label:'⚜ Thống → Vô Song · lần 2',fromBranch:'A',fromTier2:null,toBranch:'A',toTier2:'B'},
+ {label:'👑 Mãnh → Đại Thống · lần 2',fromBranch:'B',fromTier2:null,toBranch:'B',toTier2:'A'},
+ {label:'🔥 Vô Song · lần 2',fromBranch:'B',fromTier2:null,toBranch:'B',toTier2:'B'}];
+function demo(gen,pathIdx){
+ const p=PATHS[pathIdx],g=GENS[gen],tree=CLASS_TREE[gen];
+ const before=ctStats(gen,p.fromBranch,p.fromTier2);
+ const after=ctStats(gen,p.toBranch,p.toTier2);
+ const title=p.toTier2?tree.t2[p.toBranch][p.toTier2==='A'?0:1]
+  :tree.branches.find(x=>x.id===p.toBranch).name;
+ const tag=p.toTier2?TIER2_TAGS[p.toTier2==='A'?0:1]
+  :(p.toBranch==='A'?'THỐNG SOÁI':'MÃNH TƯỚNG');
+ play({gen,fromForm:ctFormIndex(p.fromBranch,p.fromTier2),
+  toForm:ctFormIndex(p.toBranch,p.toTier2),
+  kicker:(p.toTier2?'CHUYỂN CHỨC LẦN 2':'CHUYỂN CHỨC LẦN 1')+' · XEM THỬ',
+  title,sub:g.name+' — '+tag,
+  stats:[['Máu',before.hp,after.hp],['Công',before.at,after.at],['Thủ',before.df,after.df],
+   ['Vùng',before.radius,after.radius],['Đội lính',before.cap,after.cap],['MP',before.mp,after.mp]],
+  troopGrade:{tier:p.toTier2?2:1,branch:p.toBranch},
+  gainHtml:'<b>'+g.name+'</b> chuyển thành <b>'+title+'</b> ('+tag+').<br>'+
+   'Kỹ năng: <b>'+after.skill+'</b> · Phép: <b>'+after.spell+'</b><br>'+
+   '<span style="font-size:12.5px;color:#cbb98a">Xem thử hoạt cảnh — không áp vào ván, tiến trình đã lưu không đổi.</span>',
+  buttons:[{label:'↻ Xem lại',action:()=>demo(gen,pathIdx)},
+   {label:'Đóng',primary:true,action:()=>openPicker(gen)}]});}
+let picker=null;
+function openPicker(selGen){
+ build();
+ if(!picker){
+  picker=document.createElement('div');picker.id='cfx2Picker';
+  const facs={shu:'🟢 Thục Hán',wei:'🔵 Tào Ngụy',wu:'🔴 Đông Ngô',warlord:'🟡 Quần Hùng'};
+  const opts=Object.keys(facs).map(f=>'<optgroup label="'+facs[f]+'">'+
+   Object.keys(window.__TUYENDAI.factionOf).filter(id=>facOf(id)===f)
+    .map(id=>'<option value="'+id+'">'+GENS[id].name+' — '+GENS[id].title+'</option>').join('')+
+   '</optgroup>').join('');
+  picker.innerHTML='<div id="cfx2PickerBox"><h3>✨ Hoạt cảnh chuyển chức</h3>'+
+   '<div>Chọn tướng rồi bấm dạng muốn xem — cả 60 tướng, xem thử không đổi tiến trình.</div>'+
+   '<select id="cfx2PickerSel" aria-label="Chọn tướng">'+opts+'</select>'+
+   '<div id="cfx2PickerGrid">'+PATHS.map((p,i)=>
+    '<button class="btn" data-cfx2path="'+i+'">'+p.label+'</button>').join('')+'</div>'+
+   '<button class="btn primary" id="cfx2PickerClose" style="margin-top:10px;min-width:160px;min-height:44px">Đóng</button></div>';
+  document.body.appendChild(picker);
+  picker.querySelector('#cfx2PickerClose').onclick=()=>picker.classList.remove('on');
+  picker.addEventListener('pointerdown',e=>{if(e.target===picker)picker.classList.remove('on');});
+  picker.querySelectorAll('[data-cfx2path]').forEach(b=>b.onclick=()=>{
+   const gen=picker.querySelector('#cfx2PickerSel').value;
+   picker.classList.remove('on');demo(gen,+b.dataset.cfx2path);});}
+ if(selGen)picker.querySelector('#cfx2PickerSel').value=selGen;
+ picker.classList.add('on');}
+function addDemoButtons(){
+ document.querySelectorAll('#btnCfx2Demo,#btnCfx2DemoRoster').forEach(el=>el.remove());
+ const tb=document.getElementById('titleBtns');
+ if(tb&&!document.getElementById('btnCfx2Demo')){
+  const b=document.createElement('button');
+  b.className='btn';b.id='btnCfx2Demo';b.textContent='✨ Hoạt cảnh chuyển chức';
+  b.onclick=()=>{SFX.tap();openPicker();};
+  const ref=document.getElementById('btnClassTest');
+  if(ref&&ref.parentNode===tb)ref.after(b);else tb.appendChild(b);}
+ const roster=document.getElementById('scr-roster');
+ if(roster&&!document.getElementById('btnCfx2DemoRoster')){
+  const b=document.createElement('button');
+  b.className='btn primary';b.id='btnCfx2DemoRoster';
+  b.textContent='✨ Xem hoạt cảnh chuyển chức (60 tướng)';
+  b.style.cssText='display:block;margin:0 auto 12px;min-height:44px';
+  b.onclick=()=>{SFX.tap();openPicker();};
+  const h=roster.querySelector('h2');
+  if(h)h.after(b);else roster.prepend(b);}}
+addDemoButtons();
+new MutationObserver(()=>addDemoButtons()).observe(document.body,{childList:true,subtree:false});
+const _initTitle2=initTitle;
+initTitle=function(){_initTitle2();addDemoButtons();};
+// ghi đè hoạt cảnh cũ ở mọi đường gọi (chuyển chức thật + mục test)
+playClassCeremony=play;
+closeClassFx=closeAll;
+skipClassFx=finish;
+function audit(){
+ const ids=Object.keys(window.__TUYENDAI.factionOf);
+ const paths=[[null,null,'A',null],[null,null,'B',null],
+  ['A',null,'A','A'],['A',null,'A','B'],['B',null,'B','A'],['B',null,'B','B']];
+ let bad=[];
+ for(const id of ids){
+  if(!GENS[id]||!CLASS_TREE[id]){bad.push(id+':thiếu dữ liệu');continue;}
+  for(const[fb,ft,tb,tt]of paths){
+   const from=classPortraitStyle(id,ctFormIndex(fb,ft),120);
+   const to=classPortraitStyle(id,ctFormIndex(tb,tt),120);
+   if(!from||!to||from===to)bad.push(id+':'+fb+ft+'->'+tb+tt+' ảnh');
+   const spFrom=classSpriteStyle(id,P2B[ctFormIndex(fb,ft)]||0,0);
+   const spTo=classSpriteStyle(id,P2B[ctFormIndex(tb,tt)]||0,0);
+   if(!spFrom||!spTo||spFrom===spTo)bad.push(id+':'+fb+ft+'->'+tb+tt+' sprite');
+   const title=tt?CLASS_TREE[id].t2[tb][tt==='A'?0:1]
+    :CLASS_TREE[id].branches.find(x=>x.id===tb).name;
+   if(!title)bad.push(id+':'+tb+tt+' danh hiệu');}}
+ // ảnh dạng mới phải khác nhau giữa các tướng (cột sheet riêng)
+ const seen=new Map();let dup=0;
+ for(const id of ids)for(const f of[1,2,4,5,6,7]){
+  const s=classPortraitStyle(id,f,120),key=f+'|'+s;
+  if(seen.has(key))dup++;seen.set(key,id);}
+ return{gens:ids.length,paths:paths.length,checks:ids.length*paths.length,
+  bad:bad.slice(0,20),badCount:bad.length,dupPortraits:dup};}
+window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,renderPix,
+ state:()=>state&&{phase:state.phase,gen:state.gen,fromForm:state.fromForm,
+  toForm:state.toForm,title:state.title,element:state.element}};
 })();
 
 </script></body></html>
