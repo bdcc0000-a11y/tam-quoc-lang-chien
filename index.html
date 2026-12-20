@@ -16481,4 +16481,255 @@ window.__AMBUSH_DLG={show,scan,linesFor,
  specific:Object.keys(SPECIFIC),generic:GENERIC.length};
 })();
 
+// ===== EXP POPUP + NUA EXP KHI DICH BO CHAY (TINA 2026-12-20) =====
+// "moi khi giet dich hien exp nhan dc len cho ng choi thay, giet tuong,
+//  linh bo chay cung dc exp nhung dc 1/2 thoi"
+// - Chu bay +EXP vang tren dau tuong nhan (danh thuong/skill, so that
+//   sau bonus cay Chi Huy), len cap hien ro LÊN CẤP LvX.
+// - Tuong dich guc -> toan doi rut lui (dealDamage dat dead=true cho
+//   linh): moi doi bo chay +8 EXP (1/2 cua 16 giet linh) cho tuong
+//   gay don ket lieu, gop thanh 1 popup "+N EXP · X doi bo chay".
+// - Dich tu rut lui: tuong yeu mau rut ve hoi mau (aiAct _retreatHealed),
+//   linh yeu mau rut ve ke tuong, tuong gia rut (fakeRetreat toast) ->
+//   nua EXP giet tuong ung (tuong 18 = 35/2 lam tron, linh 8 = 16/2)
+//   cho tuong ta gay ap luc (don cuoi, khong co thi tuong ta gan nhat).
+//   Moi don vi chi nhan EXP bo chay 1 lan/tran (_fleeExp) - khong farm.
+// - Linh ta ket lieu / phan don ket lieu: EXP ve tuong chi huy nhu
+//   tuong tu danh (truoc day chi tuong tu danh moi co EXP).
+(function(){
+'use strict';
+const FLEE_GEN=18,FLEE_TROOP=8; // 1/2 EXP giet tuong 35 / linh 16
+let combatCtx=null; // {genId} dang trong executeAttack/castSkill cua ta
+let fleeLabel=null; // nhan popup cho grantXp bo chay ke tiep
+const stats={popups:0,fleeAwards:0,routAwards:0,last:null};
+window.__EXP_POP={stats,FLEE_GEN,FLEE_TROOP};
+
+// ---------- chu bay +EXP tren dau tuong ----------
+function ensureLayer(){
+ let el=document.getElementById('expPopLayer');
+ if(el)return el;
+ const st=document.createElement('style');
+ st.textContent=`
+ #expPopLayer{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
+ .expPop{position:absolute;transform:translate(-50%,0);text-align:center;
+  font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:19px;
+  color:#ffd873;text-shadow:0 2px 3px #000,0 0 9px rgba(246,201,103,.85),-1px 0 0 #3a2408,1px 0 0 #3a2408;
+  white-space:nowrap;animation:expPopUp 1.7s ease-out forwards}
+ .expPop small{display:block;font-size:12.5px;font-weight:800;color:#ffe9b0;letter-spacing:.02em}
+ .expPop.lv{font-size:23px;color:#fff0b8}
+ .expPop.lv small{font-size:14px;color:#ffd873}
+ @keyframes expPopUp{0%{opacity:0;transform:translate(-50%,8px) scale(.82)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1.12)}
+  26%{transform:translate(-50%,-7px) scale(1)}
+  78%{opacity:1}100%{opacity:0;transform:translate(-50%,-44px) scale(1)}}`;
+ document.head.appendChild(st);
+ el=document.createElement('div');el.id='expPopLayer';
+ document.body.appendChild(el);return el;
+}
+function unitOf(gen){
+ try{
+  const us=(typeof B==='function'&&B()&&B().units)||[];
+  return us.find(u=>u.faction==='player'&&u.general&&u.genId===gen)
+      || us.find(u=>u.faction==='player'&&u.genId===gen)||null;
+ }catch(e){return null;}
+}
+function showPop(gen,gain,label,lvUp){
+ if(!gain||gain<=0)return;
+ const layer=ensureLayer();
+ const u=unitOf(gen);
+ let x=innerWidth/2,y=innerHeight*0.42;
+ try{
+  const wrap=document.getElementById('mapWrap');
+  if(u&&wrap&&typeof tile==='number'){
+   const r=wrap.getBoundingClientRect();
+   x=r.left+(u.x+0.5)*tile-(typeof camX==='number'?camX:0);
+   y=r.top+u.y*tile-(typeof camY==='number'?camY:0)-8;
+  }
+ }catch(e){}
+ const stack=[...layer.querySelectorAll('.expPop')].filter(p=>p.dataset.gen===gen).length;
+ if(stack>0&&!showPop._now){setTimeout(()=>{showPop._now=1;showPop(gen,gain,label,lvUp);showPop._now=0;},stack*550);return;}
+ x=Math.max(104,Math.min(innerWidth-104,x));
+ y=Math.max(54,Math.min(innerHeight-70,y-stack*44));
+ const d=document.createElement('div');
+ d.className='expPop'+(lvUp?' lv':'');d.dataset.gen=gen;
+ d.style.left=x+'px';d.style.top=y+'px';
+ d.innerHTML='+'+gain+' EXP'
+  +(lvUp?'<small>⭐ LÊN CẤP Lv'+lvUp+'!</small>'
+        :(label?'<small>'+label+'</small>':''));
+ layer.appendChild(d);
+ stats.popups++;stats.last={gen,gain,label:label||null,lvUp:lvUp||0};
+ setTimeout(()=>{try{d.remove();}catch(e){}},1800);
+}
+
+// ---------- boc grantXp: hien so that sau bonus + len cap ----------
+if(typeof grantXp==='function'){
+ const _grantXp=grantXp;
+ grantXp=function(gen,amt){
+  let before=null;
+  try{
+   const r=(G&&G.roster&&G.roster[gen])||null;
+   if(r)before={level:r.level||1,total:r.totalXp||0};
+  }catch(e){}
+  const label=fleeLabel;fleeLabel=null;
+  const inCombat=!!(combatCtx&&combatCtx.genId===gen);
+  const r=_grantXp.apply(this,arguments);
+  try{
+   const ro=(G&&G.roster&&G.roster[gen])||null;
+   if(before&&ro&&(inCombat||label)){
+    const gain=Math.max(0,(ro.totalXp||0)-before.total);
+    const lvUp=(ro.level||1)>before.level?ro.level:0;
+    if(gain>0)showPop(gen,gain,label,lvUp);
+   }
+  }catch(e){}
+  return r;
+ };
+}
+function awardFlee(gen,amt,label){
+ if(!gen||!amt)return;
+ fleeLabel=label;
+ try{grantXp(gen,amt);}catch(e){}
+ fleeLabel=null;
+ stats.fleeAwards++;
+}
+function pressureGen(enemy){
+ // tuong ta gay ap luc: don cuoi ghi tren don vi dich, khong co thi gan nhat
+ if(enemy&&enemy._lastHitBy)return enemy._lastHitBy;
+ try{
+  const gens=alive().filter(u=>u.faction==='player'&&u.general);
+  if(!gens.length||!enemy)return null;
+  gens.sort((a,b)=>(Math.abs(a.x-enemy.x)+Math.abs(a.y-enemy.y))
+                  -(Math.abs(b.x-enemy.x)+Math.abs(b.y-enemy.y)));
+  return gens[0].genId;
+ }catch(e){return null;}
+}
+function fleeAwardOnce(enemy,amt,label){
+ if(!enemy||enemy._fleeExp||enemy.dead)return false;
+ const gen=pressureGen(enemy);if(!gen)return false;
+ enemy._fleeExp=1;
+ awardFlee(gen,amt,label);
+ return true;
+}
+
+// ---------- doi linh bo chay khi tuong dich guc ----------
+if(typeof dealDamage==='function'){
+ const _dealDamage=dealDamage;
+ dealDamage=function(u,dmg){
+  let routTroops=[];
+  try{
+   if(u&&u.general&&u.faction==='enemy'&&!u.dead&&u.hp-dmg<=0&&typeof B==='function'&&B())
+    routTroops=B().units.filter(t=>t.genId===u.genId&&t.faction==='enemy'&&!t.general&&!t.dead);
+  }catch(e){}
+  const r=_dealDamage.apply(this,arguments);
+  try{
+   if(routTroops.length&&u.dead){
+    const fled=routTroops.filter(t=>t.dead&&!t._fleeExp);
+    fled.forEach(t=>{t._fleeExp=1;});
+    if(fled.length){
+     const gen=pressureGen(u);
+     if(gen){
+      stats.routAwards++;
+      awardFlee(gen,fled.length*FLEE_TROOP,
+        fled.length+' đội bỏ chạy · nửa EXP');
+     }
+    }
+   }
+  }catch(e){}
+  return r;
+ };
+}
+
+// ---------- danh thuong: ghi don cuoi, EXP ket lieu cho linh/phong thu ----------
+if(typeof executeAttack==='function'){
+ const _executeAttack=executeAttack;
+ executeAttack=async function(att,def){
+  const prev=combatCtx;
+  try{
+   if(def&&att&&att.faction==='player')def._lastHitBy=att.genId;
+   if(att&&def&&def.faction==='player')att._lastHitBy=def.genId;
+   combatCtx={genId:(att&&att.faction==='player')?att.genId
+                    :(def&&def.faction==='player')?def.genId:null};
+  }catch(e){}
+  let r;
+  try{r=await _executeAttack.apply(this,arguments);}
+  finally{
+   // loi core cu: chi tuong ta tu danh moi co EXP. Linh ta ket lieu
+   // hoac tuong/linh ta phan don ket lieu -> EXP ve tuong chi huy.
+   try{
+    if(att&&def&&att.faction==='player'&&!att.general&&def.faction==='enemy'&&def.dead)
+     grantXp(att.genId,def.general?35:16);
+    else if(att&&def&&def.faction==='player'&&att.faction==='enemy'&&att.dead)
+     grantXp(def.genId,att.general?35:16);
+   }catch(e){}
+   combatCtx=prev;
+  }
+  return r;
+ };
+}
+// ---------- skill: popup EXP + ghi don cuoi muc tieu chinh ----------
+if(typeof castSkill==='function'){
+ const _castSkill=castSkill;
+ castSkill=async function(u,def){
+  const prev=combatCtx;
+  try{
+   if(u&&def&&u.faction==='player')def._lastHitBy=u.genId;
+   combatCtx={genId:(u&&u.faction==='player')?u.genId:null};
+  }catch(e){}
+  try{return await _castSkill.apply(this,arguments);}
+  finally{combatCtx=prev;}
+ };
+}
+// ---------- dich tu rut lui trong luot dich ----------
+if(typeof aiAct==='function'){
+ const _aiAct=aiAct;
+ aiAct=async function(u){
+  let snap=null;
+  try{
+   if(u&&u.faction==='enemy'&&!u.dead){
+    const c=(!u.general&&typeof commanderOf==='function')?commanderOf(u):null;
+    snap={x:u.x,y:u.y,hp:u.hp,healed:!!u._retreatHealed,
+      lowTroop:!!(!u.general&&u.hp<=u.maxHp*0.3&&c&&
+        Math.abs(u.x-c.x)+Math.abs(u.y-c.y)>1),
+      distC:c?Math.abs(u.x-c.x)+Math.abs(u.y-c.y):99,
+      playerHp:alive().filter(t=>t.faction==='player')
+        .reduce((s,t)=>s+Math.max(0,t.hp),0)};
+   }
+  }catch(e){}
+  const r=await _aiAct.apply(this,arguments);
+  try{
+   if(snap&&u&&!u.dead&&u.acted){
+    if(u.general&&!snap.healed&&u._retreatHealed){
+     // tuong yeu mau rut ve hoi mau = bo chay khoi giao tranh
+     fleeAwardOnce(u,FLEE_GEN,'tướng địch bỏ chạy · nửa EXP');
+    }else if(snap.lowTroop){
+     const c=(typeof commanderOf==='function')?commanderOf(u):null;
+     const distC=c?Math.abs(u.x-c.x)+Math.abs(u.y-c.y):99;
+     const playerHp=alive().filter(t=>t.faction==='player')
+       .reduce((s,t)=>s+Math.max(0,t.hp),0);
+     const moved=u.x!==snap.x||u.y!==snap.y;
+     // rut ve ke tuong, khong gay sat thuong len quan ta trong luot nay
+     if(moved&&distC<snap.distC&&playerHp>=snap.playerHp)
+      fleeAwardOnce(u,FLEE_TROOP,'lính địch bỏ chạy · nửa EXP');
+    }
+   }
+  }catch(e){}
+  return r;
+ };
+}
+// ---------- tuong dich gia rut (fakeRetreat toast) ----------
+if(typeof toast==='function'){
+ const _toast=toast;
+ toast=function(msg){
+  const r=_toast.apply(this,arguments);
+  try{
+   const m=/^🏃 (.+) trọng thương, rút lui/.exec(String(msg||''));
+   if(m&&typeof B==='function'&&B()){
+    const u=B().units.find(t=>t.faction==='enemy'&&t.general&&!t.dead&&t.name===m[1]);
+    if(u)fleeAwardOnce(u,FLEE_GEN,'tướng địch bỏ chạy · nửa EXP');
+   }
+  }catch(e){}
+  return r;
+ };
+}
+})();
+
 </script></body></html>
