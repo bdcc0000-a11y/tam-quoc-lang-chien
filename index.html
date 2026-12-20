@@ -1152,7 +1152,7 @@ function silhouetteCell(img,sx,sy,sw,sh){if(!img||!img.complete||!img.naturalWid
   g.globalCompositeOperation='source-in';g.fillStyle='#171208';
   g.fillRect(0,0,sw,sh);GRADE_CACHE[key]=c;}
  return c;}
-function drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction){
+function drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
  // viền tối dày quanh sprite: silhouette lệch 8 hướng ~1,3px đích
  const sil=silhouetteCell(img,sx,sy,sw,sh),o=Math.max(1.1,dw*0.035);
  if(!sil){ // sprite chưa nạp xong: vẽ lính dự phòng, không để đế trống
@@ -1178,7 +1178,7 @@ function drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction){
  for(const[ox,oy]of[[-o,0],[o,0],[0,-o],[0,o],[-o,-o],[o,-o],[-o,o],[o,o]])
   ctx.drawImage(sil,dx+ox,dy+oy,dw,dh);
  ctx.restore();
- ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);}
+ ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);if(tier&&gradeInfo&&window.__drawTroopGradeGear)window.__drawTroopGradeGear(ctx,dx,dy,dw,dh,gradeInfo,troopType,faction);}
 let TILES_GRADED=null;
 function gradedTiles(){
  if(TILES_GRADED)return TILES_GRADED;
@@ -1252,7 +1252,7 @@ function drawSprite(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,fact
   const h=size*CBH/CBW,w=size*80/CBW;
   drawCellGraded(ctx,IMG.class_battle_sprites,frame*CBW+16,r*CBH,80,CBH,cx-w/2,cy+size*0.46-h,w,h,0,faction);}
  else{const r=spriteRowOf(SPRITE_KEYS,key);
-  drawCellGraded(ctx,IMG.sprites,frame*SPW,r*SPH,SPW,SPH,cx-size/2,cy-size*0.58,size,size*SPH/SPW,grade?grade.tier:0,faction);}
+  drawCellGraded(ctx,IMG.sprites,frame*SPW,r*SPH,SPW,SPH,cx-size/2,cy-size*0.58,size,size*SPH/SPW,grade?grade.tier:0,faction,grade,troopType);}
  ctx.restore();
  if(grade&&grade.tier)drawGradeMark(ctx,cx,cy,size,grade,genId);}
 function drawMap(){const c=$('map');if(!c||!B())return;const ctx=c.getContext('2d');
@@ -2158,7 +2158,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   if(side==='R')ctx.scale(-1,1);
   if(fallen)ctx.rotate(['thuan','no','kyxa','thuy','y','congthanh','tronggiap','phu','chuy','songdao','hoatien','trong','thichkhach','maybanda','truongthuong'].includes(s.type)?-0.10*Math.min(1,s.fall*1.7):-1.25*Math.min(1,s.fall*1.7));
   else if(s.tilt)ctx.rotate(s.tilt);
-  {const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=false;ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction);}
+  {const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=false;ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction,fallen?null:s.grade,s.type);}
   
   if(s.flash>performance.now()&&!fallen){
    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.75;
@@ -8710,7 +8710,7 @@ gradedCell=function(img,sx,sy,sw,sh,tier,faction){
   g.fillRect(0,0,sw,sh);
   GRADE_CACHE[key]=c;}
  return c;};
-drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction){
+drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
  const sil=silhouetteCell(img,sx,sy,sw,sh),o=Math.max(0.8,dw*0.02);
  if(!sil){ // sprite chưa nạp: lính dự phòng sáng màu phe, không đế trống
   ctx.save();const cx=dx+dw/2,by=dy+dh;
@@ -8735,7 +8735,8 @@ drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction){
  for(const[ox,oy]of[[-o,0],[o,0],[0,-o],[0,o]])
   ctx.drawImage(sil,dx+ox,dy+oy,dw,dh);
  ctx.restore();
- ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);};
+ ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);
+ if(tier&&gradeInfo&&window.__drawTroopGradeGear)window.__drawTroopGradeGear(ctx,dx,dy,dw,dh,gradeInfo,troopType,faction);};
 
 // ---------- v7: TÂM ĐẾ/CHÂN SPRITE TRÙNG TÂM Ô LOGIC ----------
 // TINA test v6: "hình lính vẽ một chỗ, nhưng ô thật của lính trong game
@@ -17343,6 +17344,108 @@ window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
  window.__BODYGUARD_MP={applyAll};
 })();
 
+// ===== LÍNH NÂNG BẬC ĐỔI HÌNH THẬT (TINA 2026-12-20) =====
+// Trước đây bậc lính chỉ đổi tên/chỉ số + filter sáng màu; drawGradeMark rỗng.
+// Lớp này vẽ thêm trang bị đọc được ở kích thước map/battle, cùng một kích
+// thước sprite (không phóng to): cờ sau lưng, cape, giáp vai, giáp ngực,
+// mũ/chùm lông hoặc sừng, khiên/găng gai theo nhánh Thống (A) / Mãnh (B).
+// drawCellGraded trong file nền được build vá để truyền grade + type vào đây,
+// nên map, battle, thẻ map test và hoạt ảnh nâng bậc dùng chung một hình.
+(function(){
+const PAL={
+ A:{main:'#146b63',dark:'#0a3d3a',light:'#39b5a5',trim:'#f2c15a',cape:'rgba(13,79,74,.82)',banner:'#12766b'},
+ B:{main:'#8c2118',dark:'#47100d',light:'#d94b32',trim:'#ffd86b',cape:'rgba(42,23,18,.86)',banner:'#a83226'}
+};
+function poly(g,pts,fill,stroke,lw){
+ g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+ g.closePath();if(fill){g.fillStyle=fill;g.fill();}
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.4;g.stroke();}
+}
+function ell(g,x,y,rx,ry,fill,stroke,lw){
+ g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);
+ if(fill){g.fillStyle=fill;g.fill();}
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.3;g.stroke();}
+}
+window.__drawTroopGradeGear=function(g,dx,dy,dw,dh,grade,type,faction){
+ if(!grade||!grade.tier||!grade.branch)return;
+ const tier=grade.tier,branch=grade.branch,p=PAL[branch]||PAL.A;
+ const X=v=>dx+dw*v,Y=v=>dy+dh*v,S=Math.min(dw,dh);
+ g.save();g.lineJoin='round';g.lineCap='round';
+ // Cờ đội sau lưng: đổi hẳn silhouette, bậc 2 cờ lớn + viền vàng.
+ const poleX=X(branch==='A'?0.17:0.83),dir=branch==='A'?1:-1;
+ g.strokeStyle='#3a2412';g.lineWidth=Math.max(1.6,S*0.035);
+ g.beginPath();g.moveTo(poleX,Y(tier===2?0.05:0.11));g.lineTo(poleX,Y(0.82));g.stroke();
+ const fw=dw*(tier===2?0.24:0.18),fh=dh*(tier===2?0.19:0.145),fy=Y(tier===2?0.06:0.12);
+ poly(g,[[poleX,fy],[poleX+dir*fw,fy+fh*0.28],[poleX+dir*fw*0.78,fy+fh*0.55],
+  [poleX+dir*fw,fy+fh],[poleX,fy+fh*0.82]],p.banner,tier===2?p.trim:p.dark,Math.max(1.2,S*0.028));
+ ell(g,poleX+dir*fw*0.42,fy+fh*0.48,S*0.045,S*0.045,p.trim,p.dark,1);
+ // Cape hai bên thân (không che mặt/vũ khí chính), bậc 2 dài và viền vàng.
+ const capeBot=tier===2?0.94:0.84;
+ poly(g,[[X(0.37),Y(0.40)],[X(0.25),Y(0.56)],[X(0.29),Y(capeBot)],[X(0.41),Y(0.72)]],
+  p.cape,tier===2?p.trim:p.dark,Math.max(1.1,S*0.024));
+ poly(g,[[X(0.63),Y(0.40)],[X(0.75),Y(0.56)],[X(0.71),Y(capeBot)],[X(0.59),Y(0.72)]],
+  p.cape,tier===2?p.trim:p.dark,Math.max(1.1,S*0.024));
+ // Giáp ngực + huy hiệu nhánh.
+ poly(g,[[X(0.41),Y(0.42)],[X(0.59),Y(0.42)],[X(0.57),Y(0.60)],[X(0.50),Y(0.65)],[X(0.43),Y(0.60)]],
+  p.main,p.trim,Math.max(1.2,S*0.028));
+ poly(g,[[X(0.50),Y(0.46)],[X(0.56),Y(0.53)],[X(0.50),Y(0.60)],[X(0.44),Y(0.53)]],
+  p.trim,p.dark,1);
+ // Giáp vai lớn; B thêm gai, A thêm viền ngọc/vàng.
+ [0.33,0.67].forEach(cx=>{
+  ell(g,X(cx),Y(0.40),dw*(tier===2?0.088:0.076),dh*0.044,
+   branch==='A'?p.light:'#5a3426',p.trim,Math.max(1.2,S*0.028));
+  ell(g,X(cx),Y(0.38),dw*0.05,dh*0.026,'rgba(255,255,255,.34)',null);
+  if(branch==='B'){
+   const sgn=cx<0.5?-1:1;
+   poly(g,[[X(cx+sgn*0.10),Y(0.38)],[X(cx+sgn*(tier===2?0.22:0.18)),Y(0.29)],[X(cx+sgn*0.04),Y(0.34)]],
+    '#d8d2c4',p.dark,1);
+  }
+ });
+ // Mũ: A chùm lông dựng, B sừng hai bên; bậc 2 rõ và cao hơn.
+ if(branch==='A'){
+  poly(g,[[X(0.50),Y(tier===2?0.015:0.055)],[X(0.58),Y(0.20)],[X(0.50),Y(0.16)],[X(0.42),Y(0.20)]],
+   tier===2?p.trim:p.light,p.dark,1.1);
+  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.6,S*0.04);
+  g.beginPath();g.arc(X(0.50),Y(0.25),dw*0.17,Math.PI*1.08,Math.PI*1.92);g.stroke();
+ }else{
+  [-1,1].forEach(sgn=>{
+   poly(g,[[X(0.50+sgn*0.13),Y(0.22)],[X(0.50+sgn*(tier===2?0.31:0.26)),Y(tier===2?0.06:0.10)],
+    [X(0.50+sgn*0.20),Y(0.25)]],'#e6ddc8',p.dark,1.1);
+  });
+  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.6,S*0.04);
+  g.beginPath();g.arc(X(0.50),Y(0.25),dw*0.17,Math.PI*1.08,Math.PI*1.92);g.stroke();
+ }
+ // Khiên nhỏ nhánh A / găng gai + vệt vũ khí nhánh B ở hông.
+ if(branch==='A'){
+  poly(g,[[X(0.69),Y(0.54)],[X(0.81),Y(0.57)],[X(0.80),Y(0.73)],[X(0.74),Y(0.80)],[X(0.67),Y(0.72)]],
+   p.dark,p.trim,Math.max(1.2,S*0.028));
+  poly(g,[[X(0.75),Y(0.60)],[X(0.79),Y(0.68)],[X(0.75),Y(0.76)],[X(0.71),Y(0.68)]],p.trim,null);
+ }else{
+  ell(g,X(0.74),Y(0.62),dw*0.10,dh*0.075,'#4a2a1c',p.trim,Math.max(1.1,S*0.026));
+  [-0.05,0,0.05].forEach(off=>poly(g,
+   [[X(0.74+off),Y(0.57)],[X(0.77+off),Y(0.47)],[X(0.80+off),Y(0.58)]],'#e6ddc8',p.dark,0.9));
+ }
+ // Đai vàng bậc 2 khóa silhouette ở thắt lưng.
+ if(tier===2){
+  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.8,S*0.045);
+  g.beginPath();g.moveTo(X(0.36),Y(0.68));g.lineTo(X(0.64),Y(0.68));g.stroke();
+ }
+ g.restore();
+};
+// Ảnh sprite có trang bị bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
+window.__troopGradeSpriteURL=function(type,grade,w){
+ try{
+  const tr=TROOPS[type];if(!tr||!IMG.sprites||!IMG.sprites.complete)return '';
+  const key=tr.sprite+'_p',r=spriteRowOf(SPRITE_KEYS,key);
+  const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*SPH/SPW);
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  drawCellGraded(g,IMG.sprites,0,r*SPH,SPW,SPH,0,0,c.width,c.height,
+   grade?grade.tier:0,'player',grade,type);
+  return c.toDataURL('image/png');
+ }catch(e){return '';}
+};
+})();
+
 // ===== MAP TEST TOÀN BỘ: 60 tướng + 20 loại lính, chuyển chức/nâng bậc từng đơn vị =====
 // Chỉ chạy trong map test ẩn; trạng thái test nằm trong bộ nhớ + G test riêng,
 // save chính không bị ghi (save() đã khóa khi TESTMAP, thoát khôi phục G cũ).
@@ -17389,7 +17492,7 @@ const CSS=`
 .testAllTop{display:flex;gap:8px;align-items:center;min-height:58px}
 .testAllFace{width:54px;height:54px;flex:0 0 54px;border-radius:4px;background-color:#241a12;
  background-repeat:no-repeat;border:1px solid rgba(200,155,75,.65);box-sizing:border-box}
-.testAllSprite{width:44px;height:52px;flex:0 0 44px;background-repeat:no-repeat;image-rendering:pixelated}
+.testAllSprite{width:44px;height:52px;flex:0 0 44px;object-fit:contain;image-rendering:pixelated}
 .testAllName{font-family:TLSerif,serif;font-weight:700;color:#ffe9a8;font-size:16px;line-height:1.15}
 .testAllMeta{font-size:11.5px;color:#b5a082;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
 .testAllBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
@@ -17412,7 +17515,7 @@ const CSS=`
  -webkit-mask-image:radial-gradient(circle,transparent 0 24%,#000 48%,transparent 72%);
  mask-image:radial-gradient(circle,transparent 0 24%,#000 48%,transparent 72%);
  animation:testTroopSpin 5s linear infinite}
-#testTroopFx .big{width:132px;height:154px;margin:0 auto;background-repeat:no-repeat;image-rendering:pixelated;
+#testTroopFx .big{width:132px;height:154px;margin:0 auto;object-fit:contain;image-rendering:pixelated;
  filter:drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 22px rgba(255,216,107,.75));
  animation:testTroopJump .8s ease-in-out infinite alternate}
 #testTroopFx h3{font-family:TLSerif,serif;color:#ffe9a8;font-size:28px;margin:12px 0 4px;
@@ -17442,7 +17545,7 @@ function build(){
   '<button class="btn primary" id="testAllClose">🗺 Xem bản đồ test</button></div>';
  document.body.appendChild(panel);
  fx=document.createElement('div');fx.id='testTroopFx';
- fx.innerHTML='<div class="box"><div class="rays"></div><div class="big"></div><h3></h3>'+
+ fx.innerHTML='<div class="box"><div class="rays"></div><img class="big" alt=""><h3></h3>'+
   '<div class="stats"></div><button class="btn primary">Tiếp tục ▶</button></div>';
  document.body.appendChild(fx);
  chip=document.createElement('button');chip.id='testUnitAction';chip.className='btn primary';
@@ -17489,11 +17592,9 @@ function render(){
   for(const type of Object.keys(TROOPS)){
    const gi=troopState[type]||0,grade=GRADES[gi],info=troopGradeInfo(type,grade);
    if(query&&!(TROOPS[type].name+' '+info.name+' '+info.label).toLowerCase().includes(query))continue;
-   const spr=spriteStyle(TROOPS[type].sprite+'_p',0,44);
-   const filt=grade.tier===2?'filter:brightness(1.22) saturate(1.5) drop-shadow(0 0 7px #ffd873)'
-    :grade.tier===1?'filter:brightness(1.12) saturate(1.3) drop-shadow(0 0 5px #c89b4b)':'';
+   const spr=window.__troopGradeSpriteURL?window.__troopGradeSpriteURL(type,grade,88):'';
    html+='<div class="testAllCard" data-card-troop="'+type+'"><div class="testAllTop">'+
-    '<div class="testAllSprite" style="'+esc(spr)+';'+filt+'"></div><div style="min-width:0">'+
+    '<img class="testAllSprite" alt="" src="'+spr+'"><div style="min-width:0">'+
     '<div class="testAllName">'+esc(info.name)+'</div>'+
     '<div class="testAllMeta">'+esc(TROOPS[type].name)+' · '+esc(info.label)+'<br>'+
     'Công '+info.at+' · Thủ '+info.df+' · Đi '+info.move+' · Tầm '+info.minR+'–'+info.maxR+'</div>'+
@@ -17571,10 +17672,9 @@ function promoteTroop(type,gradeIdx,animate){
  if(!animate){toast(info.name+' · '+info.label);return;}
  closePanel();build();
  const big=fx.querySelector('.big');
- big.style.cssText=spriteStyle(TROOPS[type].sprite+'_p',0,132)+
-  ';width:132px;height:154px;background-repeat:no-repeat;'+
-  (grade.tier===2?'filter:brightness(1.25) saturate(1.55) drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 24px rgba(255,216,107,.85))'
-   :grade.tier===1?'filter:brightness(1.14) saturate(1.35) drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(200,155,75,.75))':'');
+ big.src=window.__troopGradeSpriteURL?window.__troopGradeSpriteURL(type,grade,264):'';
+ big.style.cssText='width:132px;height:154px;object-fit:contain;'+
+  (grade.tier?'filter:drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 22px rgba(255,216,107,.75))':'');
  fx.querySelector('h3').textContent=grade.tier?('★'.repeat(grade.tier)+' '+info.name):info.name;
  fx.querySelector('.stats').innerHTML=
   esc(oldInfo.name)+' → <b>'+esc(info.name)+'</b> · '+esc(info.label)+'<br>'+
