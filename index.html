@@ -4182,20 +4182,22 @@ function drawTopDown(){
   const cy=(u.ry+0.5)*T+bob;
   const frame=isClassGen?(u.moving?(Math.floor(now/150)%2?1:0):0)
    :(u.moving?Math.floor(now/140)%3:(W>=20?0:(Math.floor(now/600+u.uid)%2===0?0:1)));
-  const size=isClassGen?T*1.84:(u.general?T*1.24:T*0.88);
+  const size=isClassGen?T*1.84:(u.general?T*1.24:T*0.80);
+  // Neo chung map rộng: chân/đế ở tâm ô +0.08 ô, bóng/vòng cùng tâm
+  // (trước bóng xoay lệch phải, vòng ở tâm ô, đế tướng thấp 0.40 ô).
+  const baseY=cy+T*0.08;
   ctx.save();ctx.globalAlpha=u.acted&&u.faction==='player'?0.5:0.9;
-  ctx.translate(cx,cy+T*(W>=20?0.02:0.40));ctx.rotate(0.42);
   ctx.fillStyle='rgba(34,24,8,.20)';ctx.beginPath();
-  ctx.ellipse(T*0.24,0,T*0.62,T*0.16,0,0,7);ctx.fill();
+  ctx.ellipse(cx,baseY+T*0.02,T*0.40,T*0.13,0,0,7);ctx.fill();
   ctx.fillStyle='rgba(34,24,8,.34)';ctx.beginPath();
-  ctx.ellipse(T*0.14,0,T*0.44,T*0.13,0,0,7);ctx.fill();
+  ctx.ellipse(cx,baseY+T*0.01,T*0.31,T*0.10,0,0,7);ctx.fill();
   ctx.restore();
   ctx.save();ctx.globalAlpha=u.acted&&u.faction==='player'?0.55:0.9;
   ctx.strokeStyle=u.faction==='player'?'rgba(120,220,255,.9)':'rgba(255,150,110,.9)';
   ctx.lineWidth=u.general?2.4:1.6;ctx.beginPath();
-  ctx.ellipse(cx,cy+T*(W>=20?0.02:0.40),T*0.30,T*0.11,0,0,7);ctx.stroke();ctx.restore();
+  ctx.ellipse(cx,baseY,T*0.32,T*0.11,0,0,7);ctx.stroke();ctx.restore();
   ctx.save();
-  blob(ctx,cx-T*0.10,cy+T*(W>=20?0.0:0.36),T*0.30,T*0.10,'rgba(255,196,110,.18)');
+  blob(ctx,cx,baseY,T*0.30,T*0.10,'rgba(255,196,110,.18)');
   ctx.globalAlpha=u.acted&&u.faction==='player'?0.68:1;
   drawSprite(ctx,u.sprite,frame,cx,cy,
    size*(u.gradeTier===2?1.09:u.gradeTier===1?1.05:1),
@@ -4218,7 +4220,7 @@ function drawTopDown(){
    ctx.font='10px TLSerif';ctx.textAlign='center';
    ctx.fillText(u.stance==='battle'?'⚔':'🛡',cx-T*0.38,cy-T*0.34);}
   const frac=Math.max(0,Math.min(1,u.hp/u.maxHp));
-  const bw=T*0.72,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*(W>=20?0.17:0.45));
+  const bw=T*0.64,bx0=cx-bw/2,by0=Math.min(H*T-4,cy+T*(W>=20?0.23:0.45));
   ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,5);
   ctx.fillStyle=frac>0.5?(u.faction==='player'?'#5ee07a':'#ff8a5c')
    :frac>0.25?'#ffc14d':'#ff5040';
@@ -6355,7 +6357,7 @@ drawMap=function(){_drawMap();
  // vòng dấu quân đang chọn cho menu tròn bám đúng người
  if(cur){const s=unitScreen(cur);
   ctx.strokeStyle='rgba(255,225,77,.9)';ctx.lineWidth=2;ctx.setLineDash([5,4]);
-  ctx.beginPath();ctx.ellipse(s.x,s.y+tile*0.42,tile*0.46,tile*0.20,0,0,7);
+  ctx.beginPath();ctx.ellipse(s.x,s.y+tile*(W>=20?0.08:0.42),tile*0.40,tile*0.15,0,0,7);
   ctx.stroke();ctx.setLineDash([]);}
 };
 
@@ -6400,10 +6402,10 @@ function pickUnit(px,py){
  for(const u of alive()){
   const cx=(u.rx+0.5)*tile,cy=(u.ry+0.5)*tile;
   const hw=tile*(u.general?0.44:0.38);
-  const top=cy-tile*(W>=20?(u.general?1.55:0.88):(u.general?0.98:0.58)),bot=cy+tile*(W>=20?0.30:0.52);
+  const top=cy-tile*(W>=20?(u.general?0.92:0.72):(u.general?0.98:0.58)),bot=cy+tile*(W>=20?0.34:0.52);
   if(px<cx-hw||px>cx+hw||py<top||py>bot)continue;
   const inTile=Math.floor(px/tile)===u.x&&Math.floor(py/tile)===u.y;
-  const sc=(inTile?-0.85:0)+Math.hypot((px-cx)/hw,(py-(cy-tile*(W>=20?0.38:0.18)))/(tile*0.62))
+  const sc=(inTile?-0.85:0)+Math.hypot((px-cx)/hw,(py-(cy-tile*(W>=20?0.30:0.18)))/(tile*0.62))
    -u.ry*0.01;
   if(sc<bs){bs=sc;best=u;}}
  return best;}
@@ -8759,8 +8761,8 @@ drawSprite=function(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,fact
   return _drawSpriteV7(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,faction,isGen);
  const ns=size*(isGen?0.72:0.95);
  // đế sau lớp radial nằm ở cyIn + ns*(tướng 0.187 / lính 0.3528);
- // chọn cyIn sao cho đế đúng cy (tâm ô được truyền vào)
- const cyIn=cy-ns*(isGen?0.187:0.3528);
+ // chọn cyIn sao cho đế ở tâm ô +0.08 ô — cùng neo với vòng/chân/máu
+ const cyIn=cy+tile*0.08-ns*(isGen?0.187:0.3528);
  return _drawSpriteV7(ctx,key,frame,cx,cyIn,ns,flip,cls,grade,genId,troopType,faction,isGen);};
 function anchorAudit(){
  // đo tâm đế đã vẽ thật so với tâm ô logic của từng quân
@@ -8904,11 +8906,11 @@ drawMap=function(){
    ctx.strokeStyle='rgba(255,225,77,.98)';ctx.lineWidth=3;
    ctx.strokeRect(sel.x*tile+2,sel.y*tile+2,tile-4,tile-4);
    ctx.beginPath();
-   ctx.ellipse((sel.rx+.5)*tile,(sel.ry+.5)*tile,tile*.44,tile*.17,0,0,7);
+   ctx.ellipse((sel.rx+.5)*tile,(sel.ry+.5)*tile+tile*.08,tile*.42,tile*.15,0,0,7);
    ctx.stroke();
    ctx.fillStyle='rgba(255,225,77,.98)';
    ctx.beginPath();
-   const ay=(sel.ry+.5)*tile-tile*(sel.general?1.62:1.02);
+   const ay=(sel.ry+.5)*tile-tile*(sel.general?1.02:0.82);
    ctx.moveTo((sel.rx+.5)*tile-7,ay-9);
    ctx.lineTo((sel.rx+.5)*tile+7,ay-9);
    ctx.lineTo((sel.rx+.5)*tile,ay);

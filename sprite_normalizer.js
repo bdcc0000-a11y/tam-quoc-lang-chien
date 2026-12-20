@@ -218,14 +218,21 @@ function install(opts){
     // Recover tile size T cleanly regardless of drawTopDown's legacy 1.84x vs 1.24x multiplier!
     const tileVal = env('tile', 0);
     const T = (typeof tileVal === 'number' && tileVal > 12) ? tileVal : (size / 1.24);
-    const targetBodyH = T * cfg.mapBodyRatio * (form > 0 ? cfg.promotedBoost : 1.0);
+    // Map rộng: cy là TÂM Ô (drawTopDown) và lớp căn ô cũ không chạy qua
+    // normalizer — neo chân/đế ở tâm ô +0.08 ô, thân 0.82 ô để tướng
+    // không chồng quân ô dưới. Map nhỏ/test giữ neo cũ cy+0.40 ô.
+    const wVal = env('W', 0), fnB = env('B', null);
+    let wideMap = false;
+    try { wideMap = wVal >= 20 && typeof fnB === 'function' && !!fnB() && !fnB().test; } catch(e){}
+    const bodyRatio = wideMap ? Math.min(cfg.mapBodyRatio, 0.82) : cfg.mapBodyRatio;
+    const targetBodyH = T * bodyRatio * (form > 0 ? cfg.promotedBoost : 1.0);
     const scale = Math.max(0.32, Math.min(1.65, targetBodyH / meta.bodyH));
     const drawW = meta.sw * scale;
     const drawH = meta.sh * scale;
 
     // Unified foot anchor right on top of the selection ring!
-    const ringY = cy + T * 0.40;
-    const ringRx = T * 0.34;
+    const ringY = cy + T * (wideMap ? 0.08 : 0.40);
+    const ringRx = T * (wideMap ? 0.32 : 0.34);
 
     ctx.save();
     // 1. Unified ground shadow + faction ring (identical across all 60 generals!)
