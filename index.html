@@ -17342,4 +17342,364 @@ window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
  window.__BODYGUARD_MP={applyAll};
 })();
 
+// ===== MAP TEST TOÀN BỘ: 60 tướng + 20 loại lính, chuyển chức/nâng bậc từng đơn vị =====
+// Chỉ chạy trong map test ẩn; trạng thái test nằm trong bộ nhớ + G test riêng,
+// save chính không bị ghi (save() đã khóa khi TESTMAP, thoát khôi phục G cũ).
+(function(){
+const PATHS=[
+ {label:'Thống 1',fromBranch:null,fromTier2:null,toBranch:'A',toTier2:null},
+ {label:'Mãnh 1',fromBranch:null,fromTier2:null,toBranch:'B',toTier2:null},
+ {label:'Đại Thống 2',fromBranch:'A',fromTier2:null,toBranch:'A',toTier2:'A'},
+ {label:'Thống→Vô',fromBranch:'A',fromTier2:null,toBranch:'A',toTier2:'B'},
+ {label:'Mãnh→Đại',fromBranch:'B',fromTier2:null,toBranch:'B',toTier2:'A'},
+ {label:'Vô Song 2',fromBranch:'B',fromTier2:null,toBranch:'B',toTier2:'B'}];
+const GRADES=[
+ {tier:0,branch:null,label:'Thường'},
+ {tier:1,branch:'A',label:'★ A'},
+ {tier:2,branch:'A',label:'★★ A'},
+ {tier:1,branch:'B',label:'★ B'},
+ {tier:2,branch:'B',label:'★★ B'}];
+const genState={};   // genId -> {branch,tier2,path}
+const troopState={}; // type -> grade index
+let tab='gen',query='';
+const FAC={shu:'Thục',wei:'Ngụy',wu:'Ngô',warlord:'Quần hùng'};
+const facOf=id=>(window.__TUYENDAI&&window.__TUYENDAI.factionOf[id])||'warlord';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const CSS=`
+#testAllPanel{position:fixed;top:42px;bottom:0;left:50%;transform:translateX(-50%);
+ width:100%;max-width:430px;z-index:46;display:none;flex-direction:column;color:#f3e7ce;
+ background:linear-gradient(180deg,#1b140e,#120d09);
+ border-left:2px solid #c89b4b;border-right:2px solid #c89b4b;box-sizing:border-box}
+#testAllPanel.on{display:flex}
+#testAllHead{padding:10px 12px 8px;border-bottom:1px solid rgba(200,155,75,.45)}
+#testAllHead h3{margin:0;font-family:TLSerif,serif;color:#f6c967;font-size:19px}
+#testAllHead .sub{font-size:12.5px;color:#b5a082;margin-top:2px;line-height:1.35}
+#testAllTools{display:flex;gap:6px;margin-top:9px}
+#testAllTools button{min-height:44px;flex:0 0 auto;padding:6px 10px}
+#testAllTools button.on{background:linear-gradient(180deg,#a83226,#6e1b14);color:#fff5dc;border-color:#e6b85c}
+#testAllSearch{flex:1;min-width:0;min-height:44px;box-sizing:border-box;border-radius:4px;
+ border:1px solid rgba(200,155,75,.55);background:#120d09;color:#f3e7ce;padding:8px 10px;font-size:15px}
+#testAllGrid{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;
+ display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+.testAllCard{background:#120d09;border:1px solid rgba(205,162,86,.38);border-radius:6px;
+ padding:8px;box-sizing:border-box;min-width:0}
+.testAllCard.hl{outline:3px solid #ffd86b;box-shadow:0 0 16px rgba(255,216,107,.55)}
+.testAllTop{display:flex;gap:8px;align-items:center;min-height:58px}
+.testAllFace{width:54px;height:54px;flex:0 0 54px;border-radius:4px;background-color:#241a12;
+ background-repeat:no-repeat;border:1px solid rgba(200,155,75,.65);box-sizing:border-box}
+.testAllSprite{width:44px;height:52px;flex:0 0 44px;background-repeat:no-repeat;image-rendering:pixelated}
+.testAllName{font-family:TLSerif,serif;font-weight:700;color:#ffe9a8;font-size:16px;line-height:1.15}
+.testAllMeta{font-size:11.5px;color:#b5a082;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.testAllBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+.testAllBtns button{min-height:44px;padding:5px 2px;font-size:12.5px;line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+.testAllBtns button.on{background:linear-gradient(180deg,#d9a441,#9a6820);color:#1a1006;border-color:#ffe9a8;font-weight:700}
+.testAllBtns button.wide{grid-column:1/-1}
+#testAllFoot{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+ border-top:1px solid rgba(200,155,75,.45);background:rgba(18,13,9,.98)}
+#testAllFoot button{flex:1;min-height:48px;font-size:14px;line-height:1.2;padding:6px 4px}
+#testUnitAction{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));
+ z-index:44;display:none;min-height:48px;padding:8px 16px;white-space:nowrap}
+#testUnitAction.on{display:block}
+#testTroopFx{position:fixed;inset:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;
+ z-index:88;display:none;align-items:center;justify-content:center;text-align:center;color:#fff2d0;
+ background:radial-gradient(ellipse at 50% 42%,rgba(110,27,20,.88),rgba(5,4,3,.96) 72%)}
+#testTroopFx.on{display:flex}
+#testTroopFx .box{padding:22px 18px;animation:testTroopPop .55s cubic-bezier(.16,1.35,.3,1)}
+#testTroopFx .rays{width:230px;height:230px;margin:0 auto -196px;border-radius:50%;opacity:.55;
+ background:repeating-conic-gradient(from 0deg,rgba(255,216,107,.75) 0 5deg,transparent 5deg 16deg);
+ -webkit-mask-image:radial-gradient(circle,transparent 0 24%,#000 48%,transparent 72%);
+ mask-image:radial-gradient(circle,transparent 0 24%,#000 48%,transparent 72%);
+ animation:testTroopSpin 5s linear infinite}
+#testTroopFx .big{width:132px;height:154px;margin:0 auto;background-repeat:no-repeat;image-rendering:pixelated;
+ filter:drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 22px rgba(255,216,107,.75));
+ animation:testTroopJump .8s ease-in-out infinite alternate}
+#testTroopFx h3{font-family:TLSerif,serif;color:#ffe9a8;font-size:28px;margin:12px 0 4px;
+ text-shadow:0 3px 0 #6e4a12,0 0 22px rgba(255,180,60,.65)}
+#testTroopFx .stats{font-size:15px;line-height:1.5;color:#f3e7ce}
+#testTroopFx button{min-height:48px;margin-top:16px;padding:8px 22px}
+@keyframes testTroopPop{from{transform:scale(.72);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes testTroopSpin{to{transform:rotate(360deg)}}
+@keyframes testTroopJump{from{transform:translateY(4px) scale(1)}to{transform:translateY(-10px) scale(1.06)}}
+@media(max-width:360px){#testAllGrid{grid-template-columns:1fr}.testAllBtns{grid-template-columns:1fr 1fr 1fr}}
+`;
+let panel=null,fx=null,chip=null,fxTimer=0;
+function build(){
+ if(panel)return panel;
+ const st=document.createElement('style');st.id='testAllStyle';st.textContent=CSS;document.head.appendChild(st);
+ panel=document.createElement('div');panel.id='testAllPanel';
+ panel.innerHTML=
+  '<div id="testAllHead"><h3>🧪 Map test toàn bộ</h3>'+
+  '<div class="sub" id="testAllCount"></div>'+
+  '<div id="testAllTools">'+
+   '<button class="btn small" data-testtab="gen">Tướng</button>'+
+   '<button class="btn small" data-testtab="troop">Lính</button>'+
+   '<input id="testAllSearch" type="search" placeholder="Tìm tướng / lính…" aria-label="Tìm trong map test">'+
+  '</div></div>'+
+  '<div id="testAllGrid"></div>'+
+  '<div id="testAllFoot"><button class="btn" id="testAllResetForms">↩ Về dạng gốc tất cả</button>'+
+  '<button class="btn primary" id="testAllClose">🗺 Xem bản đồ test</button></div>';
+ document.body.appendChild(panel);
+ fx=document.createElement('div');fx.id='testTroopFx';
+ fx.innerHTML='<div class="box"><div class="rays"></div><div class="big"></div><h3></h3>'+
+  '<div class="stats"></div><button class="btn primary">Tiếp tục ▶</button></div>';
+ document.body.appendChild(fx);
+ chip=document.createElement('button');chip.id='testUnitAction';chip.className='btn primary';
+ document.body.appendChild(chip);
+ panel.querySelectorAll('[data-testtab]').forEach(b=>b.onclick=()=>{tab=b.dataset.testtab;render();});
+ panel.querySelector('#testAllSearch').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render();});
+ panel.querySelector('#testAllClose').onclick=()=>closePanel();
+ panel.querySelector('#testAllResetForms').onclick=()=>resetAll(true);
+ fx.querySelector('button').onclick=()=>closeFx();
+ fx.addEventListener('pointerdown',e=>{if(e.target===fx)closeFx();});
+ return panel;
+}
+function counts(){
+ const gens=Object.keys(GENS).length,troops=Object.keys(TROOPS).length;
+ const units=(typeof B==='function'&&B()&&B().units)?B().units:[];
+ return{gens,troops,genUnits:units.filter(u=>u.general).length,
+  troopUnits:units.filter(u=>!u.general).length,total:units.length};
+}
+function genForm(id){const s=genState[id];return s?battleFormIndex(s.branch,s.tier2):0;}
+function genTitle(id){return formTitle(id,genForm(id));}
+function render(){
+ build();
+ const c=counts();
+ panel.querySelector('#testAllCount').textContent=
+  c.gens+' tướng · '+c.troops+' loại lính · trên map '+c.genUnits+' tướng + '+c.troopUnits+' đội lính. '+
+  'Bấm nút trên từng thẻ để xem hoạt ảnh; không ảnh hưởng ván chính.';
+ panel.querySelectorAll('[data-testtab]').forEach(b=>b.classList.toggle('on',b.dataset.testtab===tab));
+ const grid=panel.querySelector('#testAllGrid');let html='';
+ if(tab==='gen'){
+  for(const id of Object.keys(GENS)){
+   const g=GENS[id],s=genState[id];
+   if(query&&!(g.name+' '+g.title+' '+genTitle(id)).toLowerCase().includes(query))continue;
+   const face=classPortraitStyle(id,ctFormIndex(s?s.branch:null,s?s.tier2:null),54);
+   html+='<div class="testAllCard" data-card-gen="'+id+'"><div class="testAllTop">'+
+    '<div class="testAllFace" style="'+esc(face)+'"></div><div style="min-width:0">'+
+    '<div class="testAllName">'+esc(g.name)+'</div>'+
+    '<div class="testAllMeta">'+esc(FAC[facOf(id)]||'')+' · '+esc(genTitle(id))+'<br>'+esc(g.skill||'')+'</div>'+
+    '</div></div><div class="testAllBtns">'+
+    PATHS.map((p,i)=>'<button class="btn small'+(s&&s.path===i?' on':'')+'" data-gen="'+id+'" data-path="'+i+'">'+p.label+'</button>').join('')+
+    '<button class="btn small wide" data-gen-reset="'+id+'">↩ Dạng gốc</button>'+
+    '</div></div>';
+  }
+ }else{
+  for(const type of Object.keys(TROOPS)){
+   const gi=troopState[type]||0,grade=GRADES[gi],info=troopGradeInfo(type,grade);
+   if(query&&!(TROOPS[type].name+' '+info.name+' '+info.label).toLowerCase().includes(query))continue;
+   const spr=spriteStyle(TROOPS[type].sprite+'_p',0,44);
+   const filt=grade.tier===2?'filter:brightness(1.22) saturate(1.5) drop-shadow(0 0 7px #ffd873)'
+    :grade.tier===1?'filter:brightness(1.12) saturate(1.3) drop-shadow(0 0 5px #c89b4b)':'';
+   html+='<div class="testAllCard" data-card-troop="'+type+'"><div class="testAllTop">'+
+    '<div class="testAllSprite" style="'+esc(spr)+';'+filt+'"></div><div style="min-width:0">'+
+    '<div class="testAllName">'+esc(info.name)+'</div>'+
+    '<div class="testAllMeta">'+esc(TROOPS[type].name)+' · '+esc(info.label)+'<br>'+
+    'Công '+info.at+' · Thủ '+info.df+' · Đi '+info.move+' · Tầm '+info.minR+'–'+info.maxR+'</div>'+
+    '</div></div><div class="testAllBtns">'+
+    GRADES.map((g,i)=>'<button class="btn small'+(gi===i?' on':'')+'" data-troop="'+type+'" data-grade="'+i+'">'+
+     (i===0?'↩ ':'')+g.label+'</button>').join('')+
+    '</div></div>';
+  }
+ }
+ grid.innerHTML=html||'<div style="grid-column:1/-1;text-align:center;padding:24px;color:#b5a082">Không tìm thấy.</div>';
+ grid.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>promoteGen(b.dataset.gen,+b.dataset.path,true));
+ grid.querySelectorAll('[data-gen-reset]').forEach(b=>b.onclick=()=>resetGen(b.dataset.genReset));
+ grid.querySelectorAll('[data-troop]').forEach(b=>b.onclick=()=>promoteTroop(b.dataset.troop,+b.dataset.grade,true));
+}
+function openPanel(which,focusId){
+ build();if(which)tab=which;render();panel.classList.add('on');
+ if(focusId){
+  const sel=tab==='gen'?'[data-card-gen="'+focusId+'"]':'[data-card-troop="'+focusId+'"]';
+  const card=panel.querySelector(sel);
+  if(card){card.classList.add('hl');setTimeout(()=>card.scrollIntoView({block:'center'}),30);
+   setTimeout(()=>card.classList.remove('hl'),1800);}
+ }
+}
+function closePanel(){if(panel)panel.classList.remove('on');}
+function applyGenToUnit(id){
+ const s=genState[id],form=genForm(id);
+ if(G&&G.classState){
+  if(s)G.classState[id]={branch:s.branch,tier2:s.tier2};else delete G.classState[id];
+ }
+ const cs=ctStats(id,s?s.branch:null,s?s.tier2:null);
+ (B()&&B().units||[]).filter(u=>u.general&&u.genId===id).forEach(u=>{
+  u.classForm=form;u.title=formTitle(id,form);u.at=cs.at;u.df=cs.df;u.move=cs.move;
+  u.aura=Math.max(4,cs.radius);u.auraBonus=cs.aura;u.skillName=cs.skill;
+  u.skillPow=cs.skillPow;u.cdCut=cs.cdCut;u.maxHp=10;u.hp=Math.min(10,Math.max(1,u.hp||10));
+  u.maxMp=cs.mp;u.mp=cs.mp;u.dead=false;
+ });
+}
+function promoteGen(id,pathIdx,animate){
+ const p=PATHS[pathIdx];if(!p||!GENS[id])return;
+ genState[id]={branch:p.toBranch,tier2:p.toTier2,path:pathIdx};
+ applyGenToUnit(id);render();
+ if(!animate){toast(GENS[id].name+' → '+genTitle(id));return;}
+ closePanel();
+ const g=GENS[id],tree=CLASS_TREE[id];
+ const before=ctStats(id,p.fromBranch,p.fromTier2),after=ctStats(id,p.toBranch,p.toTier2);
+ const title=p.toTier2?tree.t2[p.toBranch][p.toTier2==='A'?0:1]
+  :tree.branches.find(x=>x.id===p.toBranch).name;
+ const tag=p.toTier2?TIER2_TAGS[p.toTier2==='A'?0:1]:(p.toBranch==='A'?'THỐNG SOÁI':'MÃNH TƯỚNG');
+ playClassCeremony({gen:id,fromForm:ctFormIndex(p.fromBranch,p.fromTier2),
+  toForm:ctFormIndex(p.toBranch,p.toTier2),
+  kicker:(p.toTier2?'CHUYỂN CHỨC LẦN 2':'CHUYỂN CHỨC LẦN 1')+' · MAP TEST',
+  title,sub:g.name+' — '+tag,
+  stats:[['Máu',before.hp,after.hp],['Công',before.at,after.at],['Thủ',before.df,after.df],
+   ['Vùng',before.radius,after.radius],['Đội lính',before.cap,after.cap],['MP',before.mp,after.mp]],
+  troopGrade:{tier:p.toTier2?2:1,branch:p.toBranch},
+  gainHtml:'<b>'+esc(g.name)+'</b> chuyển thành <b>'+esc(title)+'</b> ('+tag+').<br>'+
+   'Kỹ năng: <b>'+esc(after.skill)+'</b> · Phép: <b>'+esc(after.spell)+'</b><br>'+
+   '<span style="font-size:12.5px;color:#cbb98a">Map test — không áp vào ván chính.</span>',
+  buttons:[{label:'↻ Xem lại',action:()=>promoteGen(id,pathIdx,true)},
+   {label:'🧪 Về lưới test',primary:true,action:()=>openPanel('gen',id)}]});
+}
+function resetGen(id){
+ delete genState[id];applyGenToUnit(id);render();
+ toast(GENS[id].name+' đã về dạng gốc');
+}
+function closeFx(){clearTimeout(fxTimer);if(fx)fx.classList.remove('on');}
+function promoteTroop(type,gradeIdx,animate){
+ const grade=GRADES[gradeIdx];if(!grade||!TROOPS[type])return;
+ const oldInfo=troopGradeInfo(type,GRADES[troopState[type]||0]);
+ troopState[type]=gradeIdx;
+ const info=troopGradeInfo(type,grade);
+ (B()&&B().units||[]).filter(u=>!u.general&&u.type===type).forEach(u=>{
+  applyTroopGrade(u,grade);u.dead=false;u.hp=u.maxHp;});
+ render();
+ if(!animate){toast(info.name+' · '+info.label);return;}
+ closePanel();build();
+ const big=fx.querySelector('.big');
+ big.style.cssText=spriteStyle(TROOPS[type].sprite+'_p',0,132)+
+  ';width:132px;height:154px;background-repeat:no-repeat;'+
+  (grade.tier===2?'filter:brightness(1.25) saturate(1.55) drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 24px rgba(255,216,107,.85))'
+   :grade.tier===1?'filter:brightness(1.14) saturate(1.35) drop-shadow(0 12px 14px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(200,155,75,.75))':'');
+ fx.querySelector('h3').textContent=grade.tier?('★'.repeat(grade.tier)+' '+info.name):info.name;
+ fx.querySelector('.stats').innerHTML=
+  esc(oldInfo.name)+' → <b>'+esc(info.name)+'</b> · '+esc(info.label)+'<br>'+
+  'Công '+oldInfo.at+'→<b>'+info.at+'</b> · Thủ '+oldInfo.df+'→<b>'+info.df+'</b> · Đi '+info.move+
+  ' · Tầm '+info.minR+'–'+info.maxR+'<br><span style="color:#cbb98a;font-size:13px">'+esc(info.desc)+'</span>';
+ fx.classList.add('on');
+ try{if(window.SFX)SFX.coin();}catch(e){}
+ clearTimeout(fxTimer);fxTimer=setTimeout(closeFx,2600);
+}
+function resetAll(notify){
+ Object.keys(genState).forEach(id=>{delete genState[id];applyGenToUnit(id);});
+ Object.keys(TROOPS).forEach(type=>{troopState[type]=0;
+  (B()&&B().units||[]).filter(u=>!u.general&&u.type===type)
+   .forEach(u=>{applyTroopGrade(u,GRADES[0]);u.dead=false;u.hp=u.maxHp;});});
+ render();if(notify)toast('↩ Đã về dạng gốc: 60 tướng + 20 loại lính');
+}
+// ----- trải đủ quân lên map test: 60 tướng + 20 loại lính mỗi phe -----
+function expandTestMap(){
+ const rows=[];
+ for(let y=0;y<46;y++){
+  let r='';
+  for(let x=0;x<11;x++){
+   if(x===10&&(y<5||y>36))r+='~';
+   else if(x===5)r+='r';
+   else if((x===0||x===9)&&y%7===3)r+='f';
+   else if(y===10&&x===2)r+='v';
+   else if(y===10&&x===8)r+='c';
+   else r+='.';
+  }
+  rows.push(r);
+ }
+ TEST_MAP.splice(0,TEST_MAP.length,...rows);
+}
+function populateAll(){
+ const genIds=Object.keys(GENS),types=Object.keys(TROOPS),units=[];
+ uidSeq=1;
+ const xs=[1,3,5,7,9];
+ // địch: 20 loại lính hàng trên + 2 tướng Khăn Vàng phụ làm mục tiêu AI
+ types.forEach((type,i)=>{
+  const u=makeTroopUnit('zhangbao','enemy',type,xs[i%5],1+Math.floor(i/5)*2);
+  u.hx=u.x;u.hy=u.y;units.push(u);});
+ [['dengmou',2,0],['trinhvienchi',8,0]].forEach(([id,x,y])=>{
+  const e=[...ENEMIES,REINFORCE].find(v=>v.id===id);
+  if(!e)return;
+  const u=makeUnit({genId:id,name:e.name,title:e.title,faction:'enemy',general:true,type:'gen',
+   maxHp:10,at:e.at,df:e.df,move:e.move,minR:1,maxR:1,aura:Math.max(4,e.aura),
+   skillName:e.skill,cd:0,x,y,sprite:id,portrait:id,classForm:0});
+  u.hx=x;u.hy=y;u.maxMp=10;u.mp=10;units.push(u);});
+ // quân ta: 20 loại lính
+ types.forEach((type,i)=>{
+  const u=makeTroopUnit(genIds[i%genIds.length],'player',type,xs[i%5],10+Math.floor(i/5)*2);
+  u.hx=u.x;u.hy=u.y;units.push(u);});
+ // đủ 60 tướng, 5 tướng/hàng, cách nhau 2 ô cho dễ chạm
+ genIds.forEach((id,i)=>{
+  const g=GENS[id],cs=ctStats(id,null,null);
+  const x=xs[i%5],y=20+Math.floor(i/5)*2;
+  const u=makeUnit({genId:id,name:g.name,title:g.title,faction:'player',general:true,type:'gen',
+   maxHp:10,at:cs.at,df:cs.df,move:cs.move,minR:1,maxR:1,aura:Math.max(4,cs.radius),
+   auraBonus:cs.aura,skillName:cs.skill,skillPow:cs.skillPow,cdCut:cs.cdCut,
+   x,y,sprite:id,portrait:id,classForm:0});
+  u.hx=x;u.hy=y;u.maxMp=cs.mp;u.mp=cs.mp;units.push(u);});
+ G.deploy=genIds.slice();G.hires={};genIds.forEach(id=>G.hires[id]=[]);
+ if(typeof ensureRoster==='function')ensureRoster();
+ genIds.forEach(id=>{if(G.roster&&G.roster[id]){G.roster[id].joined=true;G.roster[id].level=30;}});
+ G.battle={turn:1,phase:'player',units,over:false,reinforced:true,goldEarned:0,test:true,undoStack:[]};
+ // áp lại dạng/bậc đang chọn dở nếu vào lại map test
+ Object.keys(genState).forEach(applyGenToUnit);
+ Object.keys(troopState).forEach(type=>{
+  const grade=GRADES[troopState[type]||0];
+  units.filter(u=>!u.general&&u.type===type).forEach(u=>applyTroopGrade(u,grade));});
+ UI.selected=null;UI.moveTiles=null;UI.targets=null;UI.forecast=null;UI.mode=null;UI.lock=false;
+}
+function ensureTestButton(){
+ const bar=document.getElementById('testBar');if(!bar)return;
+ if(!document.getElementById('btnTestAll')){
+  const b=document.createElement('button');b.className='btn';b.id='btnTestAll';
+  b.textContent='⚜ Chuyển chức / Nâng lính';
+  b.onclick=()=>openPanel(tab);
+  bar.insertBefore(b,bar.firstChild);
+ }
+}
+let lsSnapshot=null;
+const _startTestMapAll=startTestMap;
+startTestMap=function(){
+ if(!TESTMAP){lsSnapshot={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);lsSnapshot[k]=localStorage.getItem(k);}}catch(e){}}
+ expandTestMap();
+ _startTestMapAll();
+ populateAll();
+ build();ensureTestButton();
+ setCamView('player');updateTop();panelIdle();render();openPanel('gen');
+ toast('🧪 Map test: đủ 60 tướng + 20 loại lính — bấm nút trên từng thẻ');
+};
+const _exitTestMapAll=exitTestMap;
+exitTestMap=function(){closePanel();closeFx();if(chip)chip.classList.remove('on');_exitTestMapAll();
+ if(lsSnapshot){try{const keys=[];for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
+  keys.forEach(k=>{if(!(k in lsSnapshot))localStorage.removeItem(k);});
+  Object.keys(lsSnapshot).forEach(k=>localStorage.setItem(k,lsSnapshot[k]));}catch(e){}
+  lsSnapshot=null;}};
+// nút cấp lính chung cũ vẫn dùng được, đồng bộ thẻ lính theo
+const _cycleTestGradesAll=cycleTestGrades;
+cycleTestGrades=function(){
+ _cycleTestGradesAll();
+ const g=TEST_GRADES[testGradeIdx];
+ const idx=GRADES.findIndex(x=>x.tier===g.tier&&x.branch===g.branch);
+ Object.keys(TROOPS).forEach(t=>troopState[t]=idx<0?0:idx);
+ // áp cả lính địch cho khớp thẻ (nút cũ chỉ áp quân ta)
+ (B()&&B().units||[]).filter(u=>!u.general).forEach(u=>applyTroopGrade(u,GRADES[troopState[u.type]||0]));
+ render();
+};
+// chạm quân trên map -> nút nổi mở đúng thẻ của quân đó
+if(typeof selectUnit==='function'){
+ const _selectUnitAll=selectUnit;
+ selectUnit=function(u){
+  const r=_selectUnitAll(u);
+  build();
+  if(TESTMAP&&u&&!u.dead){
+   chip.textContent=u.general?('⚜ Chuyển chức '+u.name):('★ Nâng cấp '+u.name);
+   chip.onclick=()=>openPanel(u.general?'gen':'troop',u.general?u.genId:u.type);
+   chip.classList.add('on');
+  }else if(chip)chip.classList.remove('on');
+  return r;
+ };
+}
+window.__TEST_ALL={open:openPanel,close:closePanel,promoteGen,promoteTroop,resetAll,counts,
+ state:()=>({genState:JSON.parse(JSON.stringify(genState)),
+  troopState:{...troopState},tab})};
+})();
+
 </script></body></html>
