@@ -11054,7 +11054,9 @@ setInterval(()=>{
   if(!radial||!radial.classList.contains('on')||!UI.selected)return;
   let btn=radial.querySelector('.rBtn[data-act="info"]');
   if(!btn){
-   const angles={move:-90,attack:-45,skill:0,form:45,close:90,wait:135,item:180};
+   const angles=radial.querySelector('.rBtn[data-act="testclass"]')
+    ?{move:-90,attack:-50,skill:-10,form:30,close:70,wait:110,item:150,info:190,testclass:-130}
+    :{move:-90,attack:-45,skill:0,form:45,close:90,wait:135,item:180};
    radial.querySelectorAll('.rBtn').forEach(b=>{
     if(angles[b.dataset.act]!==undefined)b.dataset.ang=angles[b.dataset.act];});
    btn=document.createElement('button');
@@ -17633,16 +17635,20 @@ function applyGenToUnit(id){
 }
 function promoteGen(id,pathIdx,animate){
  const p=PATHS[pathIdx];if(!p||!GENS[id])return;
- genState[id]={branch:p.toBranch,tier2:p.toTier2,path:pathIdx};
- applyGenToUnit(id);render();
- if(!animate){toast(GENS[id].name+' → '+genTitle(id));return;}
+ if(!animate){
+  genState[id]={branch:p.toBranch,tier2:p.toTier2,path:pathIdx};
+  applyGenToUnit(id);render();
+  toast(GENS[id].name+' → '+genTitle(id));return;}
+ // TINA: cutscene PromoVFX chạy xong mới đổi dạng, không đổi tức thì
  closePanel();
+ const cur=genState[id];
+ const fromBranch=cur?cur.branch:p.fromBranch,fromTier2=cur?cur.tier2:p.fromTier2;
  const g=GENS[id],tree=CLASS_TREE[id];
- const before=ctStats(id,p.fromBranch,p.fromTier2),after=ctStats(id,p.toBranch,p.toTier2);
+ const before=ctStats(id,fromBranch,fromTier2),after=ctStats(id,p.toBranch,p.toTier2);
  const title=p.toTier2?tree.t2[p.toBranch][p.toTier2==='A'?0:1]
   :tree.branches.find(x=>x.id===p.toBranch).name;
  const tag=p.toTier2?TIER2_TAGS[p.toTier2==='A'?0:1]:(p.toBranch==='A'?'THỐNG SOÁI':'MÃNH TƯỚNG');
- playClassCeremony({gen:id,fromForm:ctFormIndex(p.fromBranch,p.fromTier2),
+ playClassCeremony({gen:id,fromForm:ctFormIndex(fromBranch,fromTier2),
   toForm:ctFormIndex(p.toBranch,p.toTier2),
   kicker:(p.toTier2?'CHUYỂN CHỨC LẦN 2':'CHUYỂN CHỨC LẦN 1')+' · MAP TEST',
   title,sub:g.name+' — '+tag,
@@ -17653,11 +17659,26 @@ function promoteGen(id,pathIdx,animate){
    'Kỹ năng: <b>'+esc(after.skill)+'</b> · Phép: <b>'+esc(after.spell)+'</b><br>'+
    '<span style="font-size:12.5px;color:#cbb98a">Map test — không áp vào ván chính.</span>',
   buttons:[{label:'↻ Xem lại',action:()=>promoteGen(id,pathIdx,true)},
-   {label:'🧪 Về lưới test',primary:true,action:()=>openPanel('gen',id)}]});
+   {label:'⚜ Đổi dạng ▶',primary:true,action:()=>{
+     genState[id]={branch:p.toBranch,tier2:p.toTier2,path:pathIdx};
+     applyGenToUnit(id);render();openPanel('gen',id);}}]});
 }
 function resetGen(id){
- delete genState[id];applyGenToUnit(id);render();
- toast(GENS[id].name+' đã về dạng gốc');
+ const cur=genState[id];
+ if(!cur){toast(GENS[id].name+' đang ở dạng gốc');return;}
+ closePanel();
+ const before=ctStats(id,cur.branch,cur.tier2),after=ctStats(id,null,null);
+ playClassCeremony({gen:id,fromForm:ctFormIndex(cur.branch,cur.tier2),toForm:0,
+  kicker:'VỀ DẠNG GỐC · MAP TEST',title:GENS[id].title,sub:GENS[id].name,
+  stats:[['Máu',before.hp,after.hp],['Công',before.at,after.at],['Thủ',before.df,after.df],
+   ['Vùng',before.radius,after.radius],['Đội lính',before.cap,after.cap],['MP',before.mp,after.mp]],
+  troopGrade:{tier:0,branch:null},
+  gainHtml:'<b>'+esc(GENS[id].name)+'</b> về dạng gốc <b>'+esc(GENS[id].title)+'</b>.<br>'+
+   '<span style="font-size:12.5px;color:#cbb98a">Map test — không áp vào ván chính.</span>',
+  buttons:[{label:'↻ Xem lại',action:()=>resetGen(id)},
+   {label:'⚜ Đổi dạng ▶',primary:true,action:()=>{
+     delete genState[id];applyGenToUnit(id);render();openPanel('gen',id);
+     toast(GENS[id].name+' đã về dạng gốc');}}]});
 }
 function closeFx(){clearTimeout(fxTimer);if(fx)fx.classList.remove('on');}
 function promoteTroop(type,gradeIdx,animate){
@@ -18555,13 +18576,43 @@ function setForm(id,idx){
  toast('⚜ '+GENS[id].name+' → '+formTitle(id,classFormOf(id)));
  return true;
 }
+function ceremonySetForm(id,idx){
+ if(!active||!G||!GENS[id])return false;
+ const f=FORMS[idx];if(!f)return false;
+ const cur=G.classState&&G.classState[id];
+ const curBranch=cur?cur.branch:null,curTier2=cur?(cur.tier2||null):null;
+ if(curBranch===f.branch&&curTier2===(f.tier2||null)){
+  toast(GENS[id].name+' đang ở dạng này rồi');return false;}
+ // TINA: cutscene chuyển chức PromoVFX đầy đủ rồi mới đổi dạng
+ closePanels();
+ const before=ctStats(id,curBranch,curTier2),after=ctStats(id,f.branch,f.tier2);
+ const title=formTitle(id,battleFormIndex(f.branch,f.tier2));
+ const tier=f.tier2?2:(f.branch?1:0);
+ playClassCeremony({gen:id,fromForm:ctFormIndex(curBranch,curTier2),
+  toForm:ctFormIndex(f.branch,f.tier2),
+  kicker:(tier===2?'CHUYỂN CHỨC LẦN 2':tier===1?'CHUYỂN CHỨC LẦN 1':'VỀ DẠNG GỐC')+' · TEST CHỌN MAP · Lv30',
+  title,sub:GENS[id].name+' — '+f.label.replace('↩ ',''),
+  stats:[['Máu',before.hp,after.hp],['Công',before.at,after.at],['Thủ',before.df,after.df],
+   ['Vùng',before.radius,after.radius],['Đội lính',before.cap,after.cap],['MP',before.mp,after.mp]],
+  troopGrade:{tier,branch:f.branch},
+  gainHtml:'<b>'+esc(GENS[id].name)+'</b> chuyển thành <b>'+esc(title)+'</b>.<br>'+
+   'Kỹ năng: <b>'+esc(after.skill)+'</b> · Phép: <b>'+esc(after.spell)+'</b><br>'+
+   '<span style="font-size:12.5px;color:#cbb98a">Test chọn map — không áp vào ván chính.</span>',
+  buttons:[{label:'↻ Xem lại',action:()=>ceremonySetForm(id,idx)},
+   {label:'⚜ Đổi dạng ▶',primary:true,action:()=>{
+     setForm(id,idx);
+     const u=B()&&B().units&&B().units.find(u=>u.general&&u.genId===id&&u.faction==='player');
+     if(u&&B()&&!B().prep)selectUnit(u);else openClass(id);
+   }}]});
+ return true;
+}
 function renderClass(){
  buildPanels();
  const body=classPanel.querySelector('#tcClassBody');
  const ids=(G&&G.deploy&&G.deploy.length?G.deploy:[]).filter(id=>GENS[id]);
  body.innerHTML=ids.map(id=>{
   const cur=formOf(id),cs=genClassStats(id);
-  return '<div class="tcGen"><div class="tcGenName">'+esc(GENS[id].name)+' Lv30 — '+
+  return '<div class="tcGen" data-tc-gen="'+id+'"><div class="tcGenName">'+esc(GENS[id].name)+' Lv30 — '+
    esc(formTitle(id,classFormOf(id)))+'</div>'+
    '<div class="tcGenMeta">Công '+cs.at+' · Thủ '+cs.df+' · Đi '+cs.move+
    ' · Vùng '+cs.radius+' · tối đa '+cs.cap+' đội lính · 29 điểm Năng Khiếu</div>'+
@@ -18573,14 +18624,20 @@ function renderClass(){
  }).join('')||'<div style="text-align:center;padding:24px;color:#b5a082">Chưa có tướng ra trận.</div>';
  body.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{
   try{SFX.tap();}catch(e){}
-  setForm(b.dataset.gen,+b.dataset.form);
+  ceremonySetForm(b.dataset.gen,+b.dataset.form);
  });
 }
-function openClass(){
+function openClass(focusId){
  if(!active)return;
  buildPanels();renderClass();
  if(panel)panel.classList.remove('on');
  classPanel.classList.add('on');
+ if(focusId){
+  const card=classPanel.querySelector('[data-tc-gen="'+focusId+'"]');
+  if(card){card.style.outline='3px solid #ffd86b';
+   setTimeout(()=>card.scrollIntoView({block:'center'}),30);
+   setTimeout(()=>card.style.outline='',1800);}
+ }
 }
 function exitTest(){
  if(!active)return;
@@ -18664,9 +18721,61 @@ function addButtons(){
 addButtons();
 new MutationObserver(()=>addButtons()).observe(document.body,{childList:true,subtree:true});
 setInterval(addButtons,1200);
-window.__TEST_CHAPTER={open:openMaps,openClass,start:startChapter,setForm,exit:exitTest,
+window.__TEST_CHAPTER={open:openMaps,openClass,start:startChapter,setForm,ceremonySetForm,exit:exitTest,
  get active(){return active;},get current(){return current;},
  chapters:()=>chapters().map(c=>({route:c.route,pos:c.pos,overall:overall(c),title:c.title}))};
+})();
+</script>
+
+<script>
+// ===== NÚT ⚜ CHUYỂN CHỨC TRÊN VÒNG MENU (CHỈ MAP TEST) =====
+// TINA 2026-12-20: trong map test chạm tướng là chuyển chức ngay ở vòng
+// tròn, không phải vào menu ☰. Chỉ hiện ở map test toàn bộ / test chọn
+// map, tướng quân ta; ván chính vòng menu giữ nguyên 8 nút.
+(function(){
+'use strict';
+const css=document.createElement('style');
+css.textContent='#radial .rBtn.rClass{background:radial-gradient(circle at 35% 30%,#fff2b0,#d9a441 55%,#8a6414 100%);border-color:#fff3c4;color:#3a2a05;box-shadow:0 0 0 2px rgba(255,225,77,.85),0 0 14px rgba(255,214,64,.85),0 6px 18px rgba(0,0,0,.65)}';
+document.head.appendChild(css);
+function inTest(){
+ return (typeof TESTMAP!=='undefined'&&TESTMAP)||
+  (window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active);
+}
+function tick(){
+ try{
+  const radial=document.getElementById('radial');
+  const u=(typeof UI!=='undefined')&&UI.selected;
+  if(!radial)return;
+  let btn=radial.querySelector('.rBtn[data-act="testclass"]');
+  if(!inTest()||!u||!u.general||u.faction!=='player'||u.dead){
+   if(btn)btn.remove();
+   return;
+  }
+  if(!radial.classList.contains('on'))return;
+  // 9 nút đều quanh quân (thêm ⚜), giữ nguyên thứ tự nút cũ
+  const angles={move:-90,attack:-50,skill:-10,form:30,close:70,wait:110,item:150,info:190,testclass:-130};
+  radial.querySelectorAll('.rBtn').forEach(b=>{
+   if(angles[b.dataset.act]!==undefined)b.dataset.ang=angles[b.dataset.act];});
+  if(!btn){
+   btn=document.createElement('button');
+   btn.className='rBtn rClass';btn.dataset.act='testclass';btn.dataset.ang=-130;
+   btn.dataset.label='Chuyển chức';btn.setAttribute('aria-label','Chuyển chức '+u.name);
+   btn.title='⚜ Chuyển chức '+u.name+' (map test)';
+   btn.innerHTML='<span class="ic">⚜</span>';
+   radial.appendChild(btn);
+  }
+  btn.onclick=()=>{
+   try{SFX.tap();}catch(e){}
+   const genId=u.genId;
+   if(typeof TESTMAP!=='undefined'&&TESTMAP&&window.__TEST_ALL)
+    window.__TEST_ALL.open('gen',genId);
+   else if(window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active)
+    window.__TEST_CHAPTER.openClass(genId);
+  };
+ }catch(e){}
+}
+setInterval(tick,120);
+window.__TEST_RADIAL_CLASS={tick};
 })();
 </script>
 </body></html>
