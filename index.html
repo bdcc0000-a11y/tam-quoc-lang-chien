@@ -58,7 +58,6 @@ img.pix,canvas.pix{image-rendering:pixelated}
 #prepObj{font-size:13.5px;line-height:1.35;color:#f3e6c8;background:#2a1e10;border:1.5px solid #8a6a35;border-radius:10px;padding:10px 12px}
 #genTabs{display:flex;gap:10px;margin:8px 0 7px}
 .genTab{flex:1;background:#241a0d;border:2.5px solid #6e5426;border-radius:12px;padding:6px 4px 5px;text-align:center;color:#f3e6c8}
-#diffRow .btn.sel{background:linear-gradient(#8a6420,#5d4212);border-color:#ffd873;color:#fff3cf;box-shadow:0 0 0 2px #7d5c1c,0 0 12px #c9a24d66}
  .genTab.sel{border-color:#ffd873;background:#3a2a12;box-shadow:0 0 0 2px #7d5c1c}
 .genTab .gp{width:64px;height:64px;margin:0 auto;border:2px solid #c9a24d;border-radius:6px;background-repeat:no-repeat;image-rendering:pixelated}
 .genTab .gn{font-weight:bold;font-size:15px;margin-top:5px}
@@ -315,7 +314,6 @@ button,input,select,textarea{font-family:inherit}
   <h1 id="gameLogo">TAM QUỐC<br>LANG CHIẾN</h1>
   <div id="titleHeroes"></div>
   <p id="gameSub">8 chương chung, rẽ 3 phe Ngụy · Thục · Ngô — 17 chương tới thống nhất thiên hạ</p>
-  <div id="diffRow" style="display:flex;gap:8px;justify-content:center;margin:8px 0"><button class="btn small" data-diff="easy">Dễ</button><button class="btn small sel" data-diff="normal">Thường</button><button class="btn small" data-diff="hard">Khó</button></div>
   <div id="titleBtns">
    <button class="btn primary" id="btnNew">⚔ Chơi mới</button>
    <button class="btn" id="btnContinue" style="display:none">Tiếp tục</button>
@@ -455,7 +453,7 @@ button,input,select,textarea{font-family:inherit}
 • <b>Lính nâng cấp theo tướng:</b> chuyển chức lần 1 lính thành tinh nhuệ ★, lần 2 thành cấm vệ/thần binh ★★ — đổi tên, chỉ số, hình dáng cờ/viền và hiệu ứng đánh. Thống Soái lính Thủ cao, hồi máu tốt; Mãnh Tướng lính Công cao, đi nhanh, khắc chế đau hơn.<br>
 • <b>20 loại lính:</b> Phủ phá thuẫn/trọng giáp · Chùy đánh trúng gây <b>choáng −3 Công lượt sau</b> · Song Đao đi nhanh đánh <b>hai nhát</b> (Thủ cao chặn tốt) · Hỏa Tiễn bắn lửa 2 ô, địch trong rừng/làng/trại cháy đau hơn · Trống Binh <b>+3 Công cho đồng đội kề bên</b> · Thích Khách đi rất xa, qua rừng rẻ, săn Mưu/Y/tướng · Máy Bắn Đá bắn 2–3 ô <b>gây sát thương diện</b> cho địch kề mục tiêu, không leo núi · Trường Thương chống Kỵ cực mạnh nhưng sợ Bộ/Phủ.<br>
 • <b>Đi sai ô?</b> Sau khi di chuyển (kể cả đội hình) panel hiện nút lớn <b>↩ Hoàn lại</b>: bấm để về đúng ô cũ, chọn lại và đi hướng khác, hoàn được nhiều lần trong lượt. Đã đánh/dùng kỹ năng/hồi máu/kết thúc lượt thì không hoàn lại được nữa.<br>
-• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, Lv10/Lv20 chuyển chức thật rẽ nhánh (tối đa Lv30, lên 1 cấp +1 điểm Năng Khiếu trong mục !), MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 5 tướng ra trận, độ khó Dễ/Thường/Khó, lưu tiến trình tự động.</p>
+• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, Lv10/Lv20 chuyển chức thật rẽ nhánh (tối đa Lv30, lên 1 cấp +1 điểm Năng Khiếu trong mục !), MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 5 tướng ra trận, lưu tiến trình tự động.</p>
 <button class="btn primary" id="btnHelpClose" style="width:100%">Đã hiểu</button></div></div>
 
 </div>
@@ -3330,7 +3328,7 @@ function ensureRoster(){if(!G)return;G.roster=G.roster||{};G.classState=G.classS
   const cs=G.classState[k];if(cs){G.roster[k].branch=cs.branch;G.roster[k].tier2=cs.tier2;}}
  G.deploy=G.deploy||['liubei','guanyu','zhangfei'];
  G.hires=G.hires||{};for(const k in GENS)if(!G.hires[k])G.hires[k]=[];
- G.inventory=G.inventory||{hoixuan:1};G.flags=G.flags||{};G.difficulty=G.difficulty||'normal';
+ G.inventory=G.inventory||{hoixuan:1};G.flags=G.flags||{};G.difficulty='normal';
  G.chapter=G.chapter||1;G.pendingClass=G.pendingClass||[];}
 function genClassStats(gen){ensureRoster();const st=classStateOf(gen);
  const s=ctStats(gen,st?st.branch:null,st?st.tier2:null);
@@ -3348,7 +3346,7 @@ function grantXp(gen,amt){if(!G||TESTMAP||!GENS[gen])return;ensureRoster();
 function recruit(gen){ensureRoster();if(!G.roster[gen].joined){G.roster[gen].joined=true;
  G.roster[gen].level=Math.max(G.roster[gen].level,G.chapter+2);
  toast('🎉 '+GENS[gen].name+' gia nhập!');}}
-function newGame(diff){G={gold:1650,chapter:1,difficulty:diff||UI.diff||'normal',
+function newGame(diff){G={gold:1650,chapter:1,difficulty:'normal',
  hires:{liubei:['bo','bo','cung'],guanyu:['thuong','ky','bo'],zhangfei:['bo','thuong','ky']},
  battle:null,phase:'story',villageTaken:false,classBranch:null,classState:{},
  roster:{},deploy:['liubei','guanyu','zhangfei'],inventory:{hoixuan:1},flags:{},pendingClass:[]};
@@ -3371,8 +3369,7 @@ function initTitle(){$('scr-title').style.backgroundImage=`url(${ASSETS.assets.b
  $('btnContinue').style.display=has?'':'none';
  if(has){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
   $('btnContinue').textContent='▶ Tiếp tục — Chương '+(s.chapter||1);}catch(e){}}
- document.querySelectorAll('[data-diff]').forEach(b=>
-  b.classList.toggle('sel',(UI.diff||'normal')===b.dataset.diff));}
+}
 function showStory(){G.phase='story';save();show('story');UI.dlg=0;renderDlg();}
 function dlgSpeaker(id){return GENS[id]||ENEMY_DEFS[id]||{name:id,title:''};}
 function renderDlg(){const ch=curChapter(),list=ch.dlg;
@@ -3426,7 +3423,7 @@ function showPrep(){ensureRoster();
  G.phase='prep';save();show('prep');renderPrep();}
 function renderPrep(){const ch=curChapter();ensureRoster();
  $('prepGold').textContent='Vàng '+(G.gold-hireCost());
- $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Độ khó ${DIFFS[G.difficulty].name} · Ra trận tối đa 5 tướng (chạm ⭐ để chọn/bỏ).`;
+ $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Ra trận tối đa 5 tướng (chạm ⭐ để chọn/bỏ).`;
  const joined=Object.keys(GENS).filter(k=>G.roster[k].joined);
  $('genTabs').innerHTML=joined.map(k=>{const g=GENS[k],cs=genClassStats(k),dep=G.deploy.includes(k);
   return `<button class="genTab ${UI.selGen===k?'sel':''}" data-gen="${k}" style="${dep?'':'opacity:.55'}">
@@ -3621,7 +3618,7 @@ function showEnd(){ensureRoster();G.phase='end';save();show('end');
  const lines=Object.keys(GENS).filter(k=>G.roster[k].joined)
   .map(k=>GENS[k].name+' Lv'+G.roster[k].level+' — '+formTitle(k,classFormOf(k))).join('<br>');
  $('endText').innerHTML='<b style="color:#ffd873">🏯 XÍCH BÍCH ĐẠI THẮNG — THẾ CHÂN VẠC ĐÃ THÀNH!</b><br><br>'+lines+
-  '<br><br>Vàng còn lại: <b>'+G.gold+'</b> · Độ khó: '+DIFFS[G.difficulty].name+
+  '<br><br>Vàng còn lại: <b>'+G.gold+'</b>'+
   '<br>Cảm ơn bạn đã cùng Lưu Bị đi trọn 6 chương từ Khăn Vàng tới Xích Bích.';}
 // ---------- cửa hàng / trang bị ----------
 function showShop(){ensureRoster();show('shop');renderShop();}
@@ -3698,13 +3695,11 @@ function toggleSound(){soundOn=!soundOn;
  if(soundOn)startMusic();}
 // ---------- handlers bản đầy đủ ----------
 UI.diff='normal';
-document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{
- UI.diff=b.dataset.diff;SFX.tap();initTitle();});
 $('btnNew').onclick=()=>{SFX.tap();startMusic();
- if(localStorage.getItem(SAVE_KEY)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình cũ. Tiếp tục?',()=>newGame(UI.diff));return;}
- newGame(UI.diff);};
+ if(localStorage.getItem(SAVE_KEY)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình cũ. Tiếp tục?',()=>newGame('normal'));return;}
+ newGame('normal');};
 $('btnContinue').onclick=()=>{SFX.tap();startMusic();
- if(!loadSave()){newGame(UI.diff);return;}
+ if(!loadSave()){newGame('normal');return;}
  ensureRoster();
  if(G.phase==='battle'&&G.battle&&!G.battle.over){setMapMode(false);show('battle');
   updateTop();panelIdle();toast('Tiếp tục trận chương '+G.chapter);}
@@ -3728,7 +3723,7 @@ $('btnResultRetry').onclick=()=>{SFX.tap();
   G.deploy=s.deploy;G.hires=s.hires;G.inventory=s.inventory;G.flags=s.flags;}
  showPrep();};
 $('btnClassConfirm').onclick=()=>{SFX.tap();confirmRealClass();};
-$('btnEndReplay').onclick=()=>{SFX.tap();newGame(UI.diff);};
+$('btnEndReplay').onclick=()=>{SFX.tap();newGame('normal');};
 
 window.addEventListener('resize',()=>{if(UI.screen==='battle')resizeMap();});
 initTitle();show('title');
@@ -4749,7 +4744,7 @@ ensureRoster=function(){if(!G)return;G.roster=G.roster||{};G.classState=G.classS
  G.deploy=G.deploy||[tdLord()];G.hires=G.hires||{};
  for(const k in GENS)if(!G.hires[k])G.hires[k]=[];
  G.inventory=G.inventory||{hoixuan:1};G.flags=G.flags||{};
- G.difficulty=G.difficulty||'normal';G.pendingClass=G.pendingClass||[];};
+ G.difficulty='normal';G.pendingClass=G.pendingClass||[];};
 // BUG-09.2: tướng mới gia nhập có đủ 5 đội lính mặc định đúng binh
 // chủng tướng đó thuê được (bản cũ lọc ['bo','thuong','cung'...] theo
 // allow nên tướng kỵ chỉ còn 2 đội, tướng mưu/cung còn 3 đội).
@@ -4777,7 +4772,7 @@ applyChoice=function(fx){ensureRoster();
  if(m=/^recruit:(.+)$/.exec(fx)){recruit(m[1]);return;}
  if(m=/^recruit2:(.+),(.+)$/.exec(fx)){recruit(m[1]);recruit(m[2]);return;}
  _applyChoice(fx);};
-newGame=function(diff){G={gold:2600,route:'common',pos:1,chapter:1,difficulty:diff||UI.diff||'normal',
+newGame=function(diff){G={gold:2600,route:'common',pos:1,chapter:1,difficulty:'normal',
  hires:{liubei:['bo','bo','cung','thuong','thuan'],guanyu:['thuong','ky','bo','thuan','truongthuong'],zhangfei:['bo','thuong','ky','cung','thuan']},
  battle:null,phase:'story',villageTaken:false,classBranch:null,classState:{},
  roster:{},deploy:['liubei','guanyu','zhangfei'],inventory:{hoixuan:2},flags:{},pendingClass:[]};
@@ -4814,7 +4809,7 @@ showPrep=function(){ensureRoster();const ch=curChapter();
  G.phase='prep';save();show('prep');renderPrep();};
 renderPrep=function(){const ch=curChapter();ensureRoster();const lord=tdLord(),max=tdDeployMax();
  $('prepGold').textContent='Vàng '+(G.gold-hireCost());
- $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Độ khó ${DIFFS[G.difficulty].name} · Ra trận tối đa ${max} tướng (chạm ⭐ để chọn/bỏ).`;
+ $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Ra trận tối đa ${max} tướng (chạm ⭐ để chọn/bỏ).`;
  const joined=Object.keys(GENS).filter(k=>G.roster[k].joined);
  $('genTabs').innerHTML=joined.map(k=>{const g=GENS[k],cs=genClassStats(k),dep=G.deploy.includes(k);
   return `<button class="genTab ${UI.selGen===k?'sel':''}" data-gen="${k}" style="${dep?'':'opacity:.55'}">
@@ -5115,7 +5110,7 @@ showEnd=function(){ensureRoster();G.phase='end';save();show('end');
   .map(k=>GENS[k].name+' Lv'+G.roster[k].level+' — '+formTitle(k,classFormOf(k))).join('<br>');
  $('endText').innerHTML='<b style="color:#ffd873">🏯 THIÊN HẠ THỐNG NHẤT DƯỚI CỜ '+
   ROUTE_NAME[G.route].toUpperCase()+'!</b><br><br>'+lines+
-  '<br><br>Vàng còn lại: <b>'+G.gold+'</b> · Độ khó: '+DIFFS[G.difficulty].name+
+  '<br><br>Vàng còn lại: <b>'+G.gold+'</b>'+
   '<br>Cảm ơn bạn đã đi trọn tuyến dài từ vườn đào kết nghĩa tới thống nhất thiên hạ.';};
 // ---------- render: tranh vùng đất + dấu địa hình/mục tiêu thật ----------
 const _drawMapTD=drawMap;
@@ -5151,10 +5146,10 @@ drawMap=function(){_drawMapTD();
 
 // nút mở đầu/kết quả theo khóa lưu tuyến dài
 $('btnNew').onclick=()=>{SFX.tap();startMusic();
- if(localStorage.getItem(TD_SAVE)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?',()=>newGame(UI.diff));return;}
- newGame(UI.diff);};
+ if(localStorage.getItem(TD_SAVE)&&!window.__skipNewConfirm){gameConfirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?',()=>newGame('normal'));return;}
+ newGame('normal');};
 $('btnContinue').onclick=()=>{SFX.tap();startMusic();
- if(!loadSave()){newGame(UI.diff);return;}
+ if(!loadSave()){newGame('normal');return;}
  ensureRoster();
  if(G.phase==='battle'&&G.battle&&!G.battle.over){setMapMode(false);show('battle');
   updateTop();panelIdle();toast('Tiếp tục '+curChapter().title);}
@@ -10219,22 +10214,35 @@ st.textContent=
  'body:not(.testUnlocked) #btnMapTest,'+
  'body:not(.testUnlocked) #btnCfx2Demo{display:none!important}';
 document.head.appendChild(st);
-// Đếm số lần ấn từng độ khó trong phiên màn đầu này (không lưu):
-// đủ Dễ>=3, Thường>=3, Khó>=3 (thứ tự tự do) mới hiện mục test.
-// Handler gốc vẫn chạy nên độ khó chọn = nút ấn sau cùng.
-const diffCount={easy:0,normal:0,hard:0};
+// Mẹo mở mục test (không lưu, không ghi trong hướng dẫn):
+// ở màn đầu, mở Hướng dẫn rồi thoát ra đủ 3 lần mới hiện mục test.
+// Chỉ đếm lần đóng thật (nút ✕ / chạm nền / Esc) khi đang ở màn đầu,
+// mở hướng dẫn trong trận không tính.
+let guideExitCount=0;
 let testUnlocked=false;
-document.querySelectorAll('[data-diff]').forEach(b=>{
- b.addEventListener('click',()=>{
-  if(testUnlocked)return;
-  diffCount[b.dataset.diff]=(diffCount[b.dataset.diff]||0)+1;
-  if(diffCount.easy>=3&&diffCount.normal>=3&&diffCount.hard>=3){
-   testUnlocked=true;
-   document.body.classList.add('testUnlocked');
-   try{toast('Đã mở mục test');}catch(e){}
+(function watchGuideExit(){
+ const ov=document.getElementById('guideOverlay');
+ if(!ov){ // overlay hướng dẫn tạo ở script sau: chờ nó xuất hiện rồi gắn
+  const mo=new MutationObserver(()=>{if(document.getElementById('guideOverlay')){mo.disconnect();watchGuideExit();}});
+  mo.observe(document.body,{childList:true}); return;
+ }
+ let wasOn=ov.classList.contains('on');
+ new MutationObserver(()=>{
+  const on=ov.classList.contains('on');
+  if(wasOn&&!on&&!testUnlocked){
+   const title=document.getElementById('scr-title');
+   if(title&&title.classList.contains('on')){
+    guideExitCount++;
+    if(guideExitCount>=3){
+     testUnlocked=true;
+     document.body.classList.add('testUnlocked');
+     try{toast('Đã mở mục test');}catch(e){}
+    }
+   }
   }
- });
-});
+  wasOn=on;
+ }).observe(ov,{attributes:true,attributeFilter:['class']});
+})();
 
 // ---------- 2) Camera lia theo địch trong lượt địch ----------
 let following=false,panToken=0,pendingSpawnPan=null;
@@ -10379,7 +10387,7 @@ enemyTurn=async function(){
 };
 window.__CAMFOLLOW={get following(){return following;},
  get testUnlocked(){return testUnlocked;},
- get diffCount(){return {...diffCount};},
+ get guideExitCount(){return guideExitCount;},get diffCount(){return {guide:guideExitCount};},
  log:camLog,panToUnit,panToTile};
 })();
 
@@ -14142,7 +14150,7 @@ window.__LOAD_FIX={version:1};
 // ===== MENU SẠCH + HƯỚNG DẪN/KÝ HIỆU (TINA 2026-12-19) =====
 // "tắt phần test với chuyển chức trong menu đi, mở bằng mẹo mới ra,
 //  thêm mục hướng dẫn và các loại ký hiệu trong game"
-// Test/chuyển chức demo chỉ hiện khi đã mở mẹo Dễ/Thường/Khó 3-3-3
+// Test/chuyển chức demo chỉ hiện khi đã mở mẹo hướng dẫn thoát 3 lần
 // (body.testUnlocked). Chuyển chức THẬT trong trận/chuẩn bị giữ nguyên.
 (function(){
 'use strict';
@@ -14190,15 +14198,15 @@ document.head.appendChild(st);
 
 const GUIDE_HTML=
  '<h4>⚔ Cách chơi</h4>'+
- '<p><b>1. Chuẩn bị trên bản đồ:</b> đầu trận chỉ có tướng. Chạm tướng để <b>thuê lính</b> đứng sát bên (mỗi tướng 2–3 loại lính riêng, đem 2–3 đội), mở <b>cửa hàng</b> mua trang bị, xong bấm <b>Bắt đầu trận</b>.</p>'+
+ '<p><b>1. Chuẩn bị trên bản đồ:</b> tướng đi một mình, không có lính theo. Chạm tướng để chọn <b>binh chủng</b> (quyết khắc chế/tầm đánh), mở <b>cửa hàng</b> mua trang bị, xong bấm <b>Bắt đầu trận</b>.</p>'+
  '<p><b>2. Điều quân:</b> chạm quân của mình → <b>vòng menu icon</b> hiện quanh quân. Ấn 👣 mới hiện ô đi; đi xong vòng menu hiện lại để đánh/dùng skill/chờ.</p>'+
  '<p><b>3. Đánh:</b> ấn ⚔, địch trong tầm hiện <b>viền đỏ</b>, chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.</p>'+
  '<p><b>4. Skill:</b> ấn ✦ chọn kỹ năng → chạm <b>mục tiêu</b> → hộp <b>OK/Hủy</b> hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).</p>'+
- '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng.</p>'+
+ '<p><b>5. Tướng đi một mình:</b> mỗi tướng là một đơn vị <b>10 HP</b>. Khắc hệ thì một tướng đủ sức dọn sạch một đạo lính; bị khắc sẽ chật vật hơn hẳn, nên giữ các tướng hỗ trợ lẫn nhau.</p>'+
  '<p><b>6. Khắc chế:</b> Bộ ▶ Thương ▶ Kỵ ▶ Bộ, Cung ▶ Mưu, cận chiến áp sát ▶ Cung… Đánh đúng hệ mạnh hơn hẳn, bị khắc yếu đi rõ.</p>'+
  '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
  '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).</p>'+
- '<p><b>9. Máu thang 10:</b> mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
+ '<p><b>9. Máu thang 10:</b> mỗi tướng tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
  '<p><b>10. Lưu / tải giữa trận:</b> mở menu ☰ trong trận → <b>💾 Lưu giữa trận</b> để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì <b>↩ Tải lại điểm đã lưu</b>. Game cũng tự lưu liên tục — thoát ra vào lại bấm <b>Tiếp tục</b> ở màn đầu là về đúng chương/lượt đang đánh.</p>'+
  '<h4>🧭 Ký hiệu vòng menu</h4>'+
  '<div class="gRow"><span class="gIco">👣</span><div><b>Di chuyển</b> — hiện các ô đi được</div></div>'+
@@ -14592,7 +14600,7 @@ ov.querySelectorAll('[data-cut-replay]').forEach(b=>b.addEventListener('click',(
  if(window.__STORY_CUTSCENE)__STORY_CUTSCENE.play(n,()=>{});
 }));
 function addReplayBtns(){
- // chỉ hiện khi đã mở mẹo Dễ/Thường/Khó mỗi cái 3 lần (body.testUnlocked)
+ // chỉ hiện khi đã mở mẹo hướng dẫn thoát 3 lần (body.testUnlocked)
  const tb=document.getElementById('titleBtns');
  if(tb&&!document.getElementById('btnCutReplay')){
   const b=document.createElement('button');
@@ -18329,7 +18337,7 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
 <script>if(window.CinematicDirector)window.CinematicDirector.install();if(window.__STORY_CUT_WRAPPED){window.__CINE_SHOW_STORY=showStory;showStory=window.__STORY_CUT_WRAPPED;}</script>
 <script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=(typeof IMG!=='undefined')&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
 // ===== TEST CHỌN MAP: chương 1-10 + toàn tuyến 11-17, tướng Lv30 =====
-// Chỉ hiện sau mẹo Dễ/Thường/Khó 3-3-3. Vào thẳng chuẩn bị, vàng/điểm
+// Chỉ hiện sau mẹo hướng dẫn thoát 3 lần. Vào thẳng chuẩn bị, vàng/điểm
 // Năng Khiếu đầy, chuyển chức mọi dạng tùy ý. Save chính bị khóa trong
 // lúc test và khôi phục nguyên trạng khi thoát.
 (function(){
