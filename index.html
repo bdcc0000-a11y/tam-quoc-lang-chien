@@ -16209,4 +16209,276 @@ window.__ENEMY_AUDIT={version:'enemyfix2012',
  get earlyCount(){return earlyCount;},maybeEarlyReinforce};
 })();
 
+// ===== THOAI TAP KICH DICH NGONG CUONG (TINA 2026-12-20) =====
+// Moi lan dich tap kich (vien binh / phuc binh / bay goi quan / cung
+// phuc kich / gia rut / cuu kho-thuyen-trai), tuong dich dan dau thoai
+// 2-3 cau noi tiep ngong cuong dac y: the chan dung son mai o day man
+// hinh, tu chuyen cau, cham vao the de qua nhanh, nut Bo qua tat han.
+// Khong chan gameplay: the chi nam o day, ban do van bam duoc xung quanh.
+// Phat hien quan dich moi xuat hien bang diff don vi quanh cac moc
+// spawnReinforce/animateMove/aiAct/enemyTurn/toast (bay kich hoat tu
+// vong poll noi bo cua tactical_traps cung bat duoc qua toast banner).
+(function(){
+'use strict';
+const SPECIFIC={
+ zhangjiao:['Trời xanh đã chết, trời vàng sẽ lập! Các ngươi tới đúng lúc tế cờ đấy!',
+  'Đừng nhìn nữa, đường về ta chặn cả rồi. Khăn Vàng ta đông như kiến cỏ!',
+  'Ha ha! Ba anh em nhà ngươi hôm nay chôn luôn ở đây cho gọn!'],
+ zhangbao:['Tưởng phá được mấy cụm là ngon à? Quân ta còn nguyên một ổ đây này!',
+  'Địa Công tướng quân ta chưa ra tay đâu, các ngươi đã mệt rồi sao?',
+  'Chạy đi, chạy nữa đi! Đất này của Khăn Vàng, không phải sân nhà các ngươi!'],
+ zhangliang:['Nhân Công tướng quân tới rồi đây! Vòng vây này các ngươi chui ra kiểu gì?',
+  'Nghe danh ba anh em giỏi lắm, hôm nay ta xem giỏi tới đâu!',
+  'Đừng trách ta đánh úp, chiến trường ai chậm người đó nằm lại!'],
+ lubu:['Lữ Bố ta ở đây! Kẻ nào dám bước qua cổng quan này nửa bước?',
+  'Tam Anh cái gì, ba người các ngươi cộng lại cũng chưa đủ ta khởi động!',
+  'Phương Thiên Họa Kích đã khát máu rồi, mau dâng đầu lên đây!'],
+ caocao:['Ha ha! Các ngươi tưởng Tào Tháo ta hết quân rồi sao? Ngây thơ!',
+  'Thiên hạ này, kẻ cười cuối cùng mới là kẻ thắng. Và ta đang cười đây!',
+  'Chạy đi đâu cho khỏi lưới trời của ta? Hôm nay không ai thoát!'],
+ taonhan:['Tào Nhân ta giữ thành chưa từng thất thủ, các ngươi tới nộp mạng à?',
+  'Quân Ngụy đã khép vòng rồi. Đầu hàng bây giờ còn kịp giữ mạng!',
+  'Đừng tưởng ta trọng thương là yếu, sau lưng ta còn cả một đạo quân!'],
+ taothuan:['Hổ Báo Kỵ tới rồi! Vó ngựa của ta giẫm nát đội hình các ngươi bây giờ!',
+  'Chạy nhanh lên, chậm một bước là thành thịt dưới vó ngựa đấy!',
+  'Tào Thuần ta chưa từng để con mồi nào thoát khỏi tay!'],
+ xiahouyuan:['Hạ Hầu Uyên ta hành quân thần tốc, các ngươi trở tay kịp không?',
+  'Mới chớp mắt đã thấy ta sau lưng rồi à? Đó là tốc độ của quân Ngụy!',
+  'Đừng chạy, tên của ta còn nhanh hơn chân các ngươi nhiều!'],
+ hahoudon:['Hạ Hầu Đôn ta một mắt vẫn nhìn rõ các ngươi run rẩy đấy!',
+  'Quân Ngụy đã tới, các ngươi còn định chống cự tới bao giờ?',
+  'Ha! Càng đánh càng hăng, hôm nay ta lấy đầu các ngươi tế cờ!'],
+ zhangliao:['Trương Liêu ta dẫn kỵ binh tới rồi, hai cánh các ngươi sập rồi đấy!',
+  'Đừng nhìn cổng quan nữa, nhìn sau lưng các ngươi kìa!',
+  'Một đạo kỵ của ta đủ quét sạch các ngươi, khỏi cần Lữ tướng quân ra tay!'],
+ guanyu:['Quan mỗ ở đây. Kẻ nào dám tới gần, thanh long đao không có mắt đâu!',
+  'Tập kích sau lưng mà cũng đắc ý? Hôm nay Quan mỗ dạy các ngươi chữ nghĩa!',
+  'Đao còn đây, nghĩa còn đây. Muốn lấy Kinh Châu thì bước qua xác ta trước!'],
+ lumeng:['Bạch y độ giang, các ngươi không ngờ tới đúng không? Ha ha!',
+  'Lã Mông ta ẩn nhẫn bao năm, hôm nay một trận lấy lại Kinh Châu!',
+  'Đừng trách ta đánh úp, binh bất yếm trá — các ngươi thua vì quá chủ quan!'],
+ yuanshao:['Viên Thiệu ta bốn đời tam công, quân đông như biển, các ngươi lấy gì chống?',
+  'Kho cháy thì đã sao? Quân ta còn đầy, các ngươi chạy đâu cho thoát?',
+  'Ha ha! Đốt được mấy cái kho mà tưởng thắng được ta à? Mơ đi!'],
+ viendam:['Kho Ô Sào của nhà ta mà các ngươi cũng dám đốt? Để mạng lại đây!',
+  'Viên Đàm ta tới cứu kho rồi, đội đốt kho các ngươi hết đường về!',
+  'Chạy đi, kỵ binh của ta đuổi tới nơi rồi đấy!'],
+ vienthuong:['Viên Thượng ta tới rồi! Kẻ đốt kho hôm nay phải trả giá gấp mười!',
+  'Tưởng đốt xong là chạy thoát à? Cửa trại ta chặn cả rồi!',
+  'Ha ha, lửa các ngươi đốt, giờ tự các ngươi nhảy vào đi!'],
+ huangzhong:['Hoàng Trung ta tuổi già nhưng cung này chưa từng run tay!',
+  'Đèo này là đất của ta, các ngươi leo lên được thì cũng không xuống được!',
+  'Đừng coi thường lão tướng, một tên của ta đủ tiễn các ngươi về trời!'],
+ liubei:['Lưu Bị ta ở đây! Quân Thục đã khép vòng, các ngươi còn đường nào nữa?',
+  'Nhân nghĩa là với dân, còn với kẻ xâm phạm đất ta thì không!',
+  'Ha ha, tưởng ta chỉ biết khóc à? Hôm nay ta cho các ngươi xem bản lĩnh!'],
+ zhangfei:['Trương Phi ta ở đây! Đứa nào dám bước qua cầu này, ta xé xác đứa đó!',
+  'Yến nhân Trương Dực Đức ở đây! Nghe tên ta đã sợ chưa?',
+  'Ha ha ha! Một tiếng gầm của ta đủ dọa các ngươi vỡ mật rồi!'],
+ zhaoyun:['Triệu Vân ta tới rồi, vòng vây này các ngươi phá nổi không?',
+  'Thường Sơn Triệu Tử Long, vào ra quân địch như chỗ không người!',
+  'Đừng chạy, thương của ta đã khóa chặt các ngươi rồi!'],
+ machao:['Mã Siêu ta cưỡi ngựa như gió, các ngươi nhìn thấy ta đã là chậm rồi!',
+  'Tây Lương thiết kỵ tới rồi, đội hình các ngươi tan như cát gặp sóng!',
+  'Ha! Danh Cẩm Mã Siêu không phải để trưng, hôm nay các ngươi biết tay!'],
+ ganning:['Cam Ninh ta chuông reo tới đâu, quân địch chết tới đó!',
+  'Thủy quân của ta đã khóa mặt sông, các ngươi bơi cũng không thoát!',
+  'Ha ha! Đêm nay ta lấy đầu các ngươi làm quà cho chủ công!'],
+ lingtong:['Lăng Thống ta tới rồi, cánh đông này các ngươi giữ nổi không?',
+  'Quân Ngô đánh thủy chiến chưa từng thua ai, các ngươi tới đúng chỗ chết!',
+  'Đừng nhìn mặt sông nữa, thuyền của ta đã cập bờ sau lưng rồi!'],
+ dingfeng:['Đinh Phụng ta tuy già nhưng đao vẫn bén, các ngươi đừng đắc ý sớm!',
+  'Quân Ngô đã khép vòng, hôm nay các ngươi có cánh cũng khó bay!',
+  'Ha ha! Đánh úp là nghề của ta, các ngươi học theo còn non lắm!'],
+ xuhuang:['Từ Hoảng ta mang viện binh tới rồi, thành này các ngươi lấy nổi không?',
+  'Quân Ngụy kỷ luật như sắt, vòng vây của các ngươi sắp vỡ rồi đấy!',
+  'Đừng tưởng nước lũ giúp được các ngươi, ta tới là cục diện đổi ngay!'],
+ zhanghe:['Trương Cáp ta tới cứu kho rồi, đội đốt kho các ngươi hết đường lui!',
+  'Quân ta đã chặn hai đầu đường, các ngươi chui vào rọ rồi đấy!',
+  'Ha ha! Chạy nhanh lên, chậm là thành tro cùng cái kho này!'],
+ guanxing:['Quan Hưng ta thừa hưởng đao pháp của cha, các ngươi dám thử không?',
+  'Quân Thục tới rồi, hôm nay ta lấy đầu các ngươi tế vong linh phụ thân!',
+  'Đừng coi thường tiểu tướng, đao của ta không thua gì thanh long đao đâu!'],
+ luuchuong:['Lưu Chương ta giữ Ích Châu bao năm, các ngươi tưởng dễ lấy lắm sao?',
+  'Quân phủ đã tràn ra rồi, phố này các ngươi bước một bước cũng khó!',
+  'Ha ha! Thành Đô là nhà ta, khách không mời thì để mạng lại!'],
+ dengmou:['Đặng Mậu ta ở đây! Khăn Vàng chúng ta đông thế này, các ngươi sợ chưa?',
+  'Ba anh em nhà ngươi tưởng phá được trại ta à? Mơ giữa ban ngày!',
+  'Anh em, xông lên! Hôm nay lấy đầu chúng tế cờ vàng!'],
+ trinhvienchi:['Trình Viễn Chí ta dẫn quân tới rồi, các ngươi hết đường chạy!',
+  'Đừng nhìn nữa, rừng nào cũng có quân ta nấp cả rồi!',
+  'Ha ha! Đánh úp sau lưng là sở trường của Khăn Vàng chúng ta!'],
+};
+const GENERIC=[
+ ['Ha ha! Không ngờ đúng không? Quân ta nấp sẵn ở đây từ lâu rồi!',
+  '{name} ta đã chờ các ngươi mỏi cả cổ. Giờ thì chạy đâu cho thoát?',
+  'Đừng trách ta đánh úp, các ngươi tự chui đầu vào rọ đấy!'],
+ ['Tưởng đường này trống à? Ngây thơ quá! {name} ta ở đây!',
+  'Vòng vây đã khép kín rồi, các ngươi nhìn quanh xem còn lối nào không?',
+  'Ha ha ha! Hôm nay các ngươi thành cá trong chậu của ta rồi!'],
+ ['Đắc ý chưa? Quân ta tới rồi đây, đội hình các ngươi rối loạn hết rồi kìa!',
+  '{name} ta chưa ra tay đâu, mới xuất hiện các ngươi đã run rồi sao?',
+  'Chạy đi, chạy nữa đi! Chân các ngươi nhanh hay vó ngựa ta nhanh?'],
+ ['Bẫy này ta giăng từ hôm qua, các ngươi bước vào đúng chỗ đẹp nhất!',
+  'Đừng nhìn trinh sát nữa, chúng báo chậm mất rồi. {name} ta tới rồi!',
+  'Ha! Một trận này ta thắng chắc, các ngươi chuẩn bị tinh thần đi!'],
+ ['Quân ta đông thế này, các ngươi lấy gì mà chống? Đầu hàng cho nhanh!',
+  '{name} ta đánh trận chưa từng nương tay, hôm nay cũng vậy thôi!',
+  'Ha ha! Càng vùng vẫy càng chết nhanh, ngoan ngoãn nằm yên đi!'],
+ ['Sau lưng các ngươi kìa! Ồ, nhìn thấy rồi à? Muộn mất rồi!',
+  'Đường lui ta chặn, đường tiến ta giữ. {name} ta tính cả rồi!',
+  'Hôm nay các ngươi thua không phải vì yếu, mà vì gặp đúng ta!'],
+ ['Nghe tiếng trống trận chưa? Đó là tiếng tiễn các ngươi lên đường đấy!',
+  '{name} ta dẫn quân tới, trận này đổi chiều rồi các ngươi biết không?',
+  'Ha ha ha! Đắc ý lúc nãy đâu rồi, sao giờ mặt tái mét thế kia?'],
+ ['Phục binh của ta ra tay là không trượt phát nào, các ngươi yên tâm!',
+  'Đừng cầu viện nữa, viện binh của các ngươi cũng bị ta chặn cả rồi!',
+  '{name} ta ở đây thì đừng hòng ai qua được nửa bước!'],
+];
+let genIdx=-1,lastGen=-1,queue=[],showing=null,timer=0,shownCount=0,lastShown=null;
+const known=new WeakMap(); // battle object -> Set(uid)
+function battle(){try{return typeof B==='function'?B():null;}catch(e){return null;}}
+function knownSet(){
+ const b=battle();if(!b)return null;
+ if(!known.has(b))known.set(b,new Set((b.units||[]).map(u=>u.uid)));
+ return known.get(b);
+}
+function nameOf(genId,fallback){
+ try{
+  const g=(typeof ENEMY_DEFS!=='undefined'&&ENEMY_DEFS[genId])||
+          (typeof GENS!=='undefined'&&GENS[genId]);
+  if(g&&g.name)return g.name;
+ }catch(e){}
+ return fallback||genId;
+}
+function linesFor(genId,name){
+ if(SPECIFIC[genId])return SPECIFIC[genId].slice();
+ do{genIdx=(genIdx+1)%GENERIC.length;}while(genIdx===lastGen&&GENERIC.length>1);
+ lastGen=genIdx;
+ return GENERIC[genIdx].map(s=>s.replace('{name}',name));
+}
+// ---------- the thoai ----------
+const card=document.createElement('div');
+card.id='ambushDlg';
+card.style.cssText='position:fixed;left:10px;right:10px;bottom:92px;z-index:60;'+
+ 'display:none;max-width:520px;margin:0 auto;cursor:pointer;'+
+ 'background:linear-gradient(180deg,rgba(38,20,12,.97),rgba(20,11,7,.98));'+
+ 'border:2px solid #c89b4b;border-radius:6px;padding:8px 10px;'+
+ 'box-shadow:0 12px 36px rgba(0,0,0,.75),inset 0 0 0 2px rgba(200,155,75,.22);'+
+ "color:#f3e7ce;font-family:'TLSans',system-ui,sans-serif";
+card.innerHTML='<div style="display:flex;gap:10px;align-items:center">'+
+ '<div id="ambushFace" style="flex:0 0 58px;width:58px;height:58px;border:2px solid #a83226;'+
+ 'border-radius:4px;background:#120d09;overflow:hidden"></div>'+
+ '<div style="flex:1;min-width:0">'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
+ "<span id=\"ambushName\" style=\"font:700 15px 'TLSerif',serif;color:#f6c967\"></span>"+
+ '<span id="ambushSkip" style="flex:0 0 auto;font-size:11px;color:#d8c3a0;'+
+ 'border:1px solid rgba(200,155,75,.5);border-radius:4px;padding:3px 8px">Bỏ qua ▸▸</span></div>'+
+ '<div id="ambushText" style="font-size:14px;line-height:1.4;margin-top:2px"></div>'+
+ '<div id="ambushDots" style="font-size:10px;color:#b5a082;margin-top:3px"></div>'+
+ '</div></div>';
+document.body.appendChild(card);
+const faceEl=card.querySelector('#ambushFace'),
+ nameEl=card.querySelector('#ambushName'),
+ textEl=card.querySelector('#ambushText'),
+ dotsEl=card.querySelector('#ambushDots'),
+ skipEl=card.querySelector('#ambushSkip');
+function faceStyle(genId,unit){
+ try{
+  if(unit&&unit.classForm!==undefined&&typeof classPortraitStyle==='function')
+   return classPortraitStyle(genId,portraitFormOfBattle(unit.classForm),58);
+  return portraitStyle((unit&&unit.portrait)||genId,58);
+ }catch(e){return'';}
+}
+function renderLine(){
+ if(!showing)return;
+ const{lines,idx,name}=showing;
+ textEl.textContent='“'+lines[idx]+'”';
+ dotsEl.textContent='⚔ TẬP KÍCH · '+name+' · câu '+(idx+1)+'/'+lines.length+' · chạm để qua';
+}
+function nextLine(){
+ clearTimeout(timer);
+ if(!showing)return;
+ showing.idx++;
+ if(showing.idx>=showing.lines.length){showing=null;card.style.display='none';pump();return;}
+ renderLine();
+ timer=setTimeout(nextLine,1900);
+}
+function pump(){
+ if(showing||!queue.length)return;
+ showing=queue.shift();showing.idx=0;
+ nameEl.textContent=showing.name;
+ faceEl.style.cssText='flex:0 0 58px;width:58px;height:58px;border:2px solid #a83226;'+
+  'border-radius:4px;background-color:#120d09;overflow:hidden;'+
+  faceStyle(showing.genId,showing.unit);
+ card.style.display='block';
+ shownCount++;lastShown={genId:showing.genId,name:showing.name,
+  lines:showing.lines.slice(),kind:showing.kind};
+ renderLine();
+ try{if(typeof SFX!=='undefined'&&SFX.hit)SFX.hit();}catch(e){}
+ clearTimeout(timer);timer=setTimeout(nextLine,1900);
+}
+card.addEventListener('pointerdown',e=>{e.stopPropagation();nextLine();});
+skipEl.addEventListener('pointerdown',e=>{
+ e.stopPropagation();clearTimeout(timer);
+ showing=null;queue=[];card.style.display='none';});
+// ---------- kich hoat ----------
+function show(genId,unit,kind){
+ const name=nameOf(genId,unit&&unit.name);
+ queue.push({genId,unit:unit||null,name,kind:kind||'ambush',
+  lines:linesFor(genId,name)});
+ pump();
+}
+function scan(){
+ const b=battle();if(!b||b.prep||b.over||b.test)return;
+ const set=knownSet();if(!set)return;
+ const fresh=(b.units||[]).filter(u=>!set.has(u.uid));
+ for(const u of b.units||[])set.add(u.uid);
+ const foes=fresh.filter(u=>u.faction==='enemy'&&!u.dead);
+ if(!foes.length)return;
+ const gen=foes.find(u=>u.general);
+ const amb=foes.filter(u=>u._ambush);
+ if(gen){show(gen.genId,gen,'reinforce');return;}
+ if(amb.length){
+  const gid=amb[0].genId;
+  const lead=(b.units||[]).find(u=>u.faction==='enemy'&&u.general&&
+   u.genId===gid&&!u.dead)||amb[0];
+  show(gid,lead,'ambush');
+ }
+}
+let scanTimer=0;
+function scanSoon(){clearTimeout(scanTimer);scanTimer=setTimeout(scan,60);}
+// moc cac diem xuat quan dich
+if(typeof spawnReinforce==='function'){
+ const _sr=spawnReinforce;
+ spawnReinforce=function(){const r=_sr.apply(this,arguments);scanSoon();return r;};
+}
+if(typeof animateMove==='function'){
+ const _am=animateMove;
+ animateMove=async function(){const r=await _am.apply(this,arguments);scanSoon();return r;};
+}
+if(typeof aiAct==='function'){
+ const _ai=aiAct;
+ aiAct=async function(){const r=await _ai.apply(this,arguments);scanSoon();return r;};
+}
+if(typeof enemyTurn==='function'){
+ const _et=enemyTurn;
+ enemyTurn=async function(){const r=await _et.apply(this,arguments);scanSoon();return r;};
+}
+if(typeof toast==='function'){
+ const _toast=toast;
+ toast=function(){const r=_toast.apply(this,arguments);scanSoon();return r;};
+}
+if(typeof startBattle==='function'){
+ const _sb=startBattle;
+ startBattle=function(){const r=_sb.apply(this,arguments);
+  try{const b=battle();if(b)known.set(b,new Set((b.units||[]).map(u=>u.uid)));}catch(e){}
+  return r;};
+}
+window.__AMBUSH_DLG={show,scan,linesFor,
+ get shown(){return shownCount;},get last(){return lastShown;},
+ get queue(){return queue.length;},get showing(){return !!showing;},
+ specific:Object.keys(SPECIFIC),generic:GENERIC.length};
+})();
+
 </script></body></html>
