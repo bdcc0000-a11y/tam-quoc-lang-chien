@@ -17344,95 +17344,47 @@ window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
  window.__BODYGUARD_MP={applyAll};
 })();
 
-// ===== LÍNH NÂNG BẬC ĐỔI HÌNH THẬT (TINA 2026-12-20) =====
-// Trước đây bậc lính chỉ đổi tên/chỉ số + filter sáng màu; drawGradeMark rỗng.
-// Lớp này vẽ thêm trang bị đọc được ở kích thước map/battle, cùng một kích
-// thước sprite (không phóng to): cờ sau lưng, cape, giáp vai, giáp ngực,
-// mũ/chùm lông hoặc sừng, khiên/găng gai theo nhánh Thống (A) / Mãnh (B).
-// drawCellGraded trong file nền được build vá để truyền grade + type vào đây,
-// nên map, battle, thẻ map test và hoạt ảnh nâng bậc dùng chung một hình.
+// ===== LÍNH NÂNG BẬC — DẤU HIỆU TỐI GIẢN (TINA 2026-12-20) =====
+// TINA chê bản trước vẽ xấu, nhiều chi tiết thừa. Nay sprite gốc là chính,
+// mỗi bậc chỉ 1-2 dấu hiệu sạch:
+//   ★  : một đai giáp ngực màu nhánh (A ngọc / B đỏ), viền mảnh.
+//   ★★ : đai giáp viền vàng rõ hơn + cape ngắn hai bên hông.
+// Bỏ hẳn cờ, sừng, găng gai, khiên phụ, chùm lông, giáp vai/ngực chồng lớp.
+// drawCellGraded truyền grade + type vào đây nên map, battle, thẻ map test
+// và hoạt ảnh nâng bậc dùng chung một hình, cùng kích thước sprite gốc.
 (function(){
 const PAL={
- A:{main:'#146b63',dark:'#0a3d3a',light:'#39b5a5',trim:'#f2c15a',cape:'rgba(13,79,74,.82)',banner:'#12766b'},
- B:{main:'#8c2118',dark:'#47100d',light:'#d94b32',trim:'#ffd86b',cape:'rgba(42,23,18,.86)',banner:'#a83226'}
+ A:{main:'#1b9a86',dark:'#0c463f',trim:'#e8c36a',cape:'rgba(16,92,83,.88)'},
+ B:{main:'#9c2b1e',dark:'#57150f',trim:'#e8c36a',cape:'rgba(110,27,18,.88)'}
 };
 function poly(g,pts,fill,stroke,lw){
  g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
  g.closePath();if(fill){g.fillStyle=fill;g.fill();}
- if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.4;g.stroke();}
-}
-function ell(g,x,y,rx,ry,fill,stroke,lw){
- g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);
- if(fill){g.fillStyle=fill;g.fill();}
- if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.3;g.stroke();}
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.2;g.stroke();}
 }
 window.__drawTroopGradeGear=function(g,dx,dy,dw,dh,grade,type,faction){
  if(!grade||!grade.tier||!grade.branch)return;
- const tier=grade.tier,branch=grade.branch,p=PAL[branch]||PAL.A;
+ const tier=grade.tier,p=PAL[grade.branch]||PAL.A;
  const X=v=>dx+dw*v,Y=v=>dy+dh*v,S=Math.min(dw,dh);
  g.save();g.lineJoin='round';g.lineCap='round';
- // Cờ đội sau lưng: đổi hẳn silhouette, bậc 2 cờ lớn + viền vàng.
- const poleX=X(branch==='A'?0.17:0.83),dir=branch==='A'?1:-1;
- g.strokeStyle='#3a2412';g.lineWidth=Math.max(1.6,S*0.035);
- g.beginPath();g.moveTo(poleX,Y(tier===2?0.05:0.11));g.lineTo(poleX,Y(0.82));g.stroke();
- const fw=dw*(tier===2?0.24:0.18),fh=dh*(tier===2?0.19:0.145),fy=Y(tier===2?0.06:0.12);
- poly(g,[[poleX,fy],[poleX+dir*fw,fy+fh*0.28],[poleX+dir*fw*0.78,fy+fh*0.55],
-  [poleX+dir*fw,fy+fh],[poleX,fy+fh*0.82]],p.banner,tier===2?p.trim:p.dark,Math.max(1.2,S*0.028));
- ell(g,poleX+dir*fw*0.42,fy+fh*0.48,S*0.045,S*0.045,p.trim,p.dark,1);
- // Cape hai bên thân (không che mặt/vũ khí chính), bậc 2 dài và viền vàng.
- const capeBot=tier===2?0.94:0.84;
- poly(g,[[X(0.37),Y(0.40)],[X(0.25),Y(0.56)],[X(0.29),Y(capeBot)],[X(0.41),Y(0.72)]],
-  p.cape,tier===2?p.trim:p.dark,Math.max(1.1,S*0.024));
- poly(g,[[X(0.63),Y(0.40)],[X(0.75),Y(0.56)],[X(0.71),Y(capeBot)],[X(0.59),Y(0.72)]],
-  p.cape,tier===2?p.trim:p.dark,Math.max(1.1,S*0.024));
- // Giáp ngực + huy hiệu nhánh.
- poly(g,[[X(0.41),Y(0.42)],[X(0.59),Y(0.42)],[X(0.57),Y(0.60)],[X(0.50),Y(0.65)],[X(0.43),Y(0.60)]],
-  p.main,p.trim,Math.max(1.2,S*0.028));
- poly(g,[[X(0.50),Y(0.46)],[X(0.56),Y(0.53)],[X(0.50),Y(0.60)],[X(0.44),Y(0.53)]],
-  p.trim,p.dark,1);
- // Giáp vai lớn; B thêm gai, A thêm viền ngọc/vàng.
- [0.33,0.67].forEach(cx=>{
-  ell(g,X(cx),Y(0.40),dw*(tier===2?0.088:0.076),dh*0.044,
-   branch==='A'?p.light:'#5a3426',p.trim,Math.max(1.2,S*0.028));
-  ell(g,X(cx),Y(0.38),dw*0.05,dh*0.026,'rgba(255,255,255,.34)',null);
-  if(branch==='B'){
-   const sgn=cx<0.5?-1:1;
-   poly(g,[[X(cx+sgn*0.10),Y(0.38)],[X(cx+sgn*(tier===2?0.22:0.18)),Y(0.29)],[X(cx+sgn*0.04),Y(0.34)]],
-    '#d8d2c4',p.dark,1);
-  }
- });
- // Mũ: A chùm lông dựng, B sừng hai bên; bậc 2 rõ và cao hơn.
- if(branch==='A'){
-  poly(g,[[X(0.50),Y(tier===2?0.015:0.055)],[X(0.58),Y(0.20)],[X(0.50),Y(0.16)],[X(0.42),Y(0.20)]],
-   tier===2?p.trim:p.light,p.dark,1.1);
-  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.6,S*0.04);
-  g.beginPath();g.arc(X(0.50),Y(0.25),dw*0.17,Math.PI*1.08,Math.PI*1.92);g.stroke();
- }else{
-  [-1,1].forEach(sgn=>{
-   poly(g,[[X(0.50+sgn*0.13),Y(0.22)],[X(0.50+sgn*(tier===2?0.31:0.26)),Y(tier===2?0.06:0.10)],
-    [X(0.50+sgn*0.20),Y(0.25)]],'#e6ddc8',p.dark,1.1);
-  });
-  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.6,S*0.04);
-  g.beginPath();g.arc(X(0.50),Y(0.25),dw*0.17,Math.PI*1.08,Math.PI*1.92);g.stroke();
- }
- // Khiên nhỏ nhánh A / găng gai + vệt vũ khí nhánh B ở hông.
- if(branch==='A'){
-  poly(g,[[X(0.69),Y(0.54)],[X(0.81),Y(0.57)],[X(0.80),Y(0.73)],[X(0.74),Y(0.80)],[X(0.67),Y(0.72)]],
-   p.dark,p.trim,Math.max(1.2,S*0.028));
-  poly(g,[[X(0.75),Y(0.60)],[X(0.79),Y(0.68)],[X(0.75),Y(0.76)],[X(0.71),Y(0.68)]],p.trim,null);
- }else{
-  ell(g,X(0.74),Y(0.62),dw*0.10,dh*0.075,'#4a2a1c',p.trim,Math.max(1.1,S*0.026));
-  [-0.05,0,0.05].forEach(off=>poly(g,
-   [[X(0.74+off),Y(0.57)],[X(0.77+off),Y(0.47)],[X(0.80+off),Y(0.58)]],'#e6ddc8',p.dark,0.9));
- }
- // Đai vàng bậc 2 khóa silhouette ở thắt lưng.
+ // ★★: cape ngắn hai dải hẹp sau hông, không che mặt/vũ khí/thân chính.
  if(tier===2){
-  g.strokeStyle=p.trim;g.lineWidth=Math.max(1.8,S*0.045);
-  g.beginPath();g.moveTo(X(0.36),Y(0.68));g.lineTo(X(0.64),Y(0.68));g.stroke();
+  poly(g,[[X(0.36),Y(0.46)],[X(0.28),Y(0.58)],[X(0.31),Y(0.82)],[X(0.40),Y(0.68)]],
+   p.cape,p.dark,Math.max(1,S*0.02));
+  poly(g,[[X(0.64),Y(0.46)],[X(0.72),Y(0.58)],[X(0.69),Y(0.82)],[X(0.60),Y(0.68)]],
+   p.cape,p.dark,Math.max(1,S*0.02));
  }
+ // Đai giáp ngực màu nhánh: dấu hiệu duy nhất ở ★, rõ hơn ở ★★.
+ poly(g,[[X(0.44),Y(0.455)],[X(0.56),Y(0.455)],[X(0.545),Y(0.60)],
+  [X(0.50),Y(0.635)],[X(0.455),Y(0.60)]],
+  p.main,tier===2?p.trim:p.dark,Math.max(1.1,S*(tier===2?0.034:0.024)));
+ // Một vệt sáng dọc giữa đai, đọc được ở cỡ map mà không thêm chi tiết.
+ g.strokeStyle=tier===2?p.trim:'rgba(255,255,255,.45)';
+ g.lineWidth=Math.max(1,S*0.022);
+ g.beginPath();g.moveTo(X(0.50),Y(0.475));g.lineTo(X(0.50),Y(0.60));g.stroke();
  g.restore();
 };
-// Ảnh sprite có trang bị bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
+// Ảnh sprite có dấu bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
 window.__troopGradeSpriteURL=function(type,grade,w){
  try{
   const tr=TROOPS[type];if(!tr||!IMG.sprites||!IMG.sprites.complete)return '';
