@@ -13301,36 +13301,19 @@ function shopFilter(){
 new MutationObserver(()=>{try{shopFilter();}catch(e){}})
  .observe(document.body,{childList:true,subtree:true});
 
-// ---------- 2) Trang bị không tăng máu vượt trần 10 ----------
-// Huyền Vũ Giáp bỏ +6 Máu -> khiên chắn 2 sát thương đầu trận (1 lần).
+// ---------- 2) Trang bị KHÔNG +HP, KHÔNG khiên chắn (TINA 2026-12-20) ----------
+// Huyền Vũ Giáp: +5 Thủ (kháng skill sẵn có), bỏ +6 Máu/khiên đầu trận.
 try{
  const hv=ITEMS.huyenwugiap;
- if(hv){delete hv.hp;hv.shield=2;
-  hv.desc='+4 Thủ · khiên chắn 2 sát thương đầu trận';}
+ if(hv){delete hv.hp;delete hv.shield;hv.df=5;
+  hv.desc='+5 Thủ · kháng skill';}
  if(ITEMS.hoixuan)ITEMS.hoixuan.desc='Trong trận: hồi 3 máu cho đội đang chọn';
 }catch(e){}
-function shieldTotal(u){
- // khiên chắn đầu trận cộng dồn mọi món đang đeo có .shield
- // (Huyền Vũ Giáp + các món +Máu của pack 32 chuyển sang khiên, trần HP10)
- try{if(!u||!u.general||u.faction!=='player'||!G||!G.roster||!G.roster[u.genId])return 0;
-  return (G.roster[u.genId].equip||[]).reduce((a,id)=>
-   a+((ITEMS[id]&&ITEMS[id].shield)||0),0);}
- catch(e){return 0;}
-}
-function wearingShield(u){return shieldTotal(u)>0;}
+function shieldTotal(u){return 0;}
+function wearingShield(u){return false;}
 const _dealDamageFix=dealDamage;
 dealDamage=function(u,dmg){
- if(dmg>0&&u&&!u.dead){
-  if(u._equipShield===undefined)u._equipShield=shieldTotal(u);
-  if(u._equipShield>0){
-   const absorbed=Math.min(u._equipShield,dmg);
-   u._equipShield-=absorbed;dmg-=absorbed;
-   try{addFloat(u.x,u.y,'🛡 khiên -'+absorbed,'#7ec8ff');}catch(e){}
-   if(dmg<=0)return;
-  }
- }
  _dealDamageFix(u,dmg);
- // trần máu tuyệt đối: không quân nào vượt maxHp, map rộng tối đa 10
  try{if(u.hp>u.maxHp)u.hp=u.maxHp;}catch(e){}
 };
 // ván cũ đã đeo đồ +HP / máu lưu >10: kẹp lại khi vào trận + lúc chuẩn bị
@@ -16779,8 +16762,8 @@ if(typeof toast==='function'){
 // có: Hồi Xuân hồi 3 máu (thang HP10), Tụ Linh Đan hồi 6 MP, Cửu Chuyển
 // Kim Đan hồi đầy máu + 6 MP; vẫn 1 đan/lượt, không tốn lượt như cũ.
 // Món chưa tới chương mở vẫn hiện khóa xem trước, không bán sớm.
-// Riêng +Máu của pack: trần HP10 đã chốt (Huyền Vũ Giáp tiền lệ) nên
-// chuyển thành khiên chắn sát thương đầu trận, desc ghi rõ số khiên.
+// Trang bị KHÔNG +HP và KHÔNG khiên chắn (TINA 2026-12-20): 9 món pack
+// có +Máu được đổi sang Thủ/Công/MP hợp vai, desc khớp chỉ số thật.
 (function(){
 'use strict';
 const EQ=window.EquipIcons||null;
@@ -16791,15 +16774,24 @@ try{
 try{
  // Hồi Xuân Đan gốc không có .heal: thang HP10 hồi 3 như desc hiện tại
  if(ITEMS.hoixuan&&!ITEMS.hoixuan.heal)ITEMS.hoixuan.heal=3;
- // +Máu -> khiên chắn đầu trận (không phá trần HP10)
+ // Bỏ +HP/khiên của mọi trang bị, đổi sang chỉ số thường.
+ const NO_HP={
+  huyenwugiap:{df:5,desc:'+5 Thủ · kháng skill'},
+  khaihoaphu:{at:5,df:1,desc:'+5 Công +1 Thủ'},
+  kimchungthuan:{df:4,desc:'+4 Thủ'},
+  hoaphunggiap:{at:2,df:4,mp:2,desc:'+2 Công +4 Thủ +2 MP'},
+  minhquanggiap:{df:7,desc:'+7 Thủ'},
+  phungxikhoi:{at:3,df:4,mp:2,desc:'+3 Công +4 Thủ +2 MP'},
+  dichloma:{move:1,at:1,df:2,desc:'+1 Di chuyển +1 Công +2 Thủ'},
+  thanhlongan:{aura:1,df:3,desc:'Vùng chỉ huy +1 ô +3 Thủ'},
+  ngocty:{at:3,df:3,aura:1,desc:'+3 Công +3 Thủ +1 Vùng'}
+ };
  for(const id in ITEMS){
-  const it=ITEMS[id];
-  if(it&&it.hp){
-   const sh=Math.max(1,Math.round(it.hp/3));
-   it.shield=(it.shield||0)+sh;
-   it.desc=String(it.desc||'').replace(/\s*\+\d+ Máu/g,' · khiên chắn '+sh+' sát thương đầu trận');
-   delete it.hp;
-  }
+  const it=ITEMS[id];if(!it||it.kind!=='equip')continue;
+  delete it.hp;delete it.shield;
+  if(NO_HP[id])Object.assign(it,NO_HP[id]);
+  it.desc=String(it.desc||'').replace(/\s*\+\d+ Máu/g,'')
+   .replace(/\s*· khiên chắn \d+ sát thương đầu trận/g,'');
  }
  // chương mở dần cho 23 món mới (9 món gốc giữ nguyên lịch cũ):
  // Quý chương 3, Sử Thi chương 4-5, Thần Binh chương 6-7, đủ 32 từ chương 7
