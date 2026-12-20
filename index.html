@@ -3544,8 +3544,8 @@ function finishBattle(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  let reward=0,xpLines='';
  if(win){reward=Math.round(ch.reward*DIFFS[G.difficulty].reward)+b.goldEarned;
   G.gold=G.gold-hire+reward;
-  for(const k of G.deploy)grantXp(k,230);
-  for(const k in GENS)if(G.roster[k].joined&&!G.deploy.includes(k))grantXp(k,90);
+  /* qua ai khong thuong EXP */
+  
   xpLines=G.deploy.map(k=>GENS[k].name+' Lv'+G.roster[k].level).join(' · ');
   // hàng chờ chuyển chức thật
   G.pendingClass=[];
@@ -5036,8 +5036,8 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  ensureRoster();const hire=hireCost();let reward=0,xpLines='';
  if(win){reward=Math.round(ch.reward*2.05*DIFFS[G.difficulty].reward)+b.goldEarned;
   G.gold=G.gold-hire+reward;
-  for(const k of G.deploy)grantXp(k,230);
-  for(const k in GENS)if(G.roster[k].joined&&!G.deploy.includes(k))grantXp(k,90);
+  /* qua ai khong thuong EXP */
+  
   xpLines=G.deploy.map(k=>GENS[k].name+' Lv'+G.roster[k].level).join(' · ');
   G.pendingClass=[];
   for(const k in GENS){if(!G.roster[k].joined)continue;const st=classStateOf(k);
@@ -10408,9 +10408,8 @@ window.__CAMFOLLOW={get following(){return following;},
 'use strict';
 const MAX_LV=30, CLASS1_LV=10, CLASS2_LV=20, RESPEC_GOLD=300;
 // EXP cần lên cấp kế: 45 + 12*(lv-1). Tổng lv1->30 = 6.177 EXP.
-// Thưởng thắng chương 230 + EXP đánh/skill ~100-200/chương cho tướng
-// ra trận: chương 1 lên khoảng lv5-6 (có điểm cộng sớm), chuyển chức
-// lần 1 quanh chương 3, lần 2 quanh chương 8-9, gần lv30 cuối tuyến.
+// Qua ải KHÔNG thưởng EXP (TINA 2026-12-20); chỉ EXP giết địch/skill/
+// địch bỏ chạy (nửa EXP) trong trận, giữ nguyên các mức +35/+16/+30.
 const needFor=lv=>lv>=MAX_LV?0:45+12*(lv-1);
 const cumXp=lv=>{let s=0;for(let i=1;i<Math.min(lv,MAX_LV);i++)s+=needFor(i);return s;};
 try{xpNeed=needFor;}catch(e){}
