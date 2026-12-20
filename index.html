@@ -9357,7 +9357,7 @@ function p5RenderSheet(){
   SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
 }
 function p5HintDefault(){
- return 'Đầu trận chỉ có tướng — chạm tướng để thuê lính.';
+ return 'Chạm tướng để thuê lính.';
 }
 function p5Enter(){
  const b=B();if(!b)return;
@@ -13784,14 +13784,14 @@ css.textContent=`
 #skillCutin.ult .sc-kanji{font-size:220px}
 #skillCutin .sc-streak{position:absolute;left:-8%;right:-8%;height:2px;opacity:.9;
  background:linear-gradient(90deg,transparent,rgba(255,240,190,.95),transparent)}
-#skillCutin .sc-charbox{position:absolute;bottom:-16px;width:218px;height:238px;overflow:hidden;
+#skillCutin .sc-charbox{position:absolute;bottom:-14px;width:176px;height:204px;overflow:hidden;
  -webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
  -webkit-mask-composite:source-in;
  mask-image:linear-gradient(90deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
  mask-composite:intersect}
 #skillCutin.enemy .sc-charbox{-webkit-mask-image:linear-gradient(270deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
  mask-image:linear-gradient(270deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%)}
-#skillCutin.ult .sc-charbox{width:252px;height:276px}
+#skillCutin.ult .sc-charbox{width:196px;height:226px}
 #skillCutin .sc-char{position:absolute;inset:0;background-repeat:no-repeat;background-position:center top;
  transform:rotate(5.5deg) scale(1.22);transform-origin:50% 18%;
  filter:saturate(1.18) contrast(1.06) drop-shadow(0 8px 14px rgba(0,0,0,.65))}
@@ -13799,14 +13799,14 @@ css.textContent=`
 #skillCutin .sc-glaze{position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(115deg,rgba(255,236,180,.28),transparent 38%,transparent 62%,rgba(0,0,0,.42)),
  radial-gradient(ellipse at 42% 22%,rgba(255,220,140,.30),transparent 55%)}
-#skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:58%;z-index:2}
-#skillCutin .sc-gen{font-size:13px;font-weight:900;letter-spacing:3px;text-transform:uppercase;
+#skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:calc(100% - 226px);z-index:2;word-break:break-word}
+#skillCutin .sc-gen{font-size:12px;font-weight:900;letter-spacing:2.4px;text-transform:uppercase;
  color:#f3e7ce;text-shadow:0 2px 8px #000}
-#skillCutin .sc-skill{font-family:'TLSerif',serif;font-weight:900;font-size:27px;line-height:1.12;
+#skillCutin .sc-skill{font-family:'TLSerif',serif;font-weight:900;font-size:clamp(17px,5vw,24px);line-height:1.14;
  background:linear-gradient(180deg,#fff6cf 8%,#f6c967 48%,#b97a1e 82%,#ffe9a8);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 2px rgba(0,0,0,.85)) drop-shadow(0 0 13px rgba(246,201,103,.45))}
-#skillCutin.ult .sc-skill{font-size:34px}
+#skillCutin.ult .sc-skill{font-size:clamp(19px,5.5vw,27px)}
 #skillCutin .sc-tag{display:inline-block;margin-top:6px;padding:2px 10px;font-size:11px;font-weight:900;
  letter-spacing:1.5px;color:#fff8dc;background:linear-gradient(90deg,#6e1b14,#a83226);
  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
@@ -13871,14 +13871,15 @@ function show(u,skillName,ult){
  root.style.setProperty('--sc-acc',acc);
  kanjiEl.textContent=sys.kanji;
  kanjiEl.style.cssText='position:absolute;top:50%;'+(enemy?'left:6%':'right:6%');
- charBox.style.cssText='position:absolute;bottom:-16px;width:'+(ult?252:218)+'px;height:'+(ult?276:238)+'px;'+
-  (enemy?'right:-8px':'left:-8px');
- charEl.style.cssText=portraitOf(u,ult?252:218);
- txtEl.style.cssText='position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:58%;'+
-  (enemy?'left:22px;text-align:left':'right:22px;text-align:right');
+ const cbW=ult?196:176,cbH=ult?226:204;
+ charBox.style.cssText='position:absolute;bottom:-14px;width:'+cbW+'px;height:'+cbH+'px;'+
+  (enemy?'right:24px':'left:24px');
+ charEl.style.cssText=portraitOf(u,cbW);
+ txtEl.style.cssText='position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:calc(100% - 244px);'+
+  (enemy?'left:48px;text-align:left':'right:48px;text-align:right');
  genEl.textContent=u.name;
  genEl.style.color=acc;
- try{skillEl.innerHTML=(window.SkillIcons?SkillIcons.iconSpan(SkillIcons.resolveSkill({name:skillName,slot:ult?'ultC':undefined},u.genId).key,ult?40:34)+' ':'')+skillName.replace(/&/g,'&amp;').replace(/</g,'&lt;');}catch(e){skillEl.textContent=skillName;}
+ try{skillEl.innerHTML=(window.SkillIcons?SkillIcons.iconSpan(SkillIcons.resolveSkill({name:skillName,slot:ult?'ultC':undefined},u.genId).key,ult?30:26)+' ':'')+skillName.replace(/&/g,'&amp;').replace(/</g,'&lt;');}catch(e){skillEl.textContent=skillName;}
  tagEl.textContent=ult?'★ TUYỆT KỸ ULT ★':(enemy?'KỸ NĂNG ĐỊCH':'KỸ NĂNG');
  tagEl.style.background='linear-gradient(90deg,'+acc+',#c9820e)';
  root.classList.add('on');
@@ -18348,7 +18349,7 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
 <script src="sprite_normalizer.js"></script>
 <script src="cinematic_director.js"></script>
 <script>if(window.CinematicDirector)window.CinematicDirector.install();if(window.__STORY_CUT_WRAPPED){window.__CINE_SHOW_STORY=showStory;showStory=window.__STORY_CUT_WRAPPED;}</script>
-<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=window.IMG&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
+<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=(typeof IMG!=='undefined')&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
 // ===== TEST CHỌN MAP: chương 1-10 + toàn tuyến 11-17, tướng Lv30 =====
 // Chỉ hiện sau mẹo Dễ/Thường/Khó 3-3-3. Vào thẳng chuẩn bị, vàng/điểm
 // Năng Khiếu đầy, chuyển chức mọi dạng tùy ý. Save chính bị khóa trong

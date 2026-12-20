@@ -1,4 +1,4 @@
-// ===== TAM QUỐC LÀNG CHIẾN — CINEMATIC DIRECTOR ENGINE v2.0 (CHƯƠNG 1 → CHƯƠNG 10 + 3 NHÁNH) =====
+// ===== TAM QUỐC LÀNG CHIẾN — CINEMATIC DIRECTOR ENGINE v2.1 (CHƯƠNG 1 → CHƯƠNG 10 + 3 NHÁNH) =====
 // Drop-in AAA Cinema & Immersion Layer (~460 KB self-contained with 10 widescreen 16:9 WebP backdrops):
 //   1. Cinema Story Theater (hooks showStory / renderDlg / applyChoice):
 //      - 10 bespoke 16:9 cinema paintings covering Ch 1–8 Common + Ch 9–10 Thục/Ngụy/Ngô (+ smart match all 35 stages!)
@@ -220,12 +220,19 @@ function reactionForChoice(fx, ch){
   }
   if (/^gold\d+/.test(fx)){
     const amt = (fx.match(/\d+/) || ['300'])[0];
-    const who = (ch && ch.route === 'wei') ? 'caocao' : (ch && ch.route === 'wu') ? 'chudu' : 'zhugeliang';
+    const G = env('G', null);
+    const hasZgl = !!(G && G.roster && G.roster.zhugeliang && G.roster.zhugeliang.joined);
+    const chNum = Number((ch && (ch.pos || ch.id)) || 1);
+    const who = (ch && ch.route === 'wei') ? 'caocao'
+      : (ch && ch.route === 'wu') ? 'chudu'
+      : (hasZgl || (ch && ch.route === 'shu') || chNum >= 7) ? 'zhugeliang' : 'guanyu';
     return {
       who,
       tag: `Mưu Lược +15 · +${amt} Vàng`,
       color: '#ffd873',
-      line: 'Binh mã chưa động, lương thảo đã đầy kho — ba quân yên tâm tiến đánh!'
+      line: who === 'guanyu'
+        ? 'Quân lương đã đủ, ba quân vững dạ — Quan mỗ sẵn sàng làm tiên phong!'
+        : 'Binh mã chưa động, lương thảo đã đầy kho — ba quân yên tâm tiến đánh!'
     };
   }
   if (/^xpall/.test(fx)){
@@ -664,7 +671,13 @@ function renderStoryCinema(opts){
     lastLeftActor = null; lastRightActor = null; lastActiveSide = 'right';
   }
 
-  if (UI.dlg === 0 && (slateShownForKey !== chKey || (opts && opts.forceSlate))){
+  // If legacy CG cutscene just finished for this exact chapter, skip duplicate intro lines & go straight to Quyết Sách!
+  const cgSt = !(opts && opts.demoMode) && global.__STORY_CUTSCENE && global.__STORY_CUTSCENE.state;
+  const cgJustPlayed = !!(cgSt && cgSt.done && !cgSt.playing && list.length > 0 && ch.choice);
+  if (UI.dlg === 0 && cgJustPlayed && slateShownForKey !== chKey){
+    slateShownForKey = chKey;
+    UI.dlg = list.length;
+  } else if (UI.dlg === 0 && (slateShownForKey !== chKey || (opts && opts.forceSlate))){
     slateShownForKey = chKey;
     if (opts) opts.forceSlate = false;
     showTitleSlate(stage, theme, ch);
@@ -1223,11 +1236,22 @@ function install(opts){
       if (enabled){
         const curCh = env('curChapter', () => null)();
         attachBattleAtmosphere($('mapWrap'), curCh || 1);
-        setTimeout(() => {
+        const fireStartBark = () => {
           const units = env('alive', () => [])();
           const lead = units.find(u => u.faction === 'player' && u.general);
           if (lead) showBark(lead, 'Ba quân tiến lên! Trận này quyết thắng!');
-        }, 650);
+        };
+        setTimeout(() => {
+          const inPrep = !!(global.__BIG5 && global.__BIG5.prep && global.__BIG5.prep.active);
+          if (!inPrep) { fireStartBark(); return; }
+          // Wait until user actually clicks "Bắt đầu trận" to exit Prep!
+          const iv = setInterval(() => {
+            const stillPrep = !!(global.__BIG5 && global.__BIG5.prep && global.__BIG5.prep.active);
+            const b = env('B', () => null)();
+            if (!b || b.over) { clearInterval(iv); return; }
+            if (!stillPrep) { clearInterval(iv); setTimeout(fireStartBark, 320); }
+          }, 250);
+        }, 550);
       }
       return res;
     };
@@ -1320,7 +1344,7 @@ function install(opts){
 }
 
 global.CinematicDirector = {
-  version: '2.0',
+  version: '2.1',
   BACKDROPS,
   CHAPTER_THEMES,
   themeForChapter,

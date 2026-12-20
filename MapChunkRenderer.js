@@ -24,7 +24,7 @@ class MapChunkRenderer {
     this.theme = options.theme || 'autumn'; // 'autumn' | 'mountain' | 'night_raid' | 'city_siege'
 
     this.terrain = options.terrainGrid || new Uint8Array(this.mapW * this.mapH);
-    this.props = this._dedupeProps(options.props || []).map(p => this._normalizeProp(p));
+    this.props = (options.props || []).map(p => this._normalizeProp(p));
 
     this.images = {};
     this.ready = false;
@@ -32,48 +32,38 @@ class MapChunkRenderer {
     this.cache = new Map();
     this.useTick = 0;
 
-    // Smart per-prop rendering defaults (anchors, z-order, shadow, aspect tuning)
+    // Smart per-prop rendering defaults (v2.1: Orthogonal 0/90-deg Castle Kit + clean shadows!)
     this._propSpecs = {
       // Pack 1
-      pine:            { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
-      maple:           { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
-      mountain:        { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
-      rocks:           { baseScale: 0.58, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
+      pine:            { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
+      maple:           { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
+      mountain:        { baseScale: 0.72, scaleY: 1.00, zBias: 0,   shadow: 0.24, anchorY: 0.90 },
+      rocks:           { baseScale: 0.62, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
       cottage:         { baseScale: 0.58, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90 },
-      tent:            { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
+      tent:            { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
       bridge:          { baseScale: 0.76, scaleY: 1.24, zBias: -90, shadow: 0.00, anchorY: 0.56 },
-      watchtower:      { baseScale: 0.74, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
-      // Pack 2 (Fortress, Peach, Granary, Fire, Stone Bridge)
-      peach_tree:      { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
-      boulder_trap:    { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
-      fortress_gate:   { baseScale: 0.78, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.88 },
-      castle_wall:     { baseScale: 0.70, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.86 },
-      palace_hall:     { baseScale: 0.72, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.88 },
-      granary:         { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.88 },
-      stone_bridge:    { baseScale: 0.82, scaleY: 1.16, zBias: -90, shadow: 0.00, anchorY: 0.58 },
-      brazier_fire:    { baseScale: 0.62, scaleY: 1.00, zBias: 24,  shadow: 0.00, anchorY: 0.88, lightRadius: 125, flicker: true },
+      watchtower:      { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
+      // Pack 2 (Orthogonal 0°/90° Fortress, Peach, Granary, Fire, Straight Stone Bridge)
+      peach_tree:      { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.90 },
+      boulder_trap:    { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
+      fortress_gate:   { baseScale: 0.76, scaleY: 1.00, zBias: 6,   shadow: 0.00, anchorY: 0.94 },
+      castle_wall:     { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.94 },
+      castle_wall_v:   { baseScale: 0.66, scaleY: 1.00, zBias: -12, shadow: 0.00, anchorY: 0.90 },
+      castle_corner:   { baseScale: 0.56, scaleY: 1.00, zBias: 8,   shadow: 0.00, anchorY: 0.94 },
+      palace_hall:     { baseScale: 0.80, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.92 },
+      granary:         { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90 },
+      stone_bridge:    { baseScale: 0.58, scaleY: 1.08, zBias: -90, shadow: 0.00, anchorY: 0.56 },
+      brazier_fire:    { baseScale: 0.60, scaleY: 1.00, zBias: 24,  shadow: 0.00, anchorY: 0.88, lightRadius: 125, flicker: true },
       // Pack 3 (Red Cliffs Warships, Chains, Siege, Night Raid)
       warship:         { baseScale: 0.95, scaleY: 1.00, zBias: -75, shadow: 0.00, anchorY: 0.76 },
       chain_plank:     { baseScale: 0.68, scaleY: 1.00, zBias: -85, shadow: 0.00, anchorY: 0.58 },
       small_boat:      { baseScale: 0.70, scaleY: 1.00, zBias: -75, shadow: 0.00, anchorY: 0.70 },
-      siege_tower:     { baseScale: 0.72, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.88 },
-      spike_barricade: { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.88 },
-      banner_camp:     { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
-      torch_post:      { baseScale: 0.56, scaleY: 1.00, zBias: 4,   shadow: 0.22, anchorY: 0.94, lightRadius: 105, flicker: true },
+      siege_tower:     { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.88 },
+      spike_barricade: { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.88 },
+      banner_camp:     { baseScale: 0.62, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.92 },
+      torch_post:      { baseScale: 0.56, scaleY: 1.00, zBias: 4,   shadow: 0.18, anchorY: 0.94, lightRadius: 105, flicker: true },
       ruined_char:     { baseScale: 0.72, scaleY: 1.00, zBias: -65, shadow: 0.00, anchorY: 0.74 },
     };
-  }
-
-  _dedupeProps(props) {
-    const seen = new Set(), out = [];
-    for (const p of props) {
-      const tx = p.tx !== undefined ? p.tx : (p.wx || 0) / this.tileSize - 0.5;
-      const ty = p.ty !== undefined ? p.ty : (p.wy || 0) / this.tileSize - 0.85;
-      const key = p.type + '|' + Math.round(tx) + '|' + Math.round(ty);
-      if (seen.has(key)) continue;
-      seen.add(key); out.push(p);
-    }
-    return out;
   }
 
   _normalizeProp(p) {
@@ -83,7 +73,7 @@ class MapChunkRenderer {
     return {
       type: p.type,
       wx: p.wx !== undefined ? p.wx : ((p.tx || 0) + 0.5) * T,
-      wy: p.wy !== undefined ? p.wy : ((p.ty || 0) + (isFloorish ? 0.55 : 0.85)) * T,
+      wy: p.wy !== undefined ? p.wy : ((p.ty || 0) + (isFloorish ? 0.55 : 0.88)) * T,
       scale: p.scale || 1.0,
       scaleY: p.scaleY || 1.0,
       flipX: !!p.flipX,
@@ -100,7 +90,17 @@ class MapChunkRenderer {
 
   setMapData(terrainGrid, props = [], theme = null) {
     this.terrain = terrainGrid;
-    this.props = this._dedupeProps(props).map(p => this._normalizeProp(p));
+    // Deduplicate identical props on the same rounded coordinates to prevent double-drawn overlaps
+    const seen = new Set();
+    const deduped = [];
+    for (const raw of props) {
+      const p = this._normalizeProp(raw);
+      const k = `${p.type}:${Math.round(p.wx / 8)},${Math.round(p.wy / 8)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      deduped.push(p);
+    }
+    this.props = deduped;
     if (theme) this.theme = theme;
     this.clearCache();
   }
@@ -119,9 +119,10 @@ class MapChunkRenderer {
       // Pack 1
       ['pine', 'pine.png'], ['maple', 'maple.png'], ['mountain', 'mountain.png'], ['rocks', 'rocks.png'],
       ['cottage', 'cottage.png'], ['tent', 'tent.png'], ['bridge', 'bridge.png'], ['watchtower', 'watchtower.png'],
-      // Pack 2
+      // Pack 2 (Orthogonal Castle Kit + Peach + Granary + Fire + Stone Bridge)
       ['peach_tree', 'peach_tree.png'], ['boulder_trap', 'boulder_trap.png'],
       ['fortress_gate', 'fortress_gate.png'], ['castle_wall', 'castle_wall.png'],
+      ['castle_wall_v', 'castle_wall_v.png'], ['castle_corner', 'castle_corner.png'],
       ['palace_hall', 'palace_hall.png'], ['granary', 'granary.png'],
       ['stone_bridge', 'stone_bridge.png'], ['brazier_fire', 'brazier_fire.png'],
       // Pack 3
@@ -461,9 +462,9 @@ class MapChunkRenderer {
         }
 
         if (spec.shadow > 0) {
-          ctx.fillStyle = `rgba(18, 14, 8, ${spec.shadow})`;
+          ctx.fillStyle = `rgba(18, 15, 8, ${spec.shadow})`;
           ctx.beginPath();
-          ctx.ellipse(p.wx, p.wy - dh * 0.04, dw * 0.34, dh * 0.10, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.wx + dw * 0.07, p.wy - dh * 0.06, dw * 0.44, dh * 0.15, 0, 0, Math.PI * 2);
           ctx.fill();
         }
 
