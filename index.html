@@ -8090,6 +8090,32 @@ function p6Spec(k){
  if(PREP6[k])return PREP6[k];
  const allow=(genClassStats(k).allow||['bo','thuong','cung']).filter(t=>TROOPS[t]);
  return{cap:k==='liubei'?3:2,types:allow.slice(0,3)};}
+// ---------- đạo quân thân binh của chính tướng (TINA 2026-12-20) ----------
+// Tướng mang theo 1 đạo quân: loại thân binh quyết khắc chế/tầm đánh/
+// tốc độ ra đòn của đơn vị tướng (Công/Thủ/HP/di chuyển vẫn của tướng).
+// Mặc định loại đầu tiên đã gồm trong tướng; đổi loại chỉ tính chênh lệch.
+function bodyguardTypes(k){return p6Spec(k).types.slice(0,3);}
+function bodyguardDefault(k){return bodyguardTypes(k)[0]||'bo';}
+function bodyguardOf(k){
+ if(!G)return bodyguardDefault(k);
+ G.bodyguard=G.bodyguard||{};
+ const types=bodyguardTypes(k);
+ if(!types.includes(G.bodyguard[k]))G.bodyguard[k]=types[0]||'bo';
+ return G.bodyguard[k];}
+function bodyguardCost(k,t){
+ return troopGradeInfo(t,troopGradeFor(k,'player')).cost;}
+function bodyguardDiff(k,t){return bodyguardCost(k,t)-bodyguardCost(k,bodyguardDefault(k));}
+function applyBodyguard(u){
+ if(!u||!u.general||u.faction!=='player')return u;
+ const t=bodyguardOf(u.genId),info=troopGradeInfo(t,troopGradeFor(u.genId,'player'));
+ u.bodyguardType=t;u.type=t;u.minR=info.minR;u.maxR=info.maxR;
+ return u;}
+window.__BODYGUARD={types:bodyguardTypes,of:bodyguardOf,diff:bodyguardDiff,apply:applyBodyguard};
+const _hireCostBodyguard=hireCost;
+hireCost=function(){
+ let total=_hireCostBodyguard();
+ try{if(G&&G.deploy)for(const k of G.deploy)total+=bodyguardDiff(k,bodyguardOf(k));}catch(e){}
+ return total;};
 const _newGameBig=newGame;
 newGame=function(diff){_newGameBig(diff);
  try{for(const k in PREP6)if(G&&G.hires)G.hires[k]=[]; // v7: đầu trận chỉ tướng, tự thuê
@@ -9052,7 +9078,7 @@ function p5RefreshBar(){
  _bigForceDraw=true;
 }
 function p5Snapshot(){
- return JSON.stringify({gold:G.gold,deploy:G.deploy,hires:G.hires,
+ return JSON.stringify({gold:G.gold,deploy:G.deploy,hires:G.hires,bodyguard:{...(G.bodyguard||{})},
   inventory:G.inventory,equipBag:[...(G.equipBag||[])],
   equip:Object.fromEntries(Object.keys(GENS).map(k=>[k,[...(G.roster[k].equip||[])]])),
   pos:Object.fromEntries(G.deploy.map(k=>{const u=p5GenUnit(k);
@@ -9062,12 +9088,12 @@ function p5PushUndo(){P5.undo.push(p5Snapshot());if(P5.undo.length>30)P5.undo.sh
 function p5MakeGen(k,x,y){
  const g=GENS[k],form=classFormOf(k),cs=genClassStats(k);
  const u=makeUnit({genId:k,name:g.name,title:formTitle(k,form),faction:'player',
-  general:true,type:'gen',maxHp:cs.hp,at:cs.at,df:cs.df,move:cs.move,
+  general:true,type:bodyguardOf(k),maxHp:cs.hp,at:cs.at,df:cs.df,move:cs.move,
   minR:1,maxR:1,aura:cs.radius,auraBonus:cs.aura,skillName:cs.skill,
   skillPow:cs.skillPow,cdCut:cs.cdCut,x,y,
   sprite:(typeof ART!=='undefined'&&ART[k])||k,portrait:(typeof ART!=='undefined'&&ART[k])||k,
   classForm:form});
- u.mp=cs.mp;u.maxMp=cs.mp;return u;
+ u.mp=cs.mp;u.maxMp=cs.mp;return applyBodyguard(u);
 }
 function p5RebuildPlayer(posMap){
  const b=B();
@@ -9088,7 +9114,7 @@ function p5RebuildPlayer(posMap){
 }
 function p5Restore(snap){
  const s=JSON.parse(snap);
- G.gold=s.gold;G.deploy=s.deploy;G.hires=s.hires;G.inventory=s.inventory;G.equipBag=s.equipBag||[];
+ G.gold=s.gold;G.deploy=s.deploy;G.hires=s.hires;G.bodyguard=s.bodyguard||{};G.inventory=s.inventory;G.equipBag=s.equipBag||[];
  for(const k in s.equip)if(G.roster[k])G.roster[k].equip=s.equip[k];
  p5RebuildPlayer(s.pos);
  if(!G.deploy.includes(P5.sel))P5.sel=G.deploy[0];
@@ -9268,7 +9294,17 @@ function p5RenderSheet(){
   <div class="sub">${dep
    ?'Lính '+(G.hires[k]||[]).length+'/'+spec.cap+' đội — lính đặc trưng của '+g.name+', bấm +/− để đổi.'
    :'Tướng dự bị — bấm ⭐ Ra trận để đưa vào vùng xuất phát.'}</div>
-  ${dep?`<div class="grid troops">${spec.types.map(t=>{
+  ${dep?`<div class="sub" style="margin-top:6px"><b>🛡 Đạo quân thân binh của ${g.name}</b> — loại quân của chính tướng, quyết khắc chế/tầm đánh. Đổi trước khi bắt đầu trận; giá là chênh lệch so mặc định.</div>
+  <div class="grid troops">${spec.types.map(t=>{
+   const info=troopGradeInfo(t,troopGradeFor(k,'player'));
+   const cur=bodyguardOf(k)===t,diff=bodyguardDiff(k,t)-bodyguardDiff(k,bodyguardOf(k));
+   return `<button class="cell troop" data-p5body="${t}" ${!cur&&diff>p5Avail()?'disabled':''}
+    style="cursor:pointer;color:inherit;font:inherit;${cur?'border-color:#ffd873;background:rgba(138,90,22,.45);box-shadow:0 0 0 1px #ffd873 inset':''}">
+    <div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b>${cur?' ✓':''}<br>
+    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp}<br>👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR}<br>${cur?'đang mang theo':(diff>0?'+'+diff+' vàng':diff<0?'hoàn '+(-diff)+' vàng':'không chênh vàng')}</small></div></button>`;
+  }).join('')}</div>
+  <div class="sub" style="margin-top:6px">Đội lính thuê thêm (tối đa ${spec.cap} đội):</div>
+  <div class="grid troops">${spec.types.map(t=>{
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const n=(G.hires[k]||[]).filter(x=>x===t).length;
    return `<div class="cell troop"><div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b><br>
@@ -9281,6 +9317,16 @@ function p5RenderSheet(){
  $('p5Close').onclick=()=>{P5.view=null;P5.mode=null;p5RenderSheet();p5Hint(p5HintDefault());};
  $('p5Shop').onclick=()=>{SFX.tap();P5.view='shop';P5.mode=null;p5RenderSheet();};
  $('p5Reserve').onclick=()=>{SFX.tap();P5.view='gens';p5RenderSheet();};
+ p5Sheet.querySelectorAll('[data-p5body]').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.p5body,cur=bodyguardOf(k);
+  if(t===cur)return;
+  const diff=bodyguardDiff(k,t)-bodyguardDiff(k,cur);
+  if(diff>p5Avail()){toast('Không đủ vàng đổi thân binh (cần thêm '+diff+')');return;}
+  p5PushUndo();G.bodyguard[k]=t;
+  const gu=p5GenUnit(k);if(gu)applyBodyguard(gu);
+  P5.warned=false;SFX.coin();
+  p5After(g.name+' đổi thân binh: '+troopGradeInfo(t,troopGradeFor(k,'player')).name+
+   (diff>0?' (−'+diff+' vàng)':diff<0?' (hoàn '+(-diff)+' vàng)':''));});
  p5Sheet.querySelectorAll('[data-p5inc]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.p5inc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
   if((G.hires[k]||[]).length>=spec.cap){toast(g.name+' đem tối đa '+spec.cap+' đội lính');return;}
@@ -9342,7 +9388,7 @@ function p5Begin(){
  mm.style.top='50px';
  // snapshot chơi lại phải khớp đội hình/vàng sau chuẩn bị
  G.snapshot=JSON.stringify({gold:G.gold,roster:G.roster,classState:G.classState,
-  deploy:G.deploy,hires:G.hires,inventory:G.inventory,flags:G.flags,
+  deploy:G.deploy,hires:G.hires,bodyguard:G.bodyguard,inventory:G.inventory,flags:G.flags,
   route:G.route,pos:G.pos});
  UI.selected=null;UI.moveTiles=null;UI.mode=null;
  panelIdle();updateTop();save();_bigForceDraw=true;
@@ -10394,7 +10440,7 @@ const NODES=[
  {id:'aura',br:'command',x:1,y:0,ic:'⚑',name:'Uy Nghiêm',max:3,req:[],
   desc:r=>'Lính trong vùng chỉ huy +'+(r>=3?2:r>=1?1:0)+' Công/Thủ, lính của tướng +'+r+' Thủ.'},
  {id:'ck2',br:'command',x:0,y:1,ic:'✦',name:'Kỹ Năng II · Huy',max:3,req:[['aura',1]],skill:'k2',
-  desc:r=>'Mở kỹ năng chỉ huy thứ 2 của tướng (cấp '+r+'/3).'},
+  desc:r=>'Mở kỹ năng chỉ huy thứ 2 của tướng (cấp '+r+'/3)'+(r>=3?'; Linh Lực cấp 3: hồi thêm 1 MP mỗi lượt.':'.')},
  {id:'radius',br:'command',x:2,y:1,ic:'◎',name:'Vùng Rộng',max:2,req:[['aura',1]],
   desc:r=>'Vùng chỉ huy +'+r+' ô.'},
  {id:'ck3',br:'command',x:0,y:2,ic:'✦',name:'Kỹ Năng III · Huy',max:3,req:[['ck2',1]],skill:'k3',
@@ -10677,9 +10723,9 @@ setInterval(()=>{
   const b=G.battle,key=b.turn+'/'+(b.chapter||'');
   if(b.phase==='player'&&lastMpTurn!==key){
    const first=lastMpTurn===null;lastMpTurn=key;
-   if(!first)alive().filter(u=>u.general&&u.faction==='player').forEach(u=>{
-    if(false&&u.mp!==undefined)
-     u.mp=Math.min(u.maxMp||u.mp,u.mp+1);});
+   if(!first&&!b.prep)alive().filter(u=>u.general&&u.faction==='player'&&
+    ((talentOf(u.genId,'player').ck2||0)>=3)).forEach(u=>{
+    if(u.mp!==undefined)u.mp=Math.min(u.maxMp||u.mp,u.mp+1);});
   }
  }catch(e){}
 },800);
@@ -12666,12 +12712,16 @@ useSkill=async function(u){
  }
  return _useSkillTree(u);
 };
-// hồi chiêu riêng giảm cuối lượt; địch hồi MP như người chơi
+// hồi chiêu riêng giảm cuối lượt; MP nền +2/vòng cả hai phe do
+// enemyTurn gốc cộng cho mọi tướng khi sang lượt người chơi.
+// KHÔNG cộng thêm trước lượt địch nữa (trước đây địch +4/vòng).
+// Linh Lực (ck2 cấp 3) địch hồi thêm 1 MP đầu lượt địch.
 const _enemyTurnTree=enemyTurn;
 enemyTurn=async function(){
  try{
-  if(B())for(const u of alive().filter(t=>t.general&&t.faction==='enemy'))
-   if(u.mp!==undefined)u.mp=Math.min(u.maxMp||8,u.mp+2);
+  if(B()&&window.__TALENT)for(const u of alive().filter(t=>t.general&&t.faction==='enemy'))
+   if(u.mp!==undefined&&(window.__TALENT.talentOf(u.genId,'enemy').ck2||0)>=3)
+    u.mp=Math.min(u.maxMp||8,u.mp+1);
  }catch(e){}
  const r=await _enemyTurnTree();
  try{
@@ -17243,6 +17293,26 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>{try{save();}catch(e){}});
 window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
  refreshTitleButtons,refreshMenuButtons,MANUAL_KEY};
+})();
+
+// Đạo quân thân binh + cân MP (TINA 2026-12-20)
+// Thân binh chọn ở chuẩn bị trên map (map_rong_1_5.js); lớp này áp
+// lựa chọn cho trận vào thẳng không qua chuẩn bị và ván cũ type 'gen'.
+(function(){
+ function applyAll(){
+  try{
+   if(!window.__BODYGUARD||!G||!G.battle||!G.battle.units)return;
+   for(const u of G.battle.units)
+    if(u.general&&u.faction==='player'&&(u.type==='gen'||!u.bodyguardType))
+     window.__BODYGUARD.apply(u);
+  }catch(e){}
+ }
+ if(typeof startBattle==='function'){
+  const _startBattleBodyguard=startBattle;
+  startBattle=function(){_startBattleBodyguard();applyAll();};
+ }
+ setInterval(applyAll,900);
+ window.__BODYGUARD_MP={applyAll};
 })();
 
 </script></body></html>
