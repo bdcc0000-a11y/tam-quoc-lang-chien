@@ -17344,47 +17344,105 @@ window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
  window.__BODYGUARD_MP={applyAll};
 })();
 
-// ===== LÍNH NÂNG BẬC — DẤU HIỆU TỐI GIẢN (TINA 2026-12-20) =====
-// TINA chê bản trước vẽ xấu, nhiều chi tiết thừa. Nay sprite gốc là chính,
-// mỗi bậc chỉ 1-2 dấu hiệu sạch:
-//   ★  : một đai giáp ngực màu nhánh (A ngọc / B đỏ), viền mảnh.
-//   ★★ : đai giáp viền vàng rõ hơn + cape ngắn hai bên hông.
-// Bỏ hẳn cờ, sừng, găng gai, khiên phụ, chùm lông, giáp vai/ngực chồng lớp.
-// drawCellGraded truyền grade + type vào đây nên map, battle, thẻ map test
-// và hoạt ảnh nâng bậc dùng chung một hình, cùng kích thước sprite gốc.
+// ===== LÍNH NÂNG BẬC — THAY GIÁP/QUẦN ÁO/VŨ KHÍ TRÊN SPRITE GỐC =====
+// TINA 2026-12-20: bỏ hết dấu hiệu vẽ thêm (đai/cape/cờ/sừng... xấu, thừa).
+// Nay nhuộm lại chính pixel giáp + quần áo + vũ khí của sprite gốc:
+//   ★  : giáp kim loại màu nhánh (A ngọc lục bảo / B đỏ son), áo đậm màu,
+//        lưỡi vũ khí sáng thép.
+//   ★★ : giáp sáng viền vàng (điểm sáng trên giáp thành vàng kim), áo hoàng
+//        gia rực màu nhánh, vũ khí ánh vàng.
+// Giữ nguyên mặt, tay, ngựa, dáng, vũ khí và kích thước. Không vẽ hình rời.
+// drawCellGraded truyền grade + type nên map, battle, thẻ map test và hoạt
+// ảnh nâng bậc dùng chung một hình.
 (function(){
-const PAL={
- A:{main:'#1b9a86',dark:'#0c463f',trim:'#e8c36a',cape:'rgba(16,92,83,.88)'},
- B:{main:'#9c2b1e',dark:'#57150f',trim:'#e8c36a',cape:'rgba(110,27,18,.88)'}
-};
-function poly(g,pts,fill,stroke,lw){
- g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
- g.closePath();if(fill){g.fillStyle=fill;g.fill();}
- if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1.2;g.stroke();}
-}
-window.__drawTroopGradeGear=function(g,dx,dy,dw,dh,grade,type,faction){
- if(!grade||!grade.tier||!grade.branch)return;
- const tier=grade.tier,p=PAL[grade.branch]||PAL.A;
- const X=v=>dx+dw*v,Y=v=>dy+dh*v,S=Math.min(dw,dh);
- g.save();g.lineJoin='round';g.lineCap='round';
- // ★★: cape ngắn hai dải hẹp sau hông, không che mặt/vũ khí/thân chính.
- if(tier===2){
-  poly(g,[[X(0.36),Y(0.46)],[X(0.28),Y(0.58)],[X(0.31),Y(0.82)],[X(0.40),Y(0.68)]],
-   p.cape,p.dark,Math.max(1,S*0.02));
-  poly(g,[[X(0.64),Y(0.46)],[X(0.72),Y(0.58)],[X(0.69),Y(0.82)],[X(0.60),Y(0.68)]],
-   p.cape,p.dark,Math.max(1,S*0.02));
+const CACHE={};
+function rgb2hsl(r,g,b){
+ r/=255;g/=255;b/=255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0;
+ const l=(mx+mn)/2,d=mx-mn;
+ const s=d===0?0:d/(1-Math.abs(2*l-1));
+ if(d){
+  if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;
+  h*=60;if(h<0)h+=360;
  }
- // Đai giáp ngực màu nhánh: dấu hiệu duy nhất ở ★, rõ hơn ở ★★.
- poly(g,[[X(0.44),Y(0.455)],[X(0.56),Y(0.455)],[X(0.545),Y(0.60)],
-  [X(0.50),Y(0.635)],[X(0.455),Y(0.60)]],
-  p.main,tier===2?p.trim:p.dark,Math.max(1.1,S*(tier===2?0.034:0.024)));
- // Một vệt sáng dọc giữa đai, đọc được ở cỡ map mà không thêm chi tiết.
- g.strokeStyle=tier===2?p.trim:'rgba(255,255,255,.45)';
- g.lineWidth=Math.max(1,S*0.022);
- g.beginPath();g.moveTo(X(0.50),Y(0.475));g.lineTo(X(0.50),Y(0.60));g.stroke();
- g.restore();
+ return[h,s,l];
+}
+function hsl2rgb(h,s,l){
+ h=((h%360)+360)%360/360;
+ const q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;
+ const f=t=>{t=((t%1)+1)%1;
+  if(t<1/6)return p+(q-p)*6*t;
+  if(t<1/2)return q;
+  if(t<2/3)return p+(q-p)*(2/3-t)*6;
+  return p;};
+ return[Math.round(f(h+1/3)*255),Math.round(f(h)*255),Math.round(f(h-1/3)*255)];
+}
+// Nhuộm một ô sprite theo bậc/nhánh, đệm lại dùng cho mọi khung hình.
+function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction){
+ const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+  +sx+'_'+sy+'_'+sw+'x'+sh+'_'+grade.tier+grade.branch+'_'+(faction||'');
+ let c=CACHE[key];if(c)return c;
+ c=document.createElement('canvas');c.width=sw;c.height=sh;
+ const g=c.getContext('2d');
+ g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+ let data;
+ try{data=g.getImageData(0,0,sw,sh);}catch(e){return null;}
+ const px=data.data,tier=grade.tier;
+ const hueOutfit=grade.branch==='B'?4:160; // B đỏ son, A ngọc lục bảo
+ for(let i=0;i<px.length;i+=4){
+  const a=px[i+3];if(a<24)continue;
+  const r=px[i],gg=px[i+1],b=px[i+2];
+  const[h,s,l]=rgb2hsl(r,gg,b);
+  if(l<0.10)continue; // viền đen gốc giữ nguyên
+  const skin=h>=10&&h<=48&&s>=0.22&&s<=0.78&&l>=0.30&&r>gg&&gg>b;
+  if(skin)continue; // mặt, tay, thân ngựa nâu giữ nguyên
+  let nh=h,ns=s,nl=l;
+  if(((h>=62&&h<=268&&s>0.13)||(h>=38&&h<62&&s>0.55&&l>0.42))){
+   // Giáp + quần áo (xanh ngọc/xanh dương gốc) -> màu nhánh, hoành tráng dần
+   if(tier===2&&l>0.52){nh=42;ns=0.88;nl=0.55+(l-0.52)*0.5;} // điểm sáng -> vàng kim
+   else{
+    nh=hueOutfit;
+    ns=Math.min(0.94,s*(tier===2?1.45:1.28)+(tier===2?0.26:0.16));
+    nl=Math.min(tier===2?0.72:0.68,l*(tier===2?1.14:1.06)+(tier===2?0.04:0.018));
+   }
+  }else if(s<0.22&&l>0.34){
+   // Lưỡi vũ khí + mặt kim loại sáng -> thép sáng, ★★ ánh vàng
+   nl=Math.min(0.97,l*1.20+0.07);
+   if(tier===2){nh=44;ns=0.52;}
+   else{nh=210;ns=Math.max(s,0.10);}
+  }else if(s<0.22&&l>=0.14){
+   // Kim loại tối/cán vũ khí -> thép xanh đậm rõ khối
+   nh=214;ns=0.22;nl=Math.min(0.55,l*1.25+0.03);
+  }else if(h<62&&s>0.30){
+   // Gỗ cung/cán, chùm lông đỏ: đậm đà hơn, ★★ ngả vàng son
+   ns=Math.min(0.95,s*1.18+(tier===2?0.10:0.04));
+   nl=Math.min(0.72,l*1.06+0.015);
+   if(tier===2&&l>0.45){nh=36;ns=0.85;}
+  }
+  const[nr,ng,nb]=hsl2rgb(nh,ns,nl);
+  px[i]=nr;px[i+1]=ng;px[i+2]=nb;
+ }
+ g.putImageData(data,0,0);
+ // sáng rõ màu phe như gradedCell gốc (không dựa ctx.filter)
+ g.globalCompositeOperation='lighter';g.globalAlpha=0.20;
+ g.drawImage(c,0,0);
+ g.globalAlpha=1;g.globalCompositeOperation='source-atop';
+ g.fillStyle=faction==='enemy'?'rgba(255,96,32,.14)':'rgba(24,190,170,.12)';
+ g.fillRect(0,0,sw,sh);
+ CACHE[key]=c;
+ return c;
+}
+// Không còn dấu hiệu vẽ thêm nữa.
+window.__drawTroopGradeGear=function(){};
+const _drawCellGraded=drawCellGraded;
+drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
+ _drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType);
+ if(!tier||!gradeInfo||!gradeInfo.branch)return;
+ if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return;
+ const cell=gradedOutfitCell(img,sx,sy,sw,sh,gradeInfo,faction);
+ if(cell)ctx.drawImage(cell,dx,dy,dw,dh);
 };
-// Ảnh sprite có dấu bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
+// Ảnh sprite lính nâng bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
 window.__troopGradeSpriteURL=function(type,grade,w){
  try{
   const tr=TROOPS[type];if(!tr||!IMG.sprites||!IMG.sprites.complete)return '';
