@@ -18327,4 +18327,346 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
 <script src="sprite_normalizer.js"></script>
 <script src="cinematic_director.js"></script>
 <script>if(window.CinematicDirector)window.CinematicDirector.install();if(window.__STORY_CUT_WRAPPED){window.__CINE_SHOW_STORY=showStory;showStory=window.__STORY_CUT_WRAPPED;}</script>
-<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=window.IMG&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script></body></html>
+<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=window.IMG&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
+// ===== TEST CHỌN MAP: chương 1-10 + toàn tuyến 11-17, tướng Lv30 =====
+// Chỉ hiện sau mẹo Dễ/Thường/Khó 3-3-3. Vào thẳng chuẩn bị, vàng/điểm
+// Năng Khiếu đầy, chuyển chức mọi dạng tùy ý. Save chính bị khóa trong
+// lúc test và khôi phục nguyên trạng khi thoát.
+(function(){
+'use strict';
+const FORMS=[
+ {label:'↩ Dạng gốc',branch:null,tier2:null},
+ {label:'Thống 1',branch:'A',tier2:null},
+ {label:'Mãnh 1',branch:'B',tier2:null},
+ {label:'Đại Thống 2',branch:'A',tier2:'A'},
+ {label:'Thống→Vô',branch:'A',tier2:'B'},
+ {label:'Mãnh→Đại',branch:'B',tier2:'A'},
+ {label:'Vô Song 2',branch:'B',tier2:'B'}];
+const CORES={
+ common:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang'],
+ shu:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang'],
+ wei:['caocao','taonhan','hahoudon','taothuan','xunyu'],
+ wu:['sunquan','chudu','ganning','lusu','huanggai']};
+const ROUTE_LABEL={common:'Chương chung',shu:'Nhánh Thục',wei:'Nhánh Ngụy',wu:'Nhánh Ngô'};
+let active=false,snapshot=null,current=null,panel=null,classPanel=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chapters=()=>window.__TUYENDAI&&window.__TUYENDAI.chapters||[];
+const overall=c=>c.route==='common'?c.pos:8+c.pos;
+const unlocked=()=>document.body.classList.contains('testUnlocked');
+
+const css=document.createElement('style');
+css.textContent=`
+body:not(.testUnlocked) #btnTestChapterSelect{display:none!important}
+#testChapterPanel,#testClassPanel{position:fixed;top:42px;bottom:0;left:50%;transform:translateX(-50%);
+ width:100%;max-width:430px;z-index:95;display:none;flex-direction:column;color:#f3e7ce;
+ background:linear-gradient(180deg,#1b140e,#120d09);border-left:2px solid #c89b4b;
+ border-right:2px solid #c89b4b;box-sizing:border-box;font-family:TLSans,system-ui,sans-serif}
+#testChapterPanel.on,#testClassPanel.on{display:flex}
+.tcHead{padding:12px;border-bottom:1px solid rgba(200,155,75,.45)}
+.tcHead h3{margin:0;font-family:TLSerif,serif;color:#f6c967;font-size:20px}
+.tcHead .sub{font-size:13px;color:#cbb98a;margin-top:4px;line-height:1.4}
+.tcBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px}
+.tcGroup{font-family:TLSerif,serif;color:#ffd873;font-size:16px;margin:14px 2px 7px}
+.tcGroup:first-child{margin-top:0}
+.tcGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tcMap{min-height:64px;text-align:left;padding:8px 9px;line-height:1.25;white-space:normal}
+.tcMap b{display:block;font-size:14.5px;color:#ffe9a8}
+.tcMap span{display:block;font-size:11.5px;color:#cbb98a;margin-top:3px}
+.tcMap.on{outline:2px solid #ffd86b}
+.tcFoot{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+ border-top:1px solid rgba(200,155,75,.45);background:rgba(18,13,9,.98)}
+.tcFoot button{flex:1;min-height:48px}
+.tcGen{background:#120d09;border:1px solid rgba(205,162,86,.38);border-radius:6px;
+ padding:9px;margin-bottom:9px}
+.tcGenName{font-family:TLSerif,serif;font-weight:700;color:#ffe9a8;font-size:16px}
+.tcGenMeta{font-size:12px;color:#cbb98a;margin:2px 0 8px;line-height:1.35}
+.tcForms{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tcForms button{min-height:44px;padding:5px 3px;font-size:12.5px;line-height:1.15;white-space:normal}
+.tcForms button.on{background:linear-gradient(180deg,#d9a441,#9a6820);color:#1a1006;
+ border-color:#ffe9a8;font-weight:700}
+.tcForms button.wide{grid-column:1/-1}
+@media(max-width:360px){.tcGrid{grid-template-columns:1fr}}
+`;
+document.head.appendChild(css);
+
+function buildPanels(){
+ if(panel)return;
+ panel=document.createElement('div');panel.id='testChapterPanel';
+ panel.innerHTML='<div class="tcHead"><h3>🗺 Test chọn map</h3>'+
+  '<div class="sub">Vào thẳng chuẩn bị · tướng ra trận <b>Lv30</b>, 29 điểm Năng Khiếu, '+
+  '99.999 vàng · chuyển chức tùy ý trong menu ☰.<br>Không đụng save chính.</div></div>'+
+  '<div class="tcBody" id="tcBody"></div>'+
+  '<div class="tcFoot"><button class="btn" id="tcClose">✕ Đóng</button>'+
+  (active?'<button class="btn primary" id="tcExit">Thoát test map</button>':'')+'</div>';
+ document.body.appendChild(panel);
+ panel.querySelector('#tcClose').onclick=()=>closePanels();
+ const ex=panel.querySelector('#tcExit');if(ex)ex.onclick=()=>exitTest();
+
+ classPanel=document.createElement('div');classPanel.id='testClassPanel';
+ classPanel.innerHTML='<div class="tcHead"><h3>⚜ Chuyển chức tùy ý</h3>'+
+  '<div class="sub">Đổi dạng ngay cho tướng đang ra trận, không cần đủ cấp. '+
+  'Chỉ số, lính nâng bậc và hình dạng cập nhật tức thì.</div></div>'+
+  '<div class="tcBody" id="tcClassBody"></div>'+
+  '<div class="tcFoot"><button class="btn" id="tcClassMaps">🗺 Chọn map khác</button>'+
+  '<button class="btn primary" id="tcClassClose">Xong ▶</button></div>';
+ document.body.appendChild(classPanel);
+ classPanel.querySelector('#tcClassClose').onclick=()=>closePanels();
+ classPanel.querySelector('#tcClassMaps').onclick=()=>openMaps();
+}
+function closePanels(){
+ if(panel)panel.classList.remove('on');
+ if(classPanel)classPanel.classList.remove('on');
+}
+function renderMaps(){
+ buildPanels();
+ // dựng lại chân panel để nút Thoát chỉ hiện khi đang test
+ const foot=panel.querySelector('.tcFoot');
+ foot.innerHTML='<button class="btn" id="tcClose">✕ Đóng</button>'+
+  (active?'<button class="btn primary" id="tcExit">Thoát test map</button>':'');
+ foot.querySelector('#tcClose').onclick=()=>closePanels();
+ const ex=foot.querySelector('#tcExit');if(ex)ex.onclick=()=>exitTest();
+ const body=panel.querySelector('#tcBody');let html='';
+ for(const route of['common','shu','wei','wu']){
+  const list=chapters().filter(c=>c.route===route);
+  if(!list.length)continue;
+  html+='<div class="tcGroup">'+ROUTE_LABEL[route]+'</div><div class="tcGrid">';
+  for(const c of list){
+   const on=current&&current.route===c.route&&current.pos===c.pos;
+   const label=c.title.startsWith('Chương ')?c.title:
+    'Chương '+overall(c)+' — '+c.title.replace(/^(Thục|Ngụy|Ngô) \d+ — /,'');
+   html+='<button class="btn tcMap'+(on?' on':'')+'" data-route="'+c.route+'" data-pos="'+c.pos+'">'+
+    '<b>'+esc(label)+'</b><span>'+esc(c.obj||'')+'</span></button>';
+  }
+  html+='</div>';
+ }
+ body.innerHTML=html;
+ body.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{
+  try{SFX.tap();}catch(e){}
+  startChapter(b.dataset.route,+b.dataset.pos);
+ });
+}
+function openMaps(){
+ if(!unlocked()&&!active)return;
+ buildPanels();renderMaps();
+ if(classPanel)classPanel.classList.remove('on');
+ panel.classList.add('on');
+}
+function snapshotAll(){
+ const ls={};
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls[k]=localStorage.getItem(k);}}catch(e){}
+ return{g:G?JSON.stringify(G):null,ls};
+}
+function restoreAll(snap){
+ if(!snap)return;
+ try{
+  const keys=[];for(let i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
+  keys.forEach(k=>{if(!(k in snap.ls))localStorage.removeItem(k);});
+  Object.keys(snap.ls).forEach(k=>localStorage.setItem(k,snap.ls[k]));
+ }catch(e){}
+ G=snap.g?JSON.parse(snap.g):null;
+}
+function makeTestGame(ch){
+ const core=(CORES[ch.route]||CORES.common).filter(id=>GENS[id]);
+ const joined=[...new Set([...core,...(ch.join||[]).filter(id=>GENS[id])])];
+ const roster={},hires={};
+ for(const id of Object.keys(GENS)){
+  const on=joined.includes(id);
+  roster[id]={level:on?30:1,xp:0,totalXp:on?6177:0,joined:on,equip:[],talent:{}};
+  hires[id]=[];
+ }
+ const inventory={};
+ try{for(const id in ITEMS)if(ITEMS[id]&&ITEMS[id].kind==='item')inventory[id]=9;}catch(e){}
+ if(!Object.keys(inventory).length)inventory.hoixuan=9;
+ return{
+  gold:99999,route:ch.route,pos:ch.pos,chapter:ch.region,
+  difficulty:(typeof UI!=='undefined'&&UI.diff)||'normal',
+  hires,battle:null,phase:'prep',villageTaken:false,classBranch:null,
+  classState:{},roster,deploy:core.slice(),inventory,flags:{},
+  pendingClass:[],bodyguard:{},equipBag:[],snapshot:null,
+  _officialMapRong15:1,_officialMapRong610:1,_testChapter:1
+ };
+}
+function startChapter(route,pos){
+ const ch=chapters().find(c=>c.route===route&&c.pos===pos);
+ if(!ch)return false;
+ if(!active){snapshot=snapshotAll();active=true;}
+ current={route,pos};
+ closePanels();
+ try{if(window.__TEST_ALL)window.__TEST_ALL.close();}catch(e){}
+ G=makeTestGame(ch);
+ ensureRoster();
+ // ensureRoster/recruit trong showPrep có thể hạ cấp tướng mới: ép lại Lv30 sau
+ showPrep();
+ for(const id of G.deploy){
+  const r=G.roster[id];if(r){r.level=30;r.xp=0;r.joined=true;}
+ }
+ G.gold=99999;
+ refreshUnits();
+ refreshPrep();
+ toast('🧪 Test '+ch.title+' — tướng Lv30, menu ☰ để đổi map/chuyển chức');
+ return true;
+}
+function refreshPrep(){
+ try{if(window.__p5RenderSheet)window.__p5RenderSheet();}catch(e){}
+ try{if(typeof renderPrep==='function'&&document.getElementById('scr-prep').classList.contains('on'))renderPrep();}catch(e){}
+ try{if(typeof updateTop==='function')updateTop();}catch(e){}
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+}
+function refreshUnits(){
+ if(!G||!G.battle||!G.battle.units)return;
+ for(const u of G.battle.units){
+  if(u.faction!=='player')continue;
+  if(u.general){
+   const cs=genClassStats(u.genId),form=classFormOf(u.genId);
+   u.classForm=form;u.title=formTitle(u.genId,form);
+   u.maxHp=cs.hp;u.hp=cs.hp;u.at=cs.at;u.df=cs.df;u.move=cs.move;
+   u.aura=cs.radius;u.auraBonus=cs.aura;u.skillName=cs.skill;
+   u.skillPow=cs.skillPow;u.cdCut=cs.cdCut;u.maxMp=cs.mp;u.mp=cs.mp;
+   u.dead=false;
+   try{if(window.__BODYGUARD)window.__BODYGUARD.apply(u);}catch(e){}
+  }else{
+   try{applyTroopGrade(u,troopGradeFor(u.genId,'player'));}catch(e){}
+   u.hp=u.maxHp;u.dead=false;
+  }
+ }
+}
+function formOf(id){
+ const s=G&&G.classState&&G.classState[id];
+ if(!s)return 0;
+ const i=FORMS.findIndex(f=>f.branch===s.branch&&(f.tier2||null)===(s.tier2||null));
+ return i<0?0:i;
+}
+function setForm(id,idx){
+ if(!active||!G||!GENS[id])return false;
+ const f=FORMS[idx];if(!f)return false;
+ G.classState=G.classState||{};
+ if(f.branch)G.classState[id]={branch:f.branch,tier2:f.tier2};
+ else delete G.classState[id];
+ const r=G.roster&&G.roster[id];
+ if(r){r.level=30;r.xp=0;
+  if(f.branch){r.branch=f.branch;r.tier2=f.tier2;}
+  else{delete r.branch;delete r.tier2;}}
+ // lính thuê vượt sức chứa dạng mới thì cắt bớt cho khớp chuẩn bị
+ try{
+  const cap=genClassStats(id).cap;
+  if(G.hires&&G.hires[id]&&G.hires[id].length>cap)G.hires[id]=G.hires[id].slice(0,cap);
+ }catch(e){}
+ refreshUnits();refreshPrep();renderClass();
+ toast('⚜ '+GENS[id].name+' → '+formTitle(id,classFormOf(id)));
+ return true;
+}
+function renderClass(){
+ buildPanels();
+ const body=classPanel.querySelector('#tcClassBody');
+ const ids=(G&&G.deploy&&G.deploy.length?G.deploy:[]).filter(id=>GENS[id]);
+ body.innerHTML=ids.map(id=>{
+  const cur=formOf(id),cs=genClassStats(id);
+  return '<div class="tcGen"><div class="tcGenName">'+esc(GENS[id].name)+' Lv30 — '+
+   esc(formTitle(id,classFormOf(id)))+'</div>'+
+   '<div class="tcGenMeta">Công '+cs.at+' · Thủ '+cs.df+' · Đi '+cs.move+
+   ' · Vùng '+cs.radius+' · tối đa '+cs.cap+' đội lính · 29 điểm Năng Khiếu</div>'+
+   '<div class="tcForms">'+FORMS.map((f,i)=>
+    '<button class="btn small'+(i===0?' wide':'')+(cur===i?' on':'')+
+    '" data-gen="'+id+'" data-form="'+i+'">'+esc(f.label)+
+    (i?' · '+esc(formTitle(id,battleFormIndex(f.branch,f.tier2))):'')+'</button>').join('')+
+   '</div></div>';
+ }).join('')||'<div style="text-align:center;padding:24px;color:#b5a082">Chưa có tướng ra trận.</div>';
+ body.querySelectorAll('[data-gen]').forEach(b=>b.onclick=()=>{
+  try{SFX.tap();}catch(e){}
+  setForm(b.dataset.gen,+b.dataset.form);
+ });
+}
+function openClass(){
+ if(!active)return;
+ buildPanels();renderClass();
+ if(panel)panel.classList.remove('on');
+ classPanel.classList.add('on');
+}
+function exitTest(){
+ if(!active)return;
+ closePanels();
+ const snap=snapshot;snapshot=null;active=false;current=null;
+ restoreAll(snap);
+ try{UI.lock=false;UI.turnBusy=false;UI.selected=null;UI.moveTiles=null;
+  UI.targets=null;UI.forecast=null;UI.mode=null;}catch(e){}
+ try{const m=document.getElementById('fsMenu');if(m)m.classList.remove('on');}catch(e){}
+ try{initTitle();}catch(e){}
+ show('title');
+ toast('🧪 Đã thoát test map — ván chính nguyên trạng');
+}
+// khóa mọi đường lưu trong lúc test (autosave, ẩn trang, lưu tay vẫn
+// khôi phục localStorage khi thoát)
+if(typeof save==='function'){
+ const _save=save;
+ save=function(){if(active)return;return _save.apply(this,arguments);};
+}
+// thắng/thua trong test: không thưởng, không qua chương, chỉ chơi lại/đổi map/thoát
+if(typeof finishBattle==='function'){
+ const _finish=finishBattle;
+ finishBattle=function(result){
+  if(!active)return _finish.apply(this,arguments);
+  const b=B();if(!b||b.over)return;b.over=true;
+  try{stopLoop();}catch(e){}
+  const win=result==='win',ch=curChapter();
+  $('resultEmoji').textContent=win?'🏆':'💀';
+  $('resultTitle').textContent=(win?'🧪 Test thắng! ':'🧪 Test thua — ')+ch.title;
+  $('resultText').textContent='Kết quả test map không ảnh hưởng ván chính.';
+  $('resultStats').innerHTML='Số lượt: <b>'+b.turn+'/'+ch.turns+'</b> · Tướng Lv30';
+  const next=$('btnResultNext'),retry=$('btnResultRetry'),
+   replay=$('btnResultTestReplay'),exit=$('btnResultTestExit');
+  next.style.display='';next.textContent='🗺 Chọn map khác';
+  next.onclick=()=>{try{SFX.tap();}catch(e){}openMaps();};
+  retry.style.display='';retry.textContent='↻ Chơi lại map này';
+  retry.onclick=()=>{try{SFX.tap();}catch(e){}
+   if(current)startChapter(current.route,current.pos);};
+  replay.style.display='none';
+  exit.style.display='';exit.textContent='✕ Thoát test map';
+  exit.onclick=()=>{try{SFX.tap();}catch(e){}exitTest();};
+  try{if(win)SFX.win();else SFX.lose();}catch(e){}
+  show('result');
+ };
+}
+function addButtons(){
+ const tb=document.getElementById('titleBtns');
+ if(tb&&!document.getElementById('btnTestChapterSelect')){
+  const b=document.createElement('button');
+  b.className='btn';b.id='btnTestChapterSelect';
+  b.textContent='🗺 Test chọn map · tướng Lv30';
+  b.onclick=()=>{try{SFX.tap();}catch(e){}openMaps();};
+  const ref=document.getElementById('btnMapTest');
+  if(ref&&ref.parentNode===tb)ref.after(b);else tb.appendChild(b);
+ }
+ const sheet=document.getElementById('fsSheet');
+ if(sheet&&!document.getElementById('fsTestChapter')){
+  const mk=(id,label,fn)=>{
+   const b=document.createElement('button');
+   b.className='btn';b.id=id;b.textContent=label;b.style.display='none';
+   b.onclick=()=>{const m=document.getElementById('fsMenu');
+    if(m)m.classList.remove('on');try{SFX.tap();}catch(e){}fn();};
+   return b;
+  };
+  const anchor=document.getElementById('fsCloseMenu');
+  const btns=[
+   mk('fsTestChapter','🗺 Test: chọn map khác',openMaps),
+   mk('fsTestClass','⚜ Test: chuyển chức tùy ý',openClass),
+   mk('fsTestExitChapter','✕ Thoát test map',exitTest)];
+  btns.forEach(b=>{if(anchor&&anchor.parentNode===sheet)sheet.insertBefore(b,anchor);
+   else sheet.appendChild(b);});
+ }
+ // nút test trong menu chỉ hiện khi đang test map; lưu/tải tay ẩn lúc test
+ for(const id of['fsTestChapter','fsTestClass','fsTestExitChapter']){
+  const b=document.getElementById(id);if(b)b.style.display=active?'':'none';
+ }
+ for(const id of['fsSaveMid','fsLoadMid']){
+  const b=document.getElementById(id);if(b)b.style.display=active?'none':'';
+ }
+}
+addButtons();
+new MutationObserver(()=>addButtons()).observe(document.body,{childList:true,subtree:true});
+setInterval(addButtons,1200);
+window.__TEST_CHAPTER={open:openMaps,openClass,start:startChapter,setForm,exit:exitTest,
+ get active(){return active;},get current(){return current;},
+ chapters:()=>chapters().map(c=>({route:c.route,pos:c.pos,overall:overall(c),title:c.title}))};
+})();
+</script>
+</body></html>
