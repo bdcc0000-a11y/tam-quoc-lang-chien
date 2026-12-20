@@ -3522,7 +3522,7 @@ function chapterEvent(){const b=B(),ch=curChapter();if(!b||b.test||b.eventDone)r
   toast('🐯 Trương Phi gầm ở cầu Trường Bản — địch gần cầu giảm Công!');SFX.fx('roar');}
  if(ch.id===6&&b.turn>=3){b.eventDone=true;const big=G.flags.firebig;
   let n=0;alive().filter(u=>u.faction==='enemy'&&u.y<=6).forEach(u=>{
-   const dmg=u.general?(big?12:8):(big?16:11);dealDamage(u,dmg);n++;
+   const dmg=u.general?(big?4:3):(big?5:4);dealDamage(u,dmg);n++;
    addFloat(u.x,u.y,'🔥-'+dmg,'#ffb03a');});
   toast('🔥 HỎA CÔNG XÍCH BÍCH! '+n+' đội quân Tào bốc cháy!');SFX.boom();}
  if(ch.id===2&&b.turn>=3){b.eventDone=true;
@@ -4963,20 +4963,20 @@ chapterEvent=function(){const b=B(),ch=curChapter();if(!b||b.test||b.eventDone||
    .forEach(u=>{u.atkDown=2;addFloat(u.x,u.y,'💫','#ffe9a8');});SFX.fx('roar');}
  else if(ev.kind==='fireRiver'){const big=G.flags.firebig;let n=0;
   alive().filter(u=>u.faction==='enemy'&&u.y<=7).forEach(u=>{
-   const dmg=u.general?(big?12:8):(big?16:11);dealDamage(u,dmg);n++;
+   const dmg=u.general?(big?4:3):(big?5:4);dealDamage(u,dmg);n++;
    addFloat(u.x,u.y,'🔥-'+dmg,'#ffb03a');});SFX.boom();}
  else if(ev.kind==='flood'){let n=0;
   alive().filter(u=>u.faction==='enemy'&&MAP[u.y]&&MAP[u.y][u.x]==='~').forEach(u=>{
-   dealDamage(u,10);n++;addFloat(u.x,u.y,'🌊-10','#9adfff');});
+   dealDamage(u,3);n++;addFloat(u.x,u.y,'🌊-3','#9adfff');});
   alive().filter(u=>u.faction==='player'&&MAP[u.y]&&MAP[u.y][u.x]==='~').forEach(u=>{
-   dealDamage(u,6);addFloat(u.x,u.y,'🌊-6','#9adfff');});SFX.fx('river');}
+   dealDamage(u,2);addFloat(u.x,u.y,'🌊-2','#9adfff');});SFX.fx('river');}
  else if(ev.kind==='forestFire'){let n=0;
   alive().filter(u=>u.faction==='player'&&['f','j'].includes(MAP[u.y][u.x])).forEach(u=>{
-   const dmg=u.general?7:11;dealDamage(u,dmg);n++;
+   const dmg=u.general?2:3;dealDamage(u,dmg);n++;
    addFloat(u.x,u.y,'🔥-'+dmg,'#ffb03a');});SFX.boom();}
  else if(ev.kind==='forestFireEnemy'){let n=0;
   alive().filter(u=>u.faction==='enemy'&&['f','j'].includes(MAP[u.y][u.x])).forEach(u=>{
-   const dmg=u.general?7:11;dealDamage(u,dmg);n++;
+   const dmg=u.general?2:3;dealDamage(u,dmg);n++;
    addFloat(u.x,u.y,'🔥-'+dmg,'#ffb03a');});SFX.boom();}
  toast(ev.text);};
 checkEnd=function(){const b=B();if(!b||b.over)return null;
@@ -10079,7 +10079,7 @@ function setup(route,pos,map,slots,zone,enemies,reinforce,turns,obj,sub,points,a
  c.turns=turns;c.obj=obj;c.sub=sub;
  if(points)c.points=points;
  c.bosses=[...enemies.map(e=>e.id),...(reinforce?reinforce.list.map(e=>e.id):[])];
- c._big5=true;c._big610=true;c.event=null; // su kien cu thang HP cu tat, bay trinh sat thay the
+ c._big5=true;c._big610=true; // giu su kien dai canh, sat thuong da ha thang HP10 (Cinematic v2)
  c._activeAll=!!activeAll; // truoc day dong nay bi comment nuot: Ch8/Nguy10 dich ngu oan
  return c;
 }
@@ -13210,39 +13210,9 @@ document.addEventListener('keydown',e=>{
  if(playing&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();}
 });
 
-// Sau cutscene: BỎ HẲN đoạn thoại intro cũ lúc vào chương 1 (TINA
-// 2026-12-19: có cutscene rồi thì bỏ đoạn intro hỏi lúc vào đi).
-// Màn thoại cũ bị ẩn tuyệt đối trong lúc qua nhanh lựa chọn mặc định,
-// người chơi chỉ thấy cutscene -> thẳng chuẩn bị trên map + tooltip.
-function toPrepWithTooltip(){
- const hide=document.createElement('style');
- hide.id='scHideOldIntro';
- hide.textContent='#scr-story{visibility:hidden!important}';
- document.head.appendChild(hide);
- const t0=Date.now();
- const iv=setInterval(()=>{
-  const storyOn=document.getElementById('scr-story')&&
-   document.getElementById('scr-story').classList.contains('on');
-  const prep=!storyOn&&window.__BIG5&&__BIG5.prep&&__BIG5.prep.active;
-  if(prep||Date.now()-t0>5000){
-   clearInterval(iv);hide.remove();
-   if(prep){
-    const tip=document.createElement('div');
-    tip.id='scTooltip';tip.textContent='👆 Chạm tướng để thuê lính';
-    tip.style.cssText='position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:25;background:rgba(10,12,18,.88);color:#FFD54F;border:1px solid rgba(212,175,55,.7);border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;pointer-events:none;transition:opacity .5s';
-    document.body.appendChild(tip);
-    setTimeout(()=>{tip.style.opacity='0';setTimeout(()=>tip.remove(),550);},3600);
-   }
-   return;
-  }
-  const ids=['btnSkipStory','btnChoiceGo','btnNextDlg'];
-  for(const id of ids){const b=document.getElementById(id);
-   if(b){b.click();return;}}
-  const chBtn=[...document.querySelectorAll('#scr-story button,#scr-branch button')]
-   .filter(b=>!/Bỏ qua/.test(b.textContent));
-  if(chBtn.length)chBtn[0].click();
- },40);
-}
+// Cinematic Director v2 (TINA 2026-12-20): KHONG tu bo qua thoai/lua chon
+// nua. Sau CG la Rap Phim Dien Anh + Quyet Sach Quan Chu, nguoi choi tu
+// chon roi moi vao chuan bi.
 function bind(){
  const btn=document.getElementById('btnNew');
  if(!btn||btn.dataset.storyCut)return;
@@ -13251,7 +13221,7 @@ function bind(){
   if(bypass){bypass=false;return;}
   e.preventDefault();e.stopImmediatePropagation();
   const start=()=>play(1,()=>{window.__skipNewConfirm=1;bypass=true;btn.click();
-   window.__skipNewConfirm=0;toPrepWithTooltip();});
+   window.__skipNewConfirm=0;});
   // audit 2026-12-20: hoi ghi de save TRUOC cutscene, popup trong game
   if(localStorage.getItem('tqlc_tuyendai_v1')&&window.gameConfirm)
    gameConfirm('Chơi mới sẽ xóa tiến trình tuyến dài cũ. Tiếp tục?',start);
@@ -13266,13 +13236,13 @@ function bind(){
      const ch=typeof curChapter==='function'?curChapter():null;
      const key=ch&&(ch.route==='common'?ch.pos:(ch.pos<=2?ch.route+(ch.pos+8):0));
      if(!playing&&key&&CHAPTER_CUTSCENES[key]){
-      play(key,()=>{_showStory();toPrepWithTooltip();});
+      play(key,()=>{(window.__CINE_SHOW_STORY||_showStory)();});
       return;
      }
     }catch(e){}
-    return _showStory.apply(this,arguments);
+    return (window.__CINE_SHOW_STORY||_showStory).apply(this,arguments);
    };
-   wrapped._storyCut=1;showStory=wrapped;
+   wrapped._storyCut=1;showStory=wrapped;window.__STORY_CUT_WRAPPED=wrapped;
   }
  }catch(e){}
  // Replay trong mục test ẩn 3-3-3.
@@ -18356,5 +18326,5 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
 <script src="class_sprites_remastered_bundle.js"></script>
 <script src="sprite_normalizer.js"></script>
 <script src="cinematic_director.js"></script>
-<script>if(window.CinematicDirector)window.CinematicDirector.install();</script>
+<script>if(window.CinematicDirector)window.CinematicDirector.install();if(window.__STORY_CUT_WRAPPED){window.__CINE_SHOW_STORY=showStory;showStory=window.__STORY_CUT_WRAPPED;}</script>
 <script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=window.IMG&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script></body></html>
