@@ -413,7 +413,7 @@ button,input,select,textarea{font-family:inherit}
  <div class="ttl">🛒 Cửa hàng</div><div class="gold" id="shopGold"></div></div>
  <div id="shopBody"><div id="shopGen" style="font-size:14px;line-height:1.6"></div>
  <div id="shopList"></div>
- <p style="font-size:12.5px;color:#cbb98a">Trang bị tăng chỉ số thật, tối đa 2 món/tướng, tháo bán lại nửa giá. Hồi Xuân Đan dùng trong trận ở panel đơn vị.</p></div>
+ <p style="font-size:12.5px;color:#cbb98a">Trang bị tăng chỉ số thật, đeo tối đa 3 món/tướng, tháo bán lại nửa giá. Đan dược dùng trong trận ở nút 🎒 Vật phẩm.</p></div>
 </section>
 
 <section class="screen" id="scr-classtest">
@@ -3627,7 +3627,7 @@ function showEnd(){ensureRoster();G.phase='end';save();show('end');
 function showShop(){ensureRoster();show('shop');renderShop();}
 function renderShop(){$('shopGold').textContent='Vàng '+G.gold;
  const gen=UI.selGen,r=G.roster[gen];
- $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (tối đa 2 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'}
+ $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (đeo tối đa 3 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'}
   <div style="margin-top:6px">${Object.keys(GENS).filter(k=>G.roster[k].joined).map(k=>
    `<button class="btn small ${k===gen?'primary':''}" data-shopgen="${k}">${GENS[k].name}</button>`).join(' ')}</div>`;
  document.querySelectorAll('[data-shopgen]').forEach(b=>b.onclick=()=>{UI.selGen=b.dataset.shopgen;SFX.tap();renderShop();});
@@ -3640,7 +3640,7 @@ function renderShop(){$('shopGold').textContent='Vàng '+G.gold;
     :`<button class="btn primary" data-buy="${id}" ${G.gold<it.price?'disabled':''}>Mua</button>`}</div>`;}).join('');
  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,it=ITEMS[id];
   if(G.gold<it.price)return;
-  if(it.kind==='equip'&&(r.equip||[]).length>=2){toast('Tối đa 2 món trang bị');return;}
+  if(it.kind==='equip'&&(r.equip||[]).length>=3){toast('Tối đa 2 món trang bị');return;}
   G.gold-=it.price;
   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);}
   else G.inventory[id]=(G.inventory[id]||0)+1;
@@ -5098,9 +5098,9 @@ function chooseFaction(route){ensureRoster();
  for(const k of warlordsJoined)G.roster[k].level=Math.max(G.roster[k].level,avgLv);
  G.deploy=[...ROUTE_CORE[route]];
  for(const k of warlordsJoined)if(G.deploy.length<tdDeployMax()&&!G.deploy.includes(k))G.deploy.push(k);
- // trang bị cũ chia cho đội mới, tối đa 2 món/tướng
+ // trang bị cũ chia cho đội mới, đeo tối đa 3 món/tướng
  let ei=0;for(const k of G.deploy){G.roster[k].equip=[];
-  while(G.roster[k].equip.length<2&&ei<equipPool.length)G.roster[k].equip.push(equipPool[ei++]);}
+  while(G.roster[k].equip.length<3&&ei<equipPool.length)G.roster[k].equip.push(equipPool[ei++]);}
  for(const k of G.deploy)if(!G.hires[k].length)
   G.hires[k]=tdDefaultHires(k);
  UI.selGen=G.deploy[0];G.phase='story';save();
@@ -6872,7 +6872,7 @@ renderShop=function(){
  const avail=availGold();
  $('shopGold').textContent='Vàng '+avail;
  const gen=UI.selGen,r=G.roster[gen];
- $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (tối đa 2 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'}
+ $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (đeo tối đa 3 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có'}
   <div style="margin-top:6px">${Object.keys(GENS).filter(k=>G.roster[k].joined).map(k=>
    `<button class="btn small ${k===gen?'primary':''}" data-shopgen="${k}">${GENS[k].name}</button>`).join(' ')}</div>
   <div style="font-size:12.5px;color:#cbb98a;margin-top:4px">Vàng khả dụng đã trừ tiền thuê lính ở màn chuẩn bị.</div>`;
@@ -6886,7 +6886,7 @@ renderShop=function(){
     :`<button class="btn primary" data-buy="${id}" ${avail<it.price?'disabled':''}>Mua</button>`}</div>`;}).join('');
  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,it=ITEMS[id];
   if(availGold()<it.price){toast('Không đủ vàng khả dụng (đã trừ tiền thuê lính)');return;}
-  if(it.kind==='equip'&&(r.equip||[]).length>=2){toast('Tối đa 2 món trang bị');return;}
+  if(it.kind==='equip'&&(r.equip||[]).length>=3){toast('Tối đa 2 món trang bị');return;}
   G.gold-=it.price;
   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);}
   else G.inventory[id]=(G.inventory[id]||0)+1;
@@ -7904,6 +7904,7 @@ window.__COMPACT_STORY={fitApp};
 </script><script src="map_assets_bundle.js"></script>
 <script src="MapChunkRenderer.js"></script>
 <script src="skill_icons_bundle.js"></script>
+<script src="equip_icons_bundle.js"></script>
 <script>
 // ===== MAP RỘNG CHƯƠNG 1-5 (gấp ~5 lần) — BẢN CHÍNH THỨC (2026-12-19) =====
 // TINA: "tạm ổn rồi, trên vòng tròn menu thiếu ! chi tiết tướng hoặc lính,
@@ -8961,7 +8962,7 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
 // ngay quanh tướng), mua trang bị/vật phẩm, đưa tướng vào/rút dự bị;
 // hoàn lại được từng thao tác; bấm Bắt đầu trận mới khóa chuẩn bị.
 // Chỉ áp chương map rộng 1-5, chương khác giữ màn chuẩn bị cũ.
-const P5={sel:null,mode:null,view:null,undo:[],enemy:null,troop:null,warned:false};
+const P5={sel:null,mode:null,view:null,undo:[],enemy:null,troop:null,warned:false,shopTab:'all'};
 const p5Active=()=>!!(typeof G!=='undefined'&&G&&G.battle&&G.battle.prep&&W>=20);
 const p5Avail=()=>G.gold-hireCost();
 const p5Lord=()=>G.roster.liubei&&G.roster.liubei.joined?'liubei':G.deploy[0];
@@ -9195,24 +9196,44 @@ function p5RenderSheet(){
   <button class="x" id="p5Close">✕</button></div>`;
  if(view==='shop'){
   const avail=p5Avail();
+  // 32 món + 6 tab lọc theo slot (equip_icons_bundle.js); món chưa tới
+  // chương mở vẫn hiện khóa xem trước, không bán sớm (chốt mở dần cũ).
+  const EQ_TABS=[['all','Tất cả'],['weapon','Vũ Khí'],['armor','Giáp & Mũ'],
+   ['mount','Chiến Mã'],['relic','Bảo Vật'],['item','Đan Dược']];
+  if(!EQ_TABS.some(t=>t[0]===P5.shopTab))P5.shopTab='all';
+  const eqIco=(id,it)=>window.EquipIcons?window.EquipIcons.iconSpan(id,36):it.icon;
+  const eqLock=id=>{try{const f=window.__FIXES_SHOP;
+   return f&&f.UNLOCK&&((f.UNLOCK[id]||1)>f.progress())?(f.UNLOCK[id]||1):0;}catch(e){return 0;}};
+  const shopEntries=Object.entries(ITEMS)
+   .filter(([id,it])=>P5.shopTab==='all'||it.slot===P5.shopTab);
   p5Sheet.innerHTML=head+`<div class="sub" style="margin-top:5px">
-   🛒 Cửa hàng — vàng khả dụng <b>${avail}</b> · tối đa 2 món trang bị</div>
+   🛒 Cửa hàng — vàng khả dụng <b>${avail}</b> · đeo tối đa 3 món trang bị</div>
+   <div class="eqTabs">${EQ_TABS.map(([v,lb])=>
+    `<button class="eqTab${P5.shopTab===v?' on':''}" data-p5eqtab="${v}">${lb}</button>`).join('')}</div>
    ${(G.equipBag||[]).length?`<div class="sub" style="margin-top:5px">🎒 Kho trang bị (đã tháo):</div>
-   <div class="grid">${(G.equipBag||[]).map(id=>{const it=ITEMS[id];return `<div class="cell"><div class="ti">${it.icon} <b>${it.name}</b><br><small>${it.desc} · trong kho</small></div><button class="pm" data-p5wear="${id}" style="width:auto;padding:0 8px;font-size:12px">Mặc</button></div>`;}).join('')}</div>`:''}
-   <div class="grid">${Object.entries(ITEMS).map(([id,it])=>{
+   <div class="grid">${(G.equipBag||[]).map(id=>{const it=ITEMS[id];return `<div class="cell" data-eq-done="1" data-eq-id="${id}">${eqIco(id,it)}<div class="ti"><b>${it.name}</b><br><small>${it.desc} · trong kho</small></div><button class="pm" data-p5wear="${id}" style="width:auto;padding:0 8px;font-size:12px">Mặc</button></div>`;}).join('')}</div>`:''}
+   <div class="grid">${shopEntries.map(([id,it])=>{
     const owned=it.kind==='equip'&&(r.equip||[]).includes(id);
-    return `<div class="cell"><div class="ti">${it.icon} <b>${it.name}</b><br>
-     <small>${it.desc} · ${it.price} vàng</small></div>
+    const lock=owned?0:eqLock(id);
+    const cnt=it.kind==='item'?(G.inventory[id]||0):0;
+    return `<div class="cell${lock?' eqLocked':''}" data-eq-done="1" data-eq-id="${id}">${eqIco(id,it)}<div class="ti"><b>${it.name}</b><br>
+     <small>${it.desc} · ${it.price} vàng${cnt?' · đang có ×'+cnt:''}${lock?' · 🔒 mở chương '+lock:''}</small></div>
      ${owned?`<button class="pm" data-p5uneq="${id}" style="width:auto;padding:0 8px;font-size:12px">Tháo</button>`
       :`<button class="pm" data-p5buy="${id}" style="width:auto;padding:0 8px;font-size:12px"
-        ${avail<it.price?'disabled':''}>Mua</button>`}</div>`;}).join('')}</div>
+        ${avail<it.price||lock?'disabled':''}>${lock?'🔒':'Mua'}</button>`}</div>`;}).join('')||'<div class="sub">Nhóm này chưa có món nào.</div>'}</div>
    <button class="wide" id="p5Back">← Về bảng tướng</button>`;
+  p5Sheet.querySelectorAll('[data-p5eqtab]').forEach(b=>b.onclick=()=>{
+   P5.shopTab=b.dataset.p5eqtab;SFX.tap();p5RenderSheet();});
+  try{if(window.EquipIcons)window.EquipIcons.upgradeEquipUI(p5Sheet);}catch(e){}
   $('p5Close').onclick=()=>{P5.view=null;p5RenderSheet();};
   $('p5Back').onclick=()=>{P5.view='gen';p5RenderSheet();};
   p5Sheet.querySelectorAll('[data-p5buy]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.p5buy,it=ITEMS[id];
    if(p5Avail()<it.price){toast('Không đủ vàng khả dụng');return;}
-   if(it.kind==='equip'&&(r.equip||[]).length>=2){toast('Tối đa 2 món trang bị');return;}
+   const _lock=(window.__FIXES_SHOP&&window.__FIXES_SHOP.UNLOCK&&
+    (window.__FIXES_SHOP.UNLOCK[id]||1)>window.__FIXES_SHOP.progress())?window.__FIXES_SHOP.UNLOCK[id]:0;
+   if(_lock){toast(it.name+' mở ở chương '+_lock+' — xem trước thôi, chưa mua được');return;}
+   if(it.kind==='equip'&&(r.equip||[]).length>=3){toast('Tối đa 3 món trang bị');return;}
    p5PushUndo();
    G.gold-=it.price;
    if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);}
@@ -9227,7 +9248,7 @@ function p5RenderSheet(){
    p5After('Đã tháo '+ITEMS[id].name+' — đồ về kho, mặc lại bất cứ lúc nào');});
   p5Sheet.querySelectorAll('[data-p5wear]').forEach(b=>b.onclick=()=>{
    const id=b.dataset.p5wear;
-   if((r.equip||[]).length>=2){toast('Tối đa 2 món trang bị — tháo bớt một món đã');return;}
+   if((r.equip||[]).length>=3){toast('Tối đa 3 món trang bị — tháo bớt một món đã');return;}
    if((r.equip||[]).includes(id)){toast(g.name+' đã đeo '+ITEMS[id].name);return;}
    p5PushUndo();
    G.equipBag=(G.equipBag||[]).filter((x,i,a)=>i!==a.indexOf(id));
@@ -13255,7 +13276,14 @@ function shopFilter(){
     if(!txt.includes(ITEMS[id].name))continue;
     const owned=/Tháo/.test(txt);
     const locked=(UNLOCK[id]||1)>prog&&!owned;
-    cell.style.display=locked?'none':'';
+    // 32 món: món chưa mở vẫn hiện khóa xem trước (tab lọc còn ý nghĩa),
+    // chỉ khóa nút mua — không bán sớm như chốt mở dần cũ.
+    cell.style.display='';
+    if(locked){
+     if(!cell.classList.contains('eqLocked'))cell.classList.add('eqLocked');
+     cell.querySelectorAll('[data-p5buy],[data-buy]').forEach(btn=>{
+      if(!btn.disabled)btn.disabled=true;});
+    }
     break;
    }
   });
@@ -13266,7 +13294,7 @@ function shopFilter(){
   const note=document.createElement('div');
   note.id='shopUnlockNote';note.className='sub';
   note.style.cssText='margin-top:5px;color:#ffd873';
-  note.textContent=prog<5?'🔒 Chương sau mở thêm trang bị mới.':'';
+  note.textContent=prog<7?'🔒 Món có khóa là xem trước — tới chương ghi trên món mới mua được.':'';
   if(note.textContent)sheet.appendChild(note);
  }
 }
@@ -13281,15 +13309,19 @@ try{
   hv.desc='+4 Thủ · khiên chắn 2 sát thương đầu trận';}
  if(ITEMS.hoixuan)ITEMS.hoixuan.desc='Trong trận: hồi 3 máu cho đội đang chọn';
 }catch(e){}
-function wearingShield(u){
- try{return !!(u&&u.general&&u.faction==='player'&&G&&G.roster&&
-  G.roster[u.genId]&&(G.roster[u.genId].equip||[]).includes('huyenwugiap'));}
- catch(e){return false;}
+function shieldTotal(u){
+ // khiên chắn đầu trận cộng dồn mọi món đang đeo có .shield
+ // (Huyền Vũ Giáp + các món +Máu của pack 32 chuyển sang khiên, trần HP10)
+ try{if(!u||!u.general||u.faction!=='player'||!G||!G.roster||!G.roster[u.genId])return 0;
+  return (G.roster[u.genId].equip||[]).reduce((a,id)=>
+   a+((ITEMS[id]&&ITEMS[id].shield)||0),0);}
+ catch(e){return 0;}
 }
+function wearingShield(u){return shieldTotal(u)>0;}
 const _dealDamageFix=dealDamage;
 dealDamage=function(u,dmg){
  if(dmg>0&&u&&!u.dead){
-  if(u._equipShield===undefined&&wearingShield(u))u._equipShield=2;
+  if(u._equipShield===undefined)u._equipShield=shieldTotal(u);
   if(u._equipShield>0){
    const absorbed=Math.min(u._equipShield,dmg);
    u._equipShield-=absorbed;dmg-=absorbed;
@@ -13324,7 +13356,7 @@ const _hideSkip=document.createElement('style');
 _hideSkip.textContent='#duelSkip{display:none!important}';
 document.head.appendChild(_hideSkip);
 
-window.__FIXES_SHOP={UNLOCK,progress,shopFilter,clampHp,wearingShield};
+window.__FIXES_SHOP={UNLOCK,progress,shopFilter,clampHp,wearingShield,shieldTotal};
 })();
 
 // Skill mất vòng menu + chỉ số icon crit/kháng skill/né (TINA 2026-12-19)
@@ -14149,6 +14181,7 @@ const GUIDE_HTML=
  '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
  '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).</p>'+
  '<p><b>9. Máu thang 10:</b> mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
+ '<p><b>10. Lưu / tải giữa trận:</b> mở menu ☰ trong trận → <b>💾 Lưu giữa trận</b> để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì <b>↩ Tải lại điểm đã lưu</b>. Game cũng tự lưu liên tục — thoát ra vào lại bấm <b>Tiếp tục</b> ở màn đầu là về đúng chương/lượt đang đánh.</p>'+
  '<h4>🧭 Ký hiệu vòng menu</h4>'+
  '<div class="gRow"><span class="gIco">👣</span><div><b>Di chuyển</b> — hiện các ô đi được</div></div>'+
  '<div class="gRow"><span class="gIco">⚔</span><div><b>Đánh</b> — địch trong tầm viền đỏ</div></div>'+
@@ -15756,6 +15789,8 @@ function swapEmoji(root){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  for(const n of nodes){
+  // icon trang bị vẽ tay .eqArtIco: tuyệt đối không chạm vào
+  if(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('.eqArtIco'))continue;
   let t=n.nodeValue,hit=false;
   for(const e in EMO)if(t.includes(e)){hit=true;break;}
   if(!hit)continue;
@@ -15820,6 +15855,8 @@ function dress(){
  }
  const prep=document.getElementById('big5PrepSheet');
  if(prep&&prep.innerHTML)swapEmoji(prep);
+ // ô trang bị #talentCard + cell cửa hàng: gắn icon vẽ tay khung phẩm chất
+ try{if(window.EquipIcons)window.EquipIcons.upgradeEquipUI(document);}catch(e){}
 }
 let queued=false;
 const obs=new MutationObserver(()=>{if(queued)return;queued=true;
@@ -16730,6 +16767,490 @@ if(typeof toast==='function'){
   return r;
  };
 }
+})();
+
+// ===== 32 ICON TRANG BỊ AAA + TAB CỬA HÀNG + 2 ĐAN MỚI (TINA 2026-12-20) =====
+// Pack equip_icons_bundle.js (file riêng cạnh index, nguyên văn của TINA):
+// giữ nguyên 9 món gốc trong ITEMS, nạp thêm 23 món mới dùng đúng schema
+// at/df/hp/mp/move/aura của genClassStats. Cửa hàng chuẩn bị trên map
+// (p5RenderSheet) + màn shop chương sau (#shopList) thêm 6 tab lọc theo
+// slot, icon vẽ tay 36px khung phẩm chất, đeo tối đa 3 món khớp 3 ô
+// #talentCard. Trong trận bảng 🎒 Vật phẩm hiện mọi đan kind:'item' đang
+// có: Hồi Xuân hồi 3 máu (thang HP10), Tụ Linh Đan hồi 6 MP, Cửu Chuyển
+// Kim Đan hồi đầy máu + 6 MP; vẫn 1 đan/lượt, không tốn lượt như cũ.
+// Món chưa tới chương mở vẫn hiện khóa xem trước, không bán sớm.
+// Riêng +Máu của pack: trần HP10 đã chốt (Huyền Vũ Giáp tiền lệ) nên
+// chuyển thành khiên chắn sát thương đầu trận, desc ghi rõ số khiên.
+(function(){
+'use strict';
+const EQ=window.EquipIcons||null;
+let added=0;
+try{
+ if(EQ&&typeof ITEMS==='object')added=EQ.registerExtraItems(ITEMS);
+}catch(e){}
+try{
+ // Hồi Xuân Đan gốc không có .heal: thang HP10 hồi 3 như desc hiện tại
+ if(ITEMS.hoixuan&&!ITEMS.hoixuan.heal)ITEMS.hoixuan.heal=3;
+ // +Máu -> khiên chắn đầu trận (không phá trần HP10)
+ for(const id in ITEMS){
+  const it=ITEMS[id];
+  if(it&&it.hp){
+   const sh=Math.max(1,Math.round(it.hp/3));
+   it.shield=(it.shield||0)+sh;
+   it.desc=String(it.desc||'').replace(/\s*\+\d+ Máu/g,' · khiên chắn '+sh+' sát thương đầu trận');
+   delete it.hp;
+  }
+ }
+ // chương mở dần cho 23 món mới (9 món gốc giữ nguyên lịch cũ):
+ // Quý chương 3, Sử Thi chương 4-5, Thần Binh chương 6-7, đủ 32 từ chương 7
+ const UNLOCK_NEW={duongcung:3,songkich:3,kimchungthuan:3,bachhacbao:3,
+  thantochai:3,linhdan:3,vuquat:4,binhphap:4,xamau:5,khaihoaphu:5,
+  songkiem:5,hoaphunggiap:5,dichloma:5,tuyetanhma:5,thaibinhyeuthuat:5,
+  thanhlongan:5,thanhcongkiem:6,minhquanggiap:6,phungxikhoi:6,
+  daithuydan:6,longdamthuong:7,xichtho:7,ngocty:7};
+ if(window.__FIXES_SHOP&&window.__FIXES_SHOP.UNLOCK)
+  Object.assign(window.__FIXES_SHOP.UNLOCK,UNLOCK_NEW);
+}catch(e){}
+
+const TABS=[['all','Tất cả'],['weapon','Vũ Khí'],['armor','Giáp & Mũ'],
+ ['mount','Chiến Mã'],['relic','Bảo Vật'],['item','Đan Dược']];
+const ico=(id,it,sz)=>EQ?EQ.iconSpan(id,sz||36):(it?it.icon:'');
+const lockOf=id=>{
+ try{const f=window.__FIXES_SHOP;
+  return f&&f.UNLOCK&&((f.UNLOCK[id]||1)>f.progress())?(f.UNLOCK[id]||1):0;
+ }catch(e){return 0;}
+};
+const css=document.createElement('style');css.id='equip32Css';
+css.textContent=`
+.eqTabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.eqTab{flex:1 1 30%;min-height:34px;padding:5px 4px;border-radius:7px;cursor:pointer;
+ background:#1e150e;color:#cbbba0;border:1px solid rgba(218,175,92,.38);
+ font-weight:700;font-size:12.5px;font-family:inherit;white-space:nowrap}
+.eqTab.on{background:linear-gradient(180deg,#e0ae48,#a26e1f);color:#1c1103;border-color:#ffe39a}
+.eqLocked{opacity:.62}
+.eqLocked .eqArtIco{filter:grayscale(.55)}
+#big5PrepSheet .cell .eqArtIco{flex:none}
+#shopList .troopRow{display:flex;align-items:center;gap:8px}
+#itemCard .eqItemBtn{display:flex;align-items:center;gap:9px;width:100%}
+#itemCard .eqItemBtn .eqArtIco{flex:none}
+#itemCard .eqItemBtn small{display:block;font-size:11.5px;opacity:.85;font-weight:600}
+`;
+document.head.appendChild(css);
+try{if(EQ)EQ.injectStyles();}catch(e){}
+
+// ---------- màn Cửa hàng #shopList (chương ngoài map rộng) ----------
+let shopTab='all';
+if(typeof renderShop==='function'){
+ const availNow=()=>{try{return G.gold-((typeof hireCost==='function')?hireCost():0);}
+  catch(e){return G.gold;}};
+ renderShop=function(){
+  const avail=availNow();
+  $('shopGold').textContent='Vàng '+avail;
+  const gen=UI.selGen,r=G.roster[gen];
+  $('shopGen').innerHTML=`Trang bị cho: <b style="color:#ffd873">${GENS[gen].name} Lv${r.level}</b> (đeo tối đa 3 món) · Đang đeo: ${(r.equip||[]).map(id=>ITEMS[id].name).join(' · ')||'chưa có'}
+   <div style="margin-top:6px">${Object.keys(GENS).filter(k=>G.roster[k].joined).map(k=>
+    `<button class="btn small ${k===gen?'primary':''}" data-shopgen="${k}">${GENS[k].name}</button>`).join(' ')}</div>
+   <div style="font-size:12.5px;color:#cbb98a;margin-top:4px">Vàng khả dụng đã trừ tiền thuê lính ở màn chuẩn bị.</div>
+   <div class="eqTabs">${TABS.map(([v,lb])=>
+    `<button class="eqTab${shopTab===v?' on':''}" data-eqtab="${v}">${lb}</button>`).join('')}</div>`;
+  document.querySelectorAll('[data-shopgen]').forEach(b=>b.onclick=()=>{
+   UI.selGen=b.dataset.shopgen;SFX.tap();renderShop();});
+  document.querySelectorAll('[data-eqtab]').forEach(b=>b.onclick=()=>{
+   shopTab=b.dataset.eqtab;SFX.tap();renderShop();});
+  const entries=Object.entries(ITEMS)
+   .filter(([id,it])=>shopTab==='all'||it.slot===shopTab);
+  $('shopList').innerHTML=entries.map(([id,it])=>{
+   const owned=it.kind==='equip'&&(r.equip||[]).includes(id);
+   const lock=owned?0:lockOf(id);
+   const cnt=it.kind==='item'?(G.inventory[id]||0):0;
+   return `<div class="troopRow${lock?' eqLocked':''}" data-eq-id="${id}">${ico(id,it,36)}
+    <div class="tn" style="flex:1;min-width:0"><b>${it.name}</b> <small>${it.desc} · ${it.price} vàng${cnt?' · đang có ×'+cnt:''}${lock?' · 🔒 mở chương '+lock:''}</small></div>
+    ${owned?`<button class="btn" data-unequip="${id}">Tháo</button>`
+     :`<button class="btn primary" data-buy="${id}" ${avail<it.price||lock?'disabled':''}>${lock?'🔒':'Mua'}</button>`}</div>`;
+  }).join('')||'<p style="color:#cbb98a">Nhóm này chưa có món nào.</p>';
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.buy,it=ITEMS[id];
+   if(lockOf(id)){toast(it.name+' mở ở chương '+lockOf(id)+' — xem trước thôi, chưa mua được');return;}
+   if(availNow()<it.price){toast('Không đủ vàng khả dụng (đã trừ tiền thuê lính)');return;}
+   if(it.kind==='equip'&&(r.equip||[]).length>=3){toast('Tối đa 3 món trang bị');return;}
+   G.gold-=it.price;
+   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);}
+   else G.inventory[id]=(G.inventory[id]||0)+1;
+   SFX.coin();save();renderShop();});
+  document.querySelectorAll('[data-unequip]').forEach(b=>b.onclick=()=>{
+   r.equip=r.equip.filter(x=>x!==b.dataset.unequip);
+   G.gold+=Math.floor(ITEMS[b.dataset.unequip].price/2);
+   SFX.coin();save();renderShop();});
+  try{if(EQ)EQ.upgradeEquipUI(document);}catch(e){}
+ };
+}
+
+// ---------- đan dược trong trận: mọi kind:'item' đang có ----------
+function itemEffectText(it){
+ const p=[];
+ if(it.heal)p.push(it.heal>=99?'hồi đầy máu':'hồi '+it.heal+' máu');
+ if(it.mpHeal)p.push('hồi '+it.mpHeal+' MP');
+ return p.join(' + ')||it.desc||'';
+}
+function applyItem(u,id,opts){
+ opts=opts||{};
+ ensureRoster();
+ const it=ITEMS[id];
+ if(!u||!it||it.kind!=='item')return false;
+ const qty=(G.inventory&&G.inventory[id])||0;
+ if(qty<=0){toast('Hết '+it.name);return false;}
+ const b=(typeof B==='function')?B():null;
+ if(opts.onePerTurn&&b&&b.itemTurn===b.turn){
+  toast('Lượt này đã dùng vật phẩm rồi');return false;}
+ const healAmt=it.heal?Math.min(u.maxHp-u.hp,it.heal>=99?u.maxHp:it.heal):0;
+ const mpMax=(u.maxMp!==undefined?u.maxMp:u.mp);
+ const mpAmt=(it.mpHeal&&u.mp!==undefined&&mpMax!==undefined)
+  ?Math.min(mpMax-u.mp,it.mpHeal):0;
+ if(healAmt<=0&&mpAmt<=0){
+  if(it.mpHeal&&!it.heal&&(u.mp===undefined))
+   toast(it.name+' chỉ tướng dùng được (hồi MP)');
+  else if(it.heal&&u.hp>=u.maxHp&&!it.mpHeal)
+   toast(u.name+' đang đầy máu');
+  else if(it.mpHeal&&u.mp!==undefined&&mpMax!==undefined&&u.mp>=mpMax&&!it.heal)
+   toast(u.name+' đang đầy MP');
+  else toast(u.name+' đang đầy máu và MP');
+  return false;
+ }
+ G.inventory[id]=qty-1;
+ if(b&&opts.onePerTurn)b.itemTurn=b.turn;
+ try{clearUndoFor(u);}catch(e){}
+ if(healAmt>0)u.hp=Math.min(u.maxHp,u.hp+healAmt);
+ if(mpAmt>0)u.mp=Math.min(mpMax,u.mp+mpAmt);
+ const parts=[];
+ if(healAmt>0)parts.push('+'+healAmt+' máu');
+ if(mpAmt>0)parts.push('+'+mpAmt+' MP');
+ try{addFloat(u.x,u.y,parts.join(' '),'#8fe388');}catch(e){}
+ try{SFX.coin();}catch(e){}
+ toast(u.name+' dùng '+it.name+' '+parts.join(' · ')+
+  ' (còn '+G.inventory[id]+')');
+ if(opts.consumeTurn){u.acted=true;try{afterAction();}catch(e){}}
+ return true;
+}
+// nút vật phẩm ở panel cũ: giữ nguyên tốn lượt như trước, hồi đúng thang HP10
+if(typeof useItem==='function'){
+ useItem=function(u,id){return applyItem(u,id||'hoixuan',{consumeTurn:true});};
+}
+// bảng 🎒 Vật phẩm (vòng menu): liệt kê mọi đan đang có, icon 28px
+let itemSig='';
+function dressItemSheet(){
+ const sheet=document.getElementById('itemSheet');
+ const card=document.getElementById('itemCard');
+ if(!sheet||!card||!sheet.classList.contains('on'))return;
+ const u=(typeof UI!=='undefined')?UI.selected:null;
+ const inv=(typeof G!=='undefined'&&G&&G.inventory)||{};
+ const ids=Object.keys(ITEMS).filter(id=>
+  ITEMS[id].kind==='item'&&(inv[id]||0)>0);
+ const sig=ids.map(id=>id+':'+inv[id]).join(',')+'|'+
+  (u?u.uid+':'+u.hp+'/'+u.maxHp+':'+(u.mp||0)+'/'+(u.maxMp||0):'none');
+ if(sig===itemSig&&card.querySelector('.eqItemBtn,.eqItemEmpty'))return;
+ itemSig=sig;
+ const old=document.getElementById('itDan');
+ if(old)old.style.display='none';
+ card.querySelectorAll('.eqItemBtn,.eqItemEmpty').forEach(el=>el.remove());
+ const anchor=document.getElementById('itRest');
+ const frag=document.createDocumentFragment();
+ if(!ids.length){
+  const d=document.createElement('button');
+  d.className='btn eqItemEmpty';d.disabled=true;d.style.opacity='.55';
+  d.textContent='Túi trống — chưa có đan dược';
+  frag.appendChild(d);
+ }
+ ids.forEach(id=>{
+  const it=ITEMS[id];
+  const btn=document.createElement('button');
+  btn.className='btn eqItemBtn';btn.dataset.eqItem=id;
+  btn.innerHTML=ico(id,it,28)+'<span><b>'+it.name+' ×'+inv[id]+
+   '</b><small>'+itemEffectText(it)+' · không tốn lượt, 1 đan/lượt</small></span>';
+  btn.onclick=()=>{
+   const uu=(typeof UI!=='undefined')?UI.selected:null;
+   if(!uu){toast('Chạm chọn quân trước đã');return;}
+   if(applyItem(uu,id,{onePerTurn:true})){
+    sheet.classList.remove('on');itemSig='';
+    try{save();}catch(e){}
+    try{panelUnit(uu);}catch(e){}
+   }else{
+    itemSig='';dressItemSheet();
+   }
+  };
+  frag.appendChild(btn);
+ });
+ if(anchor)card.insertBefore(frag,anchor);else card.appendChild(frag);
+}
+try{
+ const sheet=document.getElementById('itemSheet');
+ if(sheet)new MutationObserver(()=>{try{dressItemSheet();}catch(e){}})
+  .observe(sheet,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+}catch(e){}
+
+window.__EQ32={added,TABS,itemEffectText,applyItem,dressItemSheet,
+ get shopTab(){return shopTab;}};
+})();
+
+// ===== LƯU / TẢI GIỮA TRẬN (TINA 2026-12-20) =====
+// Autosave cũ đã lưu cả G (battle.units vị trí/HP/MP/trạng thái, lượt,
+// vàng, đội hình, trang bị, túi đan) và Tiếp tục khôi phục giữa trận,
+// nhưng người chơi không nhìn thấy: không nút lưu tay, nhãn Tiếp tục
+// chỉ ghi chương. Nay:
+// - Menu trận ☰ thêm "💾 Lưu giữa trận" (điểm lưu tay riêng, đánh tiếp
+//   vẫn tải lại đúng điểm đó) + "↩ Tải lại điểm đã lưu" có xác nhận.
+// - Màn đầu Tiếp tục ghi rõ chương + lượt (hoặc Chuẩn bị), thêm nút
+//   điểm lưu tay nếu có.
+// - Tải lại: đồng bộ rx/ry = ô thật (không lệch chạm), mở khóa lượt,
+//   camera căn theo tướng ta; lưu/tải bị chặn giữa lượt địch/đang
+//   chạy hoạt cảnh để không kẹt lượt.
+// - Tự lưu thêm khi ẩn trang/đóng trang (chuyển app giữa trận).
+(function(){
+'use strict';
+const AUTO_KEY='tqlc_tuyendai_v1';
+const MANUAL_KEY='tqlc_manual_save_v1';
+const ROUTE_LB={common:'',shu:'Thục ',wei:'Ngụy ',wu:'Ngô '};
+function parseRaw(key){
+ try{const s=localStorage.getItem(key);if(!s)return null;
+  const o=JSON.parse(s);return o&&typeof o==='object'?o:null;}catch(e){return null;}
+}
+function manualData(){
+ const o=parseRaw(MANUAL_KEY);
+ if(!o)return null;
+ return o.game&&typeof o.game==='object'?o:{game:o,savedAt:0};
+}
+function metaOf(g){
+ if(!g)return null;
+ const route=ROUTE_LB[g.route]!==undefined?ROUTE_LB[g.route]:'';
+ const pos=g.pos||g.chapter||1;
+ let where='Chương '+pos;
+ if(route)where=route+'chương '+pos;
+ const b=g.battle;
+ if(b&&!b.over){
+  if(b.prep)where+=' · Chuẩn bị';
+  else if(b.turn)where+=' · Lượt '+b.turn;
+ }else if(g.phase==='prep')where+=' · Chuẩn bị';
+ else if(g.phase==='story')where+=' · Cốt truyện';
+ return{where,pos,turn:b&&!b.over?(b.turn||null):null,
+  prep:!!(b&&b.prep),gold:g.gold};
+}
+function busyWhy(){
+ try{
+  if(typeof TESTMAP!=='undefined'&&TESTMAP)return'Map test không lưu được';
+  if(!G||!G.battle||G.battle.over)return'Chưa vào trận';
+  if(G.battle.phase==='enemy'||UI.turnBusy)return'Đang lượt địch — chờ tới lượt anh rồi lưu/tải';
+  if(UI.lock)return'Đang chạy hoạt cảnh — chờ xong rồi lưu/tải';
+ }catch(e){}
+ return null;
+}
+function snapshotGame(){
+ // chụp sâu toàn bộ ván: vị trí/HP/MP/lượt/vàng/đội hình/trạng thái
+ const g=JSON.parse(JSON.stringify(G));
+ try{g.chapter=curChapter().region;}catch(e){}
+ if(g.battle)g.battle.wideMigrated=true;
+ return g;
+}
+function doSaveManual(){
+ const why=busyWhy();
+ if(why){toast(why);return false;}
+ const g=snapshotGame();
+ try{
+  localStorage.setItem(MANUAL_KEY,JSON.stringify({savedAt:Date.now(),game:g}));
+ }catch(e){toast('⚠ Không lưu được — bộ nhớ máy đầy?');return false;}
+ try{save();}catch(e){} // autosave đồng bộ cùng điểm
+ const m=metaOf(g);
+ toast('💾 Đã lưu giữa trận — '+m.where+' · vàng '+g.gold);
+ refreshMenuButtons();refreshTitleButtons();
+ return true;
+}
+function saveManual(){
+ const why=busyWhy();
+ if(why){toast(why);return;}
+ const old=manualData();
+ if(old&&window.gameConfirm){
+  const m=metaOf(old.game);
+  gameConfirm('Ghi đè điểm lưu tay cũ ('+(m?m.where:'')+') bằng điểm hiện tại?',
+   ()=>doSaveManual());
+ }else doSaveManual();
+}
+function restoreGame(g,label){
+ if(!g)return false;
+ try{
+  if(window.__AUDIT_FIX&&window.__AUDIT_FIX.sanitizeSave)
+   g=window.__AUDIT_FIX.sanitizeSave(g)||g;
+ }catch(e){}
+ G=g;
+ try{ensureRoster();}catch(e){}
+ try{if(typeof syncAllTroopGrades==='function')syncAllTroopGrades();}catch(e){}
+ try{
+  UI.lock=false;UI.turnBusy=false;UI.selected=null;
+  UI.moveTiles=null;UI.targets=null;UI.forecast=null;UI.mode=null;
+ }catch(e){}
+ const b=G.battle;
+ if(b&&b.units){
+  b.wideMigrated=true;
+  for(const u of b.units){u.rx=u.x;u.ry=u.y;}
+ }
+ try{save();}catch(e){} // Tiếp tục lần sau khớp điểm vừa tải
+ if(b&&!b.over&&(G.phase==='battle'||b.prep)){
+  try{setMapMode(false);}catch(e){}
+  show('battle');
+  try{updateTop();}catch(e){}
+  try{panelIdle();}catch(e){}
+  // căn camera theo tướng ta + vẽ lại đúng ô thật, không lệch chạm
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   try{
+    if(typeof resizeMap==='function')resizeMap();
+    const wrap=document.getElementById('mapWrap');
+    const gens=alive().filter(u=>u.faction==='player'&&u.general);
+    if(wrap&&gens.length&&typeof tile!=='undefined'){
+     const cx=gens.reduce((s,u)=>s+u.x+.5,0)/gens.length;
+     const cy=gens.reduce((s,u)=>s+u.y+.5,0)/gens.length;
+     camX=cx*tile-wrap.clientWidth/2;
+     camY=cy*tile-wrap.clientHeight*0.58;
+     if(typeof clampCam==='function')clampCam();
+    }
+    if(window.__p5RenderSheet)window.__p5RenderSheet();
+    if(typeof drawMap==='function')drawMap();
+   }catch(e){}
+  }));
+ }else if(G.phase==='prep'&&typeof showPrep==='function')showPrep();
+ else if(G.phase==='branch'&&typeof showBranch==='function')showBranch();
+ else if(G.phase==='result'&&typeof nextAfterResult==='function')nextAfterResult();
+ else if(G.phase==='end'&&typeof showEnd==='function')showEnd();
+ else if(typeof showStory==='function')showStory();
+ const m=metaOf(G);
+ toast('↩ '+(label||'Đã tải lại')+' — '+(m?m.where:'')+
+  (b&&b.prep?' · chạm tướng thuê lính tiếp':' · chạm quân để đi tiếp'));
+ refreshMenuButtons();refreshTitleButtons();
+ return true;
+}
+function loadManual(){
+ const why=busyWhy();
+ // ở màn đầu chưa có G/battle thì vẫn tải được điểm lưu tay
+ if(why&&!(why==='Chưa vào trận'&&manualData())){toast(why);return;}
+ const data=manualData();
+ if(!data){toast('Chưa có điểm lưu tay — mở menu ☰ trong trận, bấm 💾 Lưu giữa trận');return;}
+ const m=metaOf(data.game);
+ const go=()=>restoreGame(JSON.parse(JSON.stringify(data.game)),'Đã tải điểm lưu tay');
+ if(window.gameConfirm)
+  gameConfirm('Tải lại điểm lưu tay ('+(m?m.where:'')+')? '+
+   'Tiến trình đánh sau điểm đó sẽ quay lại đúng lúc lưu.',go);
+ else go();
+}
+// ---------- nút trong menu trận ☰ ----------
+function refreshMenuButtons(){
+ const saveBtn=document.getElementById('fsSaveMid');
+ const loadBtn=document.getElementById('fsLoadMid');
+ if(!saveBtn||!loadBtn)return;
+ const data=manualData();
+ const m=data?metaOf(data.game):null;
+ const st='💾 Lưu giữa trận'+(m?' (điểm cũ: '+m.where+')':'');
+ if(saveBtn.textContent!==st)saveBtn.textContent=st;
+ const lt=m?'↩ Tải lại điểm đã lưu — '+m.where:'↩ Chưa có điểm lưu tay';
+ if(loadBtn.textContent!==lt)loadBtn.textContent=lt;
+ if(loadBtn.disabled===!!m)loadBtn.disabled=!m;
+ const op=m?'':'0.55';
+ if(loadBtn.style.opacity!==op)loadBtn.style.opacity=op;
+}
+function addMenuButtons(){
+ const sheet=document.getElementById('fsSheet');
+ if(!sheet)return;
+ if(!document.getElementById('fsSaveMid')){
+  const saveBtn=document.createElement('button');
+  saveBtn.className='btn';saveBtn.id='fsSaveMid';
+  saveBtn.addEventListener('click',()=>{
+   const menu=document.getElementById('fsMenu');
+   if(menu)menu.classList.remove('on');
+   try{SFX.tap();}catch(e){}
+   saveManual();
+  });
+  const loadBtn=document.createElement('button');
+  loadBtn.className='btn';loadBtn.id='fsLoadMid';
+  loadBtn.addEventListener('click',()=>{
+   const menu=document.getElementById('fsMenu');
+   if(menu)menu.classList.remove('on');
+   try{SFX.tap();}catch(e){}
+   loadManual();
+  });
+  const close=document.getElementById('fsCloseMenu');
+  if(close&&close.parentNode===sheet){
+   sheet.insertBefore(saveBtn,close);
+   sheet.insertBefore(loadBtn,close);
+  }else{sheet.appendChild(saveBtn);sheet.appendChild(loadBtn);}
+ }
+ // nút về màn đầu cũ bị gắn ngoài sheet (nổi trắng góc trái) + handler
+ // showScreen/showTitle có thể không tồn tại: đưa vào sheet, sửa handler
+ const exit=document.querySelector('#fsMenu .fsExit');
+ if(exit&&exit.parentNode!==sheet){
+  exit.classList.add('btn');exit.textContent='🏠 Về đầu (ván đã lưu)';
+  const close=document.getElementById('fsCloseMenu');
+  if(close&&close.parentNode===sheet)sheet.insertBefore(exit,close);
+  else sheet.appendChild(exit);
+ }
+ if(exit&&!exit.dataset.slFixed){
+  exit.dataset.slFixed='1';
+  exit.onclick=()=>{
+   try{save();}catch(e){}
+   try{UI.lock=false;UI.turnBusy=false;}catch(e){}
+   const menu=document.getElementById('fsMenu');
+   if(menu){menu.classList.remove('on');menu.style.display='';}
+   refreshTitleButtons();
+   try{initTitle();}catch(e){}
+   show('title');
+  };
+ }
+ refreshMenuButtons();
+}
+// ---------- màn đầu: Tiếp tục rõ chương/lượt + điểm lưu tay ----------
+function refreshTitleButtons(){
+ const btn=document.getElementById('btnContinue');
+ if(btn){
+  const auto=parseRaw(AUTO_KEY);
+  if(auto){
+   const m=metaOf(auto);
+   btn.style.display='';
+   btn.textContent='▶ Tiếp tục — '+(m?m.where:'Chương '+(auto.pos||1));
+  }else btn.style.display='none';
+ }
+ const tb=document.getElementById('titleBtns');
+ if(!tb)return;
+ let mb=document.getElementById('btnManualLoad');
+ const data=manualData();
+ if(!data){if(mb)mb.style.display='none';return;}
+ if(!mb){
+  mb=document.createElement('button');
+  mb.className='btn';mb.id='btnManualLoad';
+  mb.addEventListener('click',()=>{
+   try{SFX.tap();if(typeof startMusic==='function')startMusic();}catch(e){}
+   loadManual();
+  });
+  if(btn&&btn.parentNode===tb)btn.after(mb);else tb.appendChild(mb);
+ }
+ const m=metaOf(data.game);
+ mb.style.display='';
+ mb.textContent='↩ Điểm lưu tay — '+(m?m.where:'');
+}
+try{
+ if(typeof initTitle==='function'){
+  const _initTitleSL=initTitle;
+  initTitle=function(){_initTitleSL();refreshTitleButtons();};
+ }
+}catch(e){}
+const slCss=document.createElement('style');
+slCss.textContent='#fsSheet{max-height:calc(100% - 56px);overflow-y:auto}';
+document.head.appendChild(slCss);
+addMenuButtons();refreshTitleButtons();
+new MutationObserver(()=>{addMenuButtons();})
+ .observe(document.body,{childList:true,subtree:true});
+const menuBtn=document.getElementById('btnFsMenu');
+if(menuBtn)menuBtn.addEventListener('click',()=>setTimeout(refreshMenuButtons,0));
+// tự lưu khi chuyển app/đóng trang giữa trận
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){try{save();}catch(e){}}
+});
+window.addEventListener('pagehide',()=>{try{save();}catch(e){}});
+window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
+ refreshTitleButtons,refreshMenuButtons,MANUAL_KEY};
 })();
 
 </script></body></html>
