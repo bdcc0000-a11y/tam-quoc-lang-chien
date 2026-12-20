@@ -7991,6 +7991,9 @@ function buildMap2(){ // Khăn Vàng Trên Đồi: đồi núi phía bắc, rừ
  rect(0,0,25,6,'m');rect(0,6,7,3,'m');rect(18,6,7,3,'m');
  for(let y=0;y<29;y++){const x=12+Math.round(Math.sin(y*0.45)*2);
   if(g[y][x]==='m'||g[y][x]==='.')set(x,y,'r');}
+ // audit Ch2: duong deo sin bi dut cheo + boss bi nui bao kin.
+ // Mo deo rong 3 o noi thang doc + san trai quanh boss.
+ rect(11,0,3,10,'r');rect(10,2,5,4,'r');
  blob(3,13,2,'f');blob(21,13,2,'f');blob(5,22,2,'f');blob(19,23,2,'f');
  blob(8,16,1,'f');blob(16,17,1,'f');blob(2,26,1,'f');blob(22,26,1,'f');
  roadTo(12,20,5,19);roadTo(12,20,19,19);roadTo(12,13,6,12);roadTo(12,13,18,12);
@@ -8002,6 +8005,9 @@ function buildMap3(){ // Tam Anh Chiến Lữ Bố: hẻm núi hẹp, cổng qua
  rect(0,0,9,17,'m');rect(16,0,9,17,'m');rect(0,17,5,5,'m');rect(20,17,5,5,'m');
  for(let y=0;y<29;y++)for(const x of[11,12,13])if(g[y][x]==='m')set(x,y,'r');
  set(10,3,'w');set(14,3,'w');set(12,2,'c');set(10,8,'c');set(14,8,'c');
+ // audit Ch3: ky binh hai canh (5,13)/(19,13) nam trong nui, khong
+ // danh duoc. Khoet loi deo doc hai canh noi thang xuong lang.
+ for(let y=13;y<=16;y++){set(5,y,'r');set(19,y,'r');}
  blob(3,23,2,'f');blob(21,23,2,'f');blob(6,19,1,'f');blob(18,19,1,'f');
  roadTo(12,21,5,16);roadTo(12,21,19,16);
  set(5,16,'v');set(19,16,'v');set(12,24,'v');set(7,26,'v');set(17,26,'v');
@@ -8047,7 +8053,7 @@ setupBig(1,buildMap2(),SOUTH_SLOTS,[6,21,18,28],[
   E('dengmou',5,19,['ky','thuong']),E('trinhvienchi',19,19,['cung','bo']),
   E('banhthoat',6,12,['thuong','bo']),E('zhangliang',18,12,['muu','bo']),
   E('zhangbao',12,4,['muu','cung','bo'])],
- {turn:9,list:[E('zhangjiao',13,1,['muu','ky','cung'])]},30,
+ {turn:9,list:[E('zhangjiao',12,1,['muu','ky','cung'])]},30,
  'Đánh lên đồi phía bắc, phá các cụm Khăn Vàng và hạ Trương Bảo',
  'Map rộng: địch giữ làng/trại trên đồi, áp sát mới xông ra — viện binh Trương Giác lượt 9');
 setupBig(2,buildMap3(),SOUTH_SLOTS,[6,21,18,28],[
@@ -10010,7 +10016,7 @@ setup('common',6,riverMap(),SOUTH,[6,21,18,28],[
  E('yuejin',5,17,['ky','bo']),E('yujin',19,17,['bo','thuong']),
  E('hahoudon',6,8,['ky','bo']),E('taonhan',18,8,['bo','cung']),
  E('taothuan',12,6,['ky','kyxa','bo'])],
- {turn:6,list:[E('xiahouyuan',4,2,['ky','bo'])]},34,
+ {turn:6,list:[E('xiahouyuan',6,4,['ky','bo'])]},34,
  'Đưa Lưu Bị qua cầu Trường Bản tới mép trên bản đồ',
  'Map rộng: Triệu Vân cứu A Đẩu, Trương Phi chặn cầu — kỵ Tào truy kích hai cánh');
 // Chương 7 — Xích Bích: đốt 3 dãy thuyền, Khổng Minh + Chu Du gia nhập
@@ -10044,7 +10050,7 @@ setup('wei',1,passMap(true),NORTH,[6,0,18,7],[
  E('weiyan',9,14,['bo','thuong']),E('liaohua',15,14,['bo','thuan']),
  E('zhaoyun',10,20,['ky','bo']),E('huangzhong',12,25,['cung','bo','no']),
  E('machao',14,20,['ky','bo'])],
- {turn:7,list:[E('guanping',16,22,['bo','thuong'])]},32,
+ {turn:7,list:[E('guanping',14,22,['bo','thuong'])]},32,
  'Đánh xuống đèo Hán Trung, hạ Hoàng Trung và phá quân Thục',
  'Chương 9 · Map rộng: quân Ngụy giữ đầu đèo phía bắc, Thục đánh lên từ phía nam');
 setup('wu',1,whiteRobeMap(),SOUTH,[6,21,18,28],[
@@ -10053,13 +10059,13 @@ setup('wu',1,whiteRobeMap(),SOUTH,[6,21,18,28],[
  E('liaohua',16,8,['bo','thuong'])],
  {turn:7,list:[E('guanping',0,2,['bo','thuong'])]},32,
  'Bạch y độ giang: qua sông hạ Quan Vũ, lấy Kinh Châu',
- 'Chương 9 · Map rộng: 3 cầu qua sông, Quan Vũ giữ bến bắc — Triệu Vân cứu viện lượt 7');
+ 'Chương 9 · Map rộng: 3 cầu qua sông, Quan Vũ giữ bến bắc — Quan Bình cứu viện lượt 7');
 // Chương 10 theo phe
 setup('shu',2,passMap(false),SOUTH,[6,21,18,28],[
  E('zhanghe',10,10,['bo','thuong']),E('xuhuang',14,18,['bo','phu']),
  E('quachhoai',9,14,['bo','cung']),E('xiahouyuan',12,3,['ky','bo','cung']),
  E('hahouthuong',15,8,['ky','thuan'])],
- {turn:8,list:[E('caocao',16,2,['bo','muu','cung'])]},34,
+ {turn:8,list:[E('caocao',14,2,['bo','muu','cung'])]},34,
  'Đánh lên đèo Hán Trung, hạ Hạ Hầu Uyên ở Định Quân Sơn',
  'Chương 10 · Map rộng: đèo hẹp, Hoàng Trung chiếm điểm cao bắn xuống');
 setup('wei',2,floodCityMap(),CENTER,[9,10,15,16],[
@@ -11758,6 +11764,13 @@ setInterval(()=>{
      else if(u.genId==='zhangbao'){u.df+=1;} // 11/6 -> 11/7 boss
      else if(u.genId==='zhangjiao'){u.df+=1;} // boss cuoi, Cong giu nguyen
     }else{u.at=Math.max(4,u.at-1);u.df=Math.max(2,u.df-1);}}}
+  // audit Ch3/Ch5: Lu Bo 14/6 qua yeu truoc Tam Anh (Quan Vu AT18),
+  // 5 tuong O Sao AT9-11. Nang nhe tai cho, chi 1 lan/don vi.
+  if(inBig()&&B().units)for(const u of B().units){
+   if(chId()===3&&u.faction==='enemy'&&u.genId==='lubu'&&u.general&&!u._boss3){
+    u._boss3=1;u.at+=4;u.df+=3;} // 14/6 -> 18/9
+   if(chId()===5&&u.faction==='enemy'&&u.general&&!u._buff5){
+    u._buff5=1;u.at+=2;u.df+=1;}} // AT11-13, DF7-10
   if(playing()&&B().phase==='player'&&!UI.lock&&!firing&&
      !document.getElementById('duel').classList.contains('on')){
    for(const u of alive().filter(t=>t.faction==='player'))tileEffects(u);
@@ -14811,7 +14824,10 @@ if(typeof checkEnd==='function'){
     const esc=alive().find(u=>u.genId===ch.escortId&&u.faction==='player');
     if(!esc)return 'lose';
    }
-   if(/thủ .* lượt|giữ .* lượt|sống sót/i.test(obj)&&ch.turns&&b.turn<ch.turns)
+   // Chi chuong survive moi khoa theo surviveTurns; capture giu diem
+   // qua 1 luot dich thang ngay (truoc day regex 'giu' khoa toi turns
+   // 32/16, Ch8/Shu9/Wei10 khong thang dung luc).
+   if(ch.objType==='survive'&&ch.surviveTurns&&b.turn<=ch.surviveTurns)
     return null;
    if(ch.reinforce&&!b.reinforced&&/diệt sạch|tiêu diệt toàn bộ/i.test(obj))
     return null;
@@ -16158,9 +16174,10 @@ function maybeEarlyReinforce(){
   if(!initial.length)return false;
   const aliveInitial=alive().filter(u=>u.faction==='enemy'&&u.general&&
    initial.includes(u.genId));
-  const ch1BossDown=ch.route==='common'&&ch.pos===1&&
-   !alive().some(u=>u.faction==='enemy'&&u.general&&u.genId==='zhangbao');
-  if(aliveInitial.length&&!ch1BossDown)return false;
+  const bossDownId={'common1':'zhangbao','common2':'zhangbao','common3':'lubu'}[ch.route+ch.pos];
+  const bossDown=bossDownId&&initial.includes(bossDownId)&&
+   !alive().some(u=>u.faction==='enemy'&&u.general&&u.genId===bossDownId);
+  if(aliveInitial.length&&!bossDown)return false;
   // chủ công còn sống mới gọi (thua rồi thì checkEnd xử lý)
   const lordAlive=alive().some(u=>u.faction==='player'&&u.general);
   if(!lordAlive)return false;
