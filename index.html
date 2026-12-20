@@ -17389,6 +17389,7 @@ function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction){
  try{data=g.getImageData(0,0,sw,sh);}catch(e){return null;}
  const px=data.data,tier=grade.tier;
  const hueOutfit=grade.branch==='B'?4:160; // B đỏ son, A ngọc lục bảo
+ const mask=new Uint8Array(sw*sh); // 1 giáp/áo, 2 vũ khí — viền sáng tích hợp
  for(let i=0;i<px.length;i+=4){
   const a=px[i+3];if(a<24)continue;
   const r=px[i],gg=px[i+1],b=px[i+2];
@@ -17397,29 +17398,44 @@ function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction){
   const skin=h>=10&&h<=48&&s>=0.22&&s<=0.78&&l>=0.30&&r>gg&&gg>b;
   if(skin)continue; // mặt, tay, thân ngựa nâu giữ nguyên
   let nh=h,ns=s,nl=l;
-  if(((h>=62&&h<=268&&s>0.13)||(h>=38&&h<62&&s>0.55&&l>0.42))){
+  if(((h>=62&&h<=268&&s>0.13)||(h>=38&&h<68&&s>0.42&&l>0.32))){
    // Giáp + quần áo (xanh ngọc/xanh dương gốc) -> màu nhánh, hoành tráng dần
-   if(tier===2&&l>0.52){nh=42;ns=0.88;nl=0.55+(l-0.52)*0.5;} // điểm sáng -> vàng kim
+   mask[i/4]=1;
+   if(tier===2&&l>0.58){nh=42;ns=0.95;nl=0.62+(l-0.58)*0.5;} // điểm sáng -> vàng kim rực
    else{
     nh=hueOutfit;
-    ns=Math.min(0.94,s*(tier===2?1.45:1.28)+(tier===2?0.26:0.16));
-    nl=Math.min(tier===2?0.72:0.68,l*(tier===2?1.14:1.06)+(tier===2?0.04:0.018));
+    ns=tier===2?Math.min(1,s*1.7+0.38):Math.min(0.82,s*1.15+0.18);
+    // Chia dải sáng tối rõ khối giáp từng phiến, không loang phẳng
+    const band=Math.round((l-0.12)/0.16);
+    nl=Math.max(0.14,Math.min(tier===2?0.72:0.58,(tier===2?0.24:0.17)+band*(tier===2?0.16:0.13)+(l-Math.floor(l/0.16)*0.16)*0.3));
    }
   }else if(s<0.22&&l>0.34){
    // Lưỡi vũ khí + mặt kim loại sáng -> thép sáng, ★★ ánh vàng
-   nl=Math.min(0.97,l*1.20+0.07);
-   if(tier===2){nh=44;ns=0.52;}
-   else{nh=210;ns=Math.max(s,0.10);}
+   mask[i/4]=2;
+   nl=Math.min(0.99,l*1.32+0.12);
+   if(tier===2){nh=44;ns=0.78;}
+   else{nh=205;ns=0.22;}
   }else if(s<0.22&&l>=0.14){
    // Kim loại tối/cán vũ khí -> thép xanh đậm rõ khối
-   nh=214;ns=0.22;nl=Math.min(0.55,l*1.25+0.03);
-  }else if(h<62&&s>0.30){
+   mask[i/4]=2;
+   nh=hueOutfit;ns=tier===2?0.55:0.42;nl=Math.min(0.62,l*1.45+0.06);
+  }else if(h>=12&&h<44&&s>0.30&&l<0.58){
    // Gỗ cung/cán, chùm lông đỏ: đậm đà hơn, ★★ ngả vàng son
-   ns=Math.min(0.95,s*1.18+(tier===2?0.10:0.04));
-   nl=Math.min(0.72,l*1.06+0.015);
-   if(tier===2&&l>0.45){nh=36;ns=0.85;}
+   mask[i/4]=2;
+   nh=tier===2?34:hueOutfit;
+   ns=Math.min(0.98,s*1.35+(tier===2?0.22:0.12));
+   nl=Math.min(0.78,l*1.16+0.04);
   }
   const[nr,ng,nb]=hsl2rgb(nh,ns,nl);
+  px[i]=nr;px[i+1]=ng;px[i+2]=nb;
+ }
+ // Viền sáng 1px ngay trên mép giáp/vũ khí gốc: khối nổi, không hình rời
+ for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+  const p=y*sw+x;if(!mask[p])continue;
+  const edge=(x===0||px[(p-1)*4+3]<24)||(y===0||px[(p-sw)*4+3]<24);
+  if(!edge)continue;
+  const i=p*4,[h,s,l]=rgb2hsl(px[i],px[i+1],px[i+2]);
+  const[nr,ng,nb]=hsl2rgb(tier===2&&mask[p]===2?46:h,Math.min(1,s+0.15),Math.min(0.92,l+(tier===2?0.26:0.18)));
   px[i]=nr;px[i+1]=ng;px[i+2]=nb;
  }
  g.putImageData(data,0,0);
