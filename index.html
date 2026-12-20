@@ -13781,71 +13781,97 @@ const css=document.createElement('style');
 css.textContent=`
 #skillTreeCut,#big5SkillCut{display:none!important}
 #skillCutin{position:absolute;inset:0;z-index:64;display:none;overflow:hidden;
- font-family:'TLSans',system-ui,sans-serif}
+ font-family:'TLSans',system-ui,sans-serif;background:radial-gradient(ellipse 90% 46% at 50% 42%,transparent 0,rgba(5,3,2,.34) 55%,rgba(5,3,2,.78) 100%)}
 #skillCutin.on{display:block}
-#skillCutin .sc-flash{position:absolute;inset:0;background:#fff8dc;opacity:0;pointer-events:none}
-#skillCutin .sc-wrap{position:absolute;left:-14px;right:-14px;top:30%;height:118px;
- transform:rotate(-4deg)}
-#skillCutin.ult .sc-wrap{height:152px;top:27%}
-#skillCutin .sc-bg{position:absolute;inset:0;
- background:linear-gradient(100deg,rgba(255,244,205,.88),rgba(246,214,140,.82) 45%,rgba(255,238,190,.9));
- clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);
- box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#skillCutin .sc-bar{position:absolute;left:0;right:0;height:42px;background:#070403;z-index:3;
+ box-shadow:0 0 24px rgba(0,0,0,.8)}
+#skillCutin .sc-bar.top{top:0;border-bottom:1px solid rgba(200,155,75,.55)}
+#skillCutin .sc-bar.bot{bottom:0;border-top:1px solid rgba(200,155,75,.55)}
+#skillCutin .sc-flash{position:absolute;inset:0;background:#fff3cf;opacity:0;pointer-events:none;z-index:5}
+#skillCutin .sc-wrap{position:absolute;left:-34px;right:-34px;top:29%;height:154px;
+ transform:rotate(-5.5deg);overflow:hidden;z-index:2;
+ box-shadow:0 22px 48px rgba(0,0,0,.72),0 0 0 1px rgba(246,201,103,.35)}
+#skillCutin.ult .sc-wrap{height:196px;top:25%}
+#skillCutin .sc-bg{position:absolute;inset:0;overflow:hidden;
+ background:
+  repeating-linear-gradient(100deg,transparent 0 34px,rgba(246,201,103,.13) 34px 36px,transparent 36px 74px),
+  linear-gradient(100deg,#120b06 0,#2a1608 34%,#4a2408 52%,#1b1007 78%,#090503 100%);
+ clip-path:polygon(0 7%,100% 0,100% 93%,0 100%)}
 #skillCutin .sc-bg:before,#skillCutin .sc-bg:after{content:'';position:absolute;left:-4%;right:-4%;
- height:3px;background:linear-gradient(90deg,transparent,#fff6cf 18%,#ffb03a 50%,#fff6cf 82%,transparent);
- box-shadow:0 0 12px 2px rgba(255,190,70,.95),0 0 26px 5px rgba(255,150,40,.45)}
-#skillCutin .sc-bg:before{top:7px}
-#skillCutin .sc-bg:after{bottom:7px}
-#skillCutin .sc-streak{position:absolute;left:-4%;right:-4%;height:1.5px;opacity:.85;
- background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)}
-#skillCutin .sc-char{position:absolute;bottom:-6px;width:192px;height:214px;
- background-repeat:no-repeat;background-position:center top;
- clip-path:polygon(0 0,88% 0,100% 18%,100% 100%,0 100%);
- border-left:2px solid rgba(200,155,75,.85);
- -webkit-mask-image:linear-gradient(90deg,#000 72%,transparent 100%);
- mask-image:linear-gradient(90deg,#000 72%,transparent 100%);
- filter:drop-shadow(2px 0 0 rgba(224,180,92,.55)) drop-shadow(0 6px 10px rgba(60,30,0,.55)) saturate(1.12)}
-#skillCutin.ult .sc-char{width:222px;height:246px}
-#skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%);max-width:56%}
-#skillCutin .sc-gen{font-size:13px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
-#skillCutin .sc-skill{font-family:'TLSerif',serif;font-weight:900;font-size:24px;line-height:1.12;
- color:#4a2405;text-shadow:0 1px 0 #fff6cf,0 0 14px rgba(255,190,70,.65)}
-#skillCutin.ult .sc-skill{font-size:30px}
-#skillCutin .sc-tag{display:inline-block;margin-top:5px;padding:2px 9px;font-size:11px;font-weight:900;
- letter-spacing:1.5px;color:#fff8dc;background:linear-gradient(90deg,#8a4d06,#c9820e);
+ height:3px;background:linear-gradient(90deg,transparent,#fff0b8 16%,var(--sc-acc,#f6c967) 50%,#fff0b8 84%,transparent);
+ box-shadow:0 0 14px 2px var(--sc-acc,#f6c967)}
+#skillCutin .sc-bg:before{top:6px}
+#skillCutin .sc-bg:after{bottom:6px}
+#skillCutin .sc-kanji{position:absolute;top:50%;transform:translateY(-54%) rotate(5.5deg);
+ font-family:'TLSerif',serif;font-weight:900;font-size:168px;line-height:1;
+ color:transparent;-webkit-text-stroke:2px rgba(246,201,103,.30);
+ text-shadow:0 0 34px rgba(246,201,103,.18);pointer-events:none;white-space:nowrap}
+#skillCutin.ult .sc-kanji{font-size:220px}
+#skillCutin .sc-streak{position:absolute;left:-8%;right:-8%;height:2px;opacity:.9;
+ background:linear-gradient(90deg,transparent,rgba(255,240,190,.95),transparent)}
+#skillCutin .sc-charbox{position:absolute;bottom:-16px;width:218px;height:238px;overflow:hidden;
+ -webkit-mask-image:linear-gradient(90deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
+ mask-composite:intersect}
+#skillCutin.enemy .sc-charbox{-webkit-mask-image:linear-gradient(270deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%);
+ mask-image:linear-gradient(270deg,#000 62%,transparent 98%),linear-gradient(180deg,#000 82%,transparent 100%)}
+#skillCutin.ult .sc-charbox{width:252px;height:276px}
+#skillCutin .sc-char{position:absolute;inset:0;background-repeat:no-repeat;background-position:center top;
+ transform:rotate(5.5deg) scale(1.22);transform-origin:50% 18%;
+ filter:saturate(1.18) contrast(1.06) drop-shadow(0 8px 14px rgba(0,0,0,.65))}
+#skillCutin.enemy .sc-char{transform:rotate(5.5deg) scale(-1.22,1.22)}
+#skillCutin .sc-glaze{position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(115deg,rgba(255,236,180,.28),transparent 38%,transparent 62%,rgba(0,0,0,.42)),
+ radial-gradient(ellipse at 42% 22%,rgba(255,220,140,.30),transparent 55%)}
+#skillCutin .sc-txt{position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:58%;z-index:2}
+#skillCutin .sc-gen{font-size:13px;font-weight:900;letter-spacing:3px;text-transform:uppercase;
+ color:#f3e7ce;text-shadow:0 2px 8px #000}
+#skillCutin .sc-skill{font-family:'TLSerif',serif;font-weight:900;font-size:27px;line-height:1.12;
+ background:linear-gradient(180deg,#fff6cf 8%,#f6c967 48%,#b97a1e 82%,#ffe9a8);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.85)) drop-shadow(0 0 13px rgba(246,201,103,.45))}
+#skillCutin.ult .sc-skill{font-size:34px}
+#skillCutin .sc-tag{display:inline-block;margin-top:6px;padding:2px 10px;font-size:11px;font-weight:900;
+ letter-spacing:1.5px;color:#fff8dc;background:linear-gradient(90deg,#6e1b14,#a83226);
  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
-#skillCutin .sc-shine{position:absolute;top:-30%;bottom:-30%;width:64px;left:-90px;
- background:linear-gradient(100deg,transparent,rgba(255,252,225,.85),transparent);
+#skillCutin .sc-shine{position:absolute;top:-30%;bottom:-30%;width:70px;left:-90px;z-index:3;
+ background:linear-gradient(100deg,transparent,rgba(255,252,225,.75),transparent);
  transform:skewX(-18deg);pointer-events:none}
-#skillCutin .sc-spark{position:absolute;width:5px;height:5px;border-radius:1px;
+#skillCutin .sc-spark{position:absolute;width:5px;height:5px;border-radius:1px;z-index:4;
  background:#ffd541;box-shadow:0 0 8px 2px rgba(255,180,50,.9);pointer-events:none}
-#skillCutin .sc-skip{position:absolute;right:12px;bottom:12px;font-size:11px;font-weight:800;
- letter-spacing:1px;color:rgba(255,248,220,.85);text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#skillCutin .sc-skip{position:absolute;right:12px;bottom:50px;z-index:4;font-size:11px;font-weight:800;
+ letter-spacing:1px;color:rgba(255,248,220,.9);text-shadow:0 1px 4px rgba(0,0,0,.8)}
 `;
 document.head.appendChild(css);
 const root=document.createElement('div');
 root.id='skillCutin';
-root.innerHTML='<div class="sc-flash"></div><div class="sc-wrap"><div class="sc-bg">'+
- '<div class="sc-streak" style="top:15px"></div>'+
- '<div class="sc-streak" style="bottom:15px"></div><div class="sc-shine"></div></div>'+
- '<div class="sc-char"></div><div class="sc-txt">'+
+root.innerHTML='<div class="sc-bar top"></div><div class="sc-bar bot"></div>'+
+ '<div class="sc-flash"></div><div class="sc-wrap"><div class="sc-bg">'+
+ '<div class="sc-kanji"></div>'+
+ '<div class="sc-streak" style="top:18px"></div>'+
+ '<div class="sc-streak" style="bottom:18px"></div></div>'+
+ '<div class="sc-charbox"><div class="sc-char"></div><div class="sc-glaze"></div></div>'+
+ '<div class="sc-shine"></div><div class="sc-txt">'+
  '<div class="sc-gen"></div><div class="sc-skill"></div>'+
  '<div><span class="sc-tag"></span></div></div></div>'+
  '<div class="sc-skip">CHẠM ĐỂ BỎ QUA ▸▸</div>';
 scr.appendChild(root);
-const band=root.querySelector('.sc-wrap'),charEl=root.querySelector('.sc-char'),
+const band=root.querySelector('.sc-wrap'),charBox=root.querySelector('.sc-charbox'),charEl=root.querySelector('.sc-char'),kanjiEl=root.querySelector('.sc-kanji'),
  txtEl=root.querySelector('.sc-txt'),genEl=root.querySelector('.sc-gen'),
  skillEl=root.querySelector('.sc-skill'),tagEl=root.querySelector('.sc-tag'),
  flashEl=root.querySelector('.sc-flash'),shineEl=root.querySelector('.sc-shine');
 let anims=[],hideTimer=0,last={name:'',at:0},queue=[];
-function accentOf(u,name){
- if(/hồi|xuân|nhân đức|an dân|cứu|hộ/i.test(name))return'#0e9e7a';
- if(/long|đao/i.test(name))return'#0e8a7a';
- if(/hổ|gầm|nộ|hỏa|lửa/i.test(name))return'#d84e12';
- if(/lôi|sét|thiên/i.test(name))return'#b8860b';
- if(u&&u.faction==='enemy')return'#b81d34';
- return'#8a5a06';
+function systemOf(u,name){
+ if(u&&u.faction==='enemy')return{acc:'#e5484d',kanji:'敵'};
+ if(/long|đao|thanh long/i.test(name))return{acc:'#2dd4bf',kanji:'龍'};
+ if(/hồi|xuân|nhân đức|an dân|cứu|hộ chủ|liệu/i.test(name))return{acc:'#46b5a8',kanji:'癒'};
+ if(/hổ|gầm|nộ|hỏa|lửa|viêm|thiêu/i.test(name))return{acc:'#ff7a2f',kanji:'炎'};
+ if(/bùa|phù|thiên|thái bình|yêu thuật|lôi|sét/i.test(name))return{acc:'#f6c967',kanji:'符'};
+ if(/phong|gió|quạt|bát quái|mưu|kế/i.test(name))return{acc:'#a7d7a0',kanji:'風'};
+ return{acc:'#f6c967',kanji:'龍'};
 }
+function accentOf(u,name){return systemOf(u,name).acc;}
 function portraitOf(u,size){
  try{
   if(u.classForm!==undefined&&typeof classPortraitStyle==='function')
@@ -13856,7 +13882,7 @@ function portraitOf(u,size){
 function stop(){
  clearTimeout(hideTimer);
  for(const a of anims)try{a.cancel();}catch(e){}
- anims=[];root.classList.remove('on','ult');
+ anims=[];root.classList.remove('on','ult','enemy');
 }
 root.addEventListener('pointerdown',e=>{e.stopPropagation();stop();});
 function show(u,skillName,ult){
@@ -13865,13 +13891,16 @@ function show(u,skillName,ult){
  if(last.name===skillName&&now-last.at<600)return;
  last={name:skillName,at:now,gen:u.name,ult:!!ult};
  stop();
- const enemy=u.faction==='enemy',acc=accentOf(u,skillName);
- root.classList.toggle('ult',!!ult);
- charEl.style.cssText=portraitOf(u,ult?222:192)+
-  ';position:absolute;bottom:-6px;width:'+(ult?222:192)+'px;height:'+(ult?246:214)+'px;'+
-  (enemy?'right:2px;transform:scaleX(-1)':'left:2px');
- txtEl.style.cssText='position:absolute;top:50%;transform:translateY(-50%);max-width:56%;'+
-  (enemy?'left:20px;text-align:left':'right:20px;text-align:right');
+ const enemy=u.faction==='enemy',sys=systemOf(u,skillName),acc=sys.acc;
+ root.classList.toggle('ult',!!ult);root.classList.toggle('enemy',enemy);
+ root.style.setProperty('--sc-acc',acc);
+ kanjiEl.textContent=sys.kanji;
+ kanjiEl.style.cssText='position:absolute;top:50%;'+(enemy?'left:6%':'right:6%');
+ charBox.style.cssText='position:absolute;bottom:-16px;width:'+(ult?252:218)+'px;height:'+(ult?276:238)+'px;'+
+  (enemy?'right:-8px':'left:-8px');
+ charEl.style.cssText=portraitOf(u,ult?252:218);
+ txtEl.style.cssText='position:absolute;top:50%;transform:translateY(-50%) rotate(1.2deg);max-width:58%;'+
+  (enemy?'left:22px;text-align:left':'right:22px;text-align:right');
  genEl.textContent=u.name;
  genEl.style.color=acc;
  try{skillEl.innerHTML=(window.SkillIcons?SkillIcons.iconSpan(SkillIcons.resolveSkill({name:skillName,slot:ult?'ultC':undefined},u.genId).key,ult?40:34)+' ':'')+skillName.replace(/&/g,'&amp;').replace(/</g,'&lt;');}catch(e){skillEl.textContent=skillName;}
@@ -13881,24 +13910,24 @@ function show(u,skillName,ult){
  const dir=enemy?1:-1,dur=ult?2200:1750;
  try{
   anims.push(band.animate([
-   {transform:'rotate(-4deg) translateX('+(dir*-112)+'%)',opacity:0},
-   {transform:'rotate(-4deg) translateX('+(dir*2.2)+'%)',opacity:1,offset:0.16},
-   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.24},
-   {transform:'rotate(-4deg) translateX(0)',opacity:1,offset:0.84},
-   {transform:'rotate(-4deg) translateX('+(dir*112)+'%)',opacity:0}
+   {transform:'rotate(-5.5deg) translateX('+(dir*-112)+'%)',opacity:0},
+   {transform:'rotate(-5.5deg) translateX('+(dir*2.2)+'%)',opacity:1,offset:0.13},
+   {transform:'rotate(-5.5deg) translateX(0)',opacity:1,offset:0.20},
+   {transform:'rotate(-5.5deg) translateX(0)',opacity:1,offset:0.90},
+   {transform:'rotate(-5.5deg) translateX('+(dir*112)+'%)',opacity:0}
   ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
-  anims.push(charEl.animate([
+  anims.push(charBox.animate([
    {translate:(dir*-52)+'px 18px',scale:'1.08',opacity:0},
    {translate:'0 0',scale:'1',opacity:1,offset:0.22},
    {translate:'0 -3px',scale:'1.045',opacity:1,offset:0.62},
-   {translate:'0 -4px',scale:'1.06',opacity:1,offset:0.84},
+   {translate:'0 -4px',scale:'1.06',opacity:1,offset:0.90},
    {translate:(dir*34)+'px 8px',scale:'1.06',opacity:0}
   ],{duration:dur,easing:'cubic-bezier(.16,.84,.3,1)',fill:'forwards'}));
   anims.push(txtEl.animate([
    {opacity:0,translate:(dir*-30)+'px 0',scale:'1.35'},
    {opacity:1,translate:'0 0',scale:'0.96',offset:0.3},
    {opacity:1,translate:'0 0',scale:'1',offset:0.42},
-   {opacity:1,translate:'0 0',scale:'1',offset:0.84},
+   {opacity:1,translate:'0 0',scale:'1',offset:0.90},
    {opacity:0,translate:(dir*22)+'px 0',scale:'1'}
   ],{duration:dur,easing:'ease-out',fill:'forwards'}));
   // tia sáng chạy dọc dải băng trong lúc giữ ngắm
@@ -13922,15 +13951,14 @@ function show(u,skillName,ult){
      easing:'ease-out',fill:'forwards'});
    anims.push(a);a.onfinish=()=>sp.remove();a.oncancel=()=>sp.remove();
   }
-  if(ult){
-   anims.push(flashEl.animate([{opacity:0.85},{opacity:0}],
-    {duration:340,easing:'ease-out'}));
-   const wrap=document.getElementById('mapWrap');
-   if(wrap)anims.push(wrap.animate([
-    {transform:'translate(0,0)'},{transform:'translate(-5px,3px)'},
-    {transform:'translate(5px,-3px)'},{transform:'translate(-3px,-2px)'},
-    {transform:'translate(0,0)'}],{duration:380,easing:'ease-out'}));
-  }
+  anims.push(flashEl.animate([{opacity:ult?0.85:0.38},{opacity:0}],
+   {duration:ult?340:240,easing:'ease-out'}));
+  const wrap=document.getElementById('mapWrap');
+  if(wrap)anims.push(wrap.animate([
+   {transform:'translate(0,0)'},
+   {transform:'translate('+(-(ult?5:2))+'px,'+(ult?3:1)+'px)'},
+   {transform:'translate('+(ult?5:2)+'px,'+(-(ult?3:1))+'px)'},
+   {transform:'translate(0,0)'}],{duration:ult?380:240,easing:'ease-out'}));
  }catch(e){}
  try{if(typeof SFX!=='undefined'&&SFX.fx)SFX.fx(ult?'dragonSkill':'boltFx');}catch(e){}
  hideTimer=setTimeout(stop,dur+40);
