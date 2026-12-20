@@ -2158,7 +2158,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   if(side==='R')ctx.scale(-1,1);
   if(fallen)ctx.rotate(['thuan','no','kyxa','thuy','y','congthanh','tronggiap','phu','chuy','songdao','hoatien','trong','thichkhach','maybanda','truongthuong'].includes(s.type)?-0.10*Math.min(1,s.fall*1.7):-1.25*Math.min(1,s.fall*1.7));
   else if(s.tilt)ctx.rotate(s.tilt);
-  {const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=false;ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction,fallen?null:s.grade,s.type);}
+  {const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=false;const _meta=window.SpriteNormalizer?window.SpriteNormalizer.sanitizeAndMeasure(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,'btl_'+s.genId+'_'+s.form):null;if(_meta)ctx.drawImage(_meta.canvas,0,0,_meta.sw,_meta.sh,-_fw/2,-_fh,_fw,_fh);else ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction,fallen?null:s.grade,s.type);}
   
   if(s.flash>performance.now()&&!fallen){
    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.75;
@@ -17351,7 +17351,9 @@ window.__SAVELOAD={saveManual,loadManual,metaOf,manualData,
 //        lưỡi vũ khí sáng thép.
 //   ★★ : giáp sáng viền vàng (điểm sáng trên giáp thành vàng kim), áo hoàng
 //        gia rực màu nhánh, vũ khí ánh vàng.
-// Giữ nguyên mặt, tay, ngựa, dáng, vũ khí và kích thước. Không vẽ hình rời.
+// ★★ khảm đúng 1 viên ngọc nhỏ trên áo ngực/mũ tùy binh chủng (★ nhỏ hơn),
+// màu ngọc riêng từng loại lính, bám pixel giáp/áo gốc. Không dấu hiệu thừa.
+// Giữ nguyên mặt, tay, ngựa, dáng, vũ khí và kích thước.
 // drawCellGraded truyền grade + type nên map, battle, thẻ map test và hoạt
 // ảnh nâng bậc dùng chung một hình.
 (function(){
@@ -17378,9 +17380,16 @@ function hsl2rgb(h,s,l){
  return[Math.round(f(h+1/3)*255),Math.round(f(h)*255),Math.round(f(h-1/3)*255)];
 }
 // Nhuộm một ô sprite theo bậc/nhánh, đệm lại dùng cho mọi khung hình.
-function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction){
+const GEM={
+ bo:[.54,.40,215],thuong:[.52,.42,155],ky:[.47,.34,275],cung:[.47,.42,130],
+ muu:[.44,.43,285],thuan:[.63,.29,200],no:[.50,.27,35],kyxa:[.48,.28,320],
+ thuy:[.48,.34,190],y:[.56,.29,145],congthanh:[.34,.47,25],
+ tronggiap:[.58,.44,220],phu:[.42,.49,15],chuy:[.45,.51,280],
+ songdao:[.50,.47,330],hoatien:[.55,.51,18],trong:[.50,.48,45],
+ thichkhach:[.50,.42,265],maybanda:[.34,.47,30],truongthuong:[.52,.42,170]};
+function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction,troopType){
  const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
-  +sx+'_'+sy+'_'+sw+'x'+sh+'_'+grade.tier+grade.branch+'_'+(faction||'');
+  +sx+'_'+sy+'_'+sw+'x'+sh+'_'+grade.tier+grade.branch+'_'+(faction||'')+'_'+(troopType||'');
  let c=CACHE[key];if(c)return c;
  c=document.createElement('canvas');c.width=sw;c.height=sh;
  const g=c.getContext('2d');
@@ -17445,6 +17454,36 @@ function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction){
  g.globalAlpha=1;g.globalCompositeOperation='source-atop';
  g.fillStyle=faction==='enemy'?'rgba(255,96,32,.14)':'rgba(24,190,170,.12)';
  g.fillRect(0,0,sw,sh);
+ // Đúng 1 viên ngọc khảm áo/mũ: tâm bám pixel giáp/áo gần điểm neo nhất
+ // của binh chủng, hình thoi nhỏ có viền vàng tối + điểm sáng, không hào quang.
+ const gem=GEM[troopType];
+ if(gem){
+  const ax=gem[0]*(sw-1),ay=gem[1]*(sh-1);
+  let bx=Math.round(ax),by=Math.round(ay),best=1e9;
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   if(mask[y*sw+x]!==1)continue;
+   const d=Math.pow((x-ax)/(sw*.17),2)+Math.pow((y-ay)/(sh*.17),2);
+   if(d<best){best=d;bx=x;by=y;}
+  }
+  if(best<4){
+   const r=tier===2?Math.max(2,Math.min(5,Math.round(Math.min(sw,sh)*.045)))
+                   :Math.max(1,Math.min(3,Math.round(Math.min(sw,sh)*.030)));
+   g.globalCompositeOperation='source-over';
+   for(let y=by-r;y<=by+r;y++)for(let x=bx-r;x<=bx+r;x++){
+    if(x<0||y<0||x>=sw||y>=sh)continue;
+    const d=Math.abs(x-bx)+Math.abs(y-by);if(d>r)continue;
+    if(px[(y*sw+x)*4+3]<24)continue; // chỉ khảm trên thân áo/mũ thật
+    let col;
+    if(d===r)col='rgb(74,48,10)'; // viền vàng tối ôm viên ngọc
+    else if(x===bx-Math.max(1,r-1)&&y===by-Math.max(1,r-1))col='rgb(255,255,255)';
+    else{
+     const l=(x<bx||y<by)?0.68:0.46; // mặt trên sáng, mặt dưới đậm
+     const c=hsl2rgb(gem[2],0.92,l);col='rgb('+c[0]+','+c[1]+','+c[2]+')';
+    }
+    g.fillStyle=col;g.fillRect(x,y,1,1);
+   }
+  }
+ }
  CACHE[key]=c;
  return c;
 }
@@ -17455,7 +17494,7 @@ drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,t
  _drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType);
  if(!tier||!gradeInfo||!gradeInfo.branch)return;
  if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return;
- const cell=gradedOutfitCell(img,sx,sy,sw,sh,gradeInfo,faction);
+ const cell=gradedOutfitCell(img,sx,sy,sw,sh,gradeInfo,faction,troopType);
  if(cell)ctx.drawImage(cell,dx,dy,dw,dh);
 };
 // Ảnh sprite lính nâng bậc cho thẻ/hoạt ảnh map test (cùng drawCellGraded).
@@ -18349,4 +18388,6 @@ window.__CLASS_CEREMONY={play,demo,openPicker,audit,close:closeAll,finish,render
   toForm:state.toForm,title:state.title,element:state.element}};
 })();
 
-</script></body></html>
+</script>
+<script src="sprite_normalizer.js"></script>
+<script>(function(){function go(){if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=window.IMG&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script></body></html>
