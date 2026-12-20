@@ -1987,7 +1987,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
  let hpLF=left.hp/left.maxHp,hpRF=right.hp/right.maxHp;
  const updPanel=()=>{$('duelHpL').style.width=(hpLF*100)+'%';
   $('duelHpR').style.width=(hpRF*100)+'%';
-  $('duelVS').innerHTML=`${lc}<span class="vs">vs</span>${rc}`;const _hl=document.getElementById('duelHpNumL'),_hr=document.getElementById('duelHpNumR');if(_hl)_hl.textContent='HP '+Math.max(0,Math.round(hpLF*left.maxHp))+'/'+left.maxHp;if(_hr)_hr.textContent='HP '+Math.max(0,Math.round(hpRF*right.maxHp))+'/'+right.maxHp;
+  $('duelVS').innerHTML=`${Math.max(0,Math.round(hpLF*left.maxHp))}<span class="vs">HP vs HP</span>${Math.max(0,Math.round(hpRF*right.maxHp))}`;const _hl=document.getElementById('duelHpNumL'),_hr=document.getElementById('duelHpNumR');if(_hl)_hl.textContent='HP '+Math.max(0,Math.round(hpLF*left.maxHp))+'/'+left.maxHp;if(_hr)_hr.textContent='HP '+Math.max(0,Math.round(hpRF*right.maxHp))+'/'+right.maxHp;
   $('duelAT').innerHTML=`<span class="vL">${left.at}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">CÔNG</span><span class="vR">${right.at}<span class="plus">+${auraBonus(right)}</span></span>`;
   $('duelDF').innerHTML=`<span class="vL">${left.df}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">THỦ</span><span class="vR">${right.df}<span class="plus">+${auraBonus(right)}</span></span>`;
   $('duelTer').innerHTML=`<span class="vL">+${terrainAt(left.x,left.y).def}%</span><span class="lab">ĐỊA HÌNH</span><span class="vR">+${ter.def}%</span>`;};
@@ -18800,5 +18800,16 @@ window.__TEST_RADIAL_CLASS={tick};
  document.head.appendChild(css);
  window.__SOLO_GENERALS={solo};
 })();
+</script>
+<script>
+// ===== HP BATTLE SOLO RO RANG (TINA 2026-12-21) =====
+// Tuong di 1 minh van HP10: so lon giua battle la HP that (10 vs 6),
+// khong phai so tuong 1 vs 1. Panel du bao an khi battle dang chay.
+(function(){'use strict';const css=document.createElement('style');
+css.textContent='body:has(#duel.on) #panel{visibility:hidden!important}'+
+'.duelHpNum{font-size:15px!important;height:19px!important;line-height:19px!important}'+
+'#duelVS .vs{font-size:15px!important;letter-spacing:.5px}'+
+'@media (max-width:420px){#duelVS{font-size:42px!important}#duelVS .vs{font-size:13px!important;margin:0 4px!important}}';
+document.head.appendChild(css);window.__SOLO_HP_BATTLE=true;})();
 </script>
 </body></html>
