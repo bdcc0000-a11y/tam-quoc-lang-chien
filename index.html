@@ -7903,6 +7903,7 @@ window.__COMPACT_STORY={fitApp};
 
 </script><script src="map_assets_bundle.js"></script>
 <script src="MapChunkRenderer.js"></script>
+<script src="skill_icons_bundle.js"></script>
 <script>
 // ===== MAP RỘNG CHƯƠNG 1-5 (gấp ~5 lần) — BẢN CHÍNH THỨC (2026-12-19) =====
 // TINA: "tạm ổn rồi, trên vòng tròn menu thiếu ! chi tiết tướng hoặc lính,
@@ -10895,7 +10896,7 @@ function renderDetail(){
    const nodes=NODES.filter(n=>n.br===br.id);
    const spentBr=nodes.reduce((s,n)=>s+(ex.talent[n.id]||0),0);
    const maxBr=nodes.reduce((s,n)=>s+n.max,0);
-   const pos=n=>[28+n.x*56,22+n.y*38];
+   const pos=n=>[28+n.x*56,24+n.y*48];
    const lines=nodes.flatMap(n=>n.req.map(([rid])=>{
     const a=pos(NODE[rid]),b=pos(n);
     const open=(ex.talent[rid]||0)>0;
@@ -10914,8 +10915,8 @@ function renderDetail(){
      (can?'<span class="up">⇪</span>':'')+
      '<span class="rk">'+r+'/'+n.max+'</span></button>';
    }).join('');
-   return '<div class="branch"><div class="bhead">'+br.name+' '+spentBr+'/'+maxBr+'</div>'+
-    '<div class="tree"><svg viewBox="0 0 168 188" preserveAspectRatio="none">'+lines+'</svg>'+
+   return '<div class="branch '+br.id+'"><div class="bhead">'+br.name+' '+spentBr+'/'+maxBr+'</div>'+
+    '<div class="tree"><svg viewBox="0 0 168 252" preserveAspectRatio="none">'+lines+'</svg>'+
     btns+'</div></div>';
   }).join('');
   const n=NODE[selNode]||NODES[0];
@@ -10966,6 +10967,7 @@ function renderDetail(){
    renderDetail();});
  const rs=document.getElementById('talRespec');
  if(rs)rs.onclick=()=>{if(respec(ex.gen))renderDetail();};
+ try{if(window.SkillIcons)SkillIcons.upgradeTalentCard(document.getElementById('talentCard'),ex.gen);}catch(e){}
 }
 function showDetail(u,tab){
  if(!u)return;
@@ -12551,7 +12553,8 @@ function showSkillList(u){
     'border-radius:11px;border:1.5px solid '+(s.slot.startsWith('ult')?'#ffd873':'#cfd3ee')+';'+
     'background:'+(locked?'rgba(40,40,60,.55)':'rgba(30,32,80,.75)')+';color:#fff;'+
     (dis?'opacity:.5;':'')+'font-family:inherit">'+
-    '<b style="color:#ffe9a8">'+(locked?'🔒 ':(FX_ICON[s.fx]||'✦')+' ')+esc(s.name)+'</b>'+
+    (window.SkillIcons?'<span style="float:left;margin:1px 9px 2px 0;'+(locked?'filter:grayscale(.85) brightness(.5)':'')+'">'+SkillIcons.iconSpan(SkillIcons.resolveSkill(s,u.genId).key,34)+'</span>':'')+
+    '<b style="color:#ffe9a8">'+(locked?'🔒 ':'')+esc(s.name)+'</b>'+
     (s.rank>1?' <span style="color:#8fe388">cấp '+s.rank+'</span>':'')+
     ' <span style="float:right;font-size:12px">'+s.mp+' MP'+
     (cd>0?' · hồi '+cd+' lượt':'')+'</span><br>'+
@@ -13806,7 +13809,7 @@ function show(u,skillName,ult){
   (enemy?'left:20px;text-align:left':'right:20px;text-align:right');
  genEl.textContent=u.name;
  genEl.style.color=acc;
- skillEl.textContent=skillName;
+ try{skillEl.innerHTML=(window.SkillIcons?SkillIcons.iconSpan(SkillIcons.resolveSkill({name:skillName,slot:ult?'ultC':undefined},u.genId).key,ult?40:34)+' ':'')+skillName.replace(/&/g,'&amp;').replace(/</g,'&lt;');}catch(e){skillEl.textContent=skillName;}
  tagEl.textContent=ult?'★ TUYỆT KỸ ULT ★':(enemy?'KỸ NĂNG ĐỊCH':'KỸ NĂNG');
  tagEl.style.background='linear-gradient(90deg,'+acc+',#c9820e)';
  root.classList.add('on');
