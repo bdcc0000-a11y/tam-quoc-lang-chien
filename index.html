@@ -12164,7 +12164,22 @@ function enemyLevel(gen){
  // chương 6-10: cấp địch theo số chương thật (6-8 chung, 9-10 đầu
  // tuyến phe) để địch tăng cây + chuyển chức Lv10 như người chơi,
  // không theo region bản đồ (region nhảy 4/6/5/3/2 làm cấp tụt)
- if(ch){const num=ch.route==='common'?ch.pos:ch.pos+8;
+ if(ch){const num=ch.route==='common'?ch.pos:ch.pos+5;
+  // Chương 8-10 ba phe (TINA 2026-12-22): boss chạm Lv20 hiện dạng
+  // chuyển chức lần 2, tướng địch phụ Lv15-18. Boss = tướng địch đầu
+  // danh sách chương; phụ tăng dần theo chương + vị trí trong đội địch.
+  if(ch.route!=='common'&&num>=8){
+   const cfg=ch._triCfg;
+   const bosses=cfg?[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss]:[];
+   if(bosses.includes(gen))return 20;
+   const foes=cfg?[...(cfg.s1Enemies||[]),...(cfg.s2Enemies||[]),
+     ...(cfg.s3Enemies||[]),...(cfg.s3Wave||[])]
+    :[...(ch.enemies||[]),...((ch.reinforce&&ch.reinforce.list)||[])];
+   const idx=foes.findIndex(e=>e.id===gen);
+   if(!cfg&&idx===0)return 20;
+   if(idx>=0)return Math.min(18,15+(num-8)+Math.min(1,idx%2));
+   return 15+(num-8);
+  }
   if(num>=6)return Math.min(MAX_LV,Math.round(1+(num-1)*1.1)+(['zhangbao','zhangjiao','lubu','yuanshao','taothuan','xiahouyuan','xuhuang','zhangliao','caocao','guanyu','liubei','lumeng','huangzhong','machao','zhaoyun','zhangfei'].includes(gen)?2:0));}
  // chỉ boss chính mới +2 cấp/mở skill cây sớm, tướng địch thường theo tiến trình
  const boss=['zhangbao','zhangjiao','lubu','yuanshao','taothuan',
