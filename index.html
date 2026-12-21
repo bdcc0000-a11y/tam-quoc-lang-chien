@@ -15254,7 +15254,7 @@ function buildData(){
     props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.1,ty:y+.06,scale:denseForest?.72+hash(x,y,42)*.2:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
    if(!denseForest&&hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
   }else if(t==='f'){
-   const peach=(info.route==='common'&&info.pos===1&&y>=18)||
+   const peach=(info.route==='common'&&info.pos===1&&y>=(curChapter()&&curChapter()._dualStage40x64?52:18))||
     (info.route==='shu'&&info.pos===1);
    if(peach){
     props.push({type:'peach_tree',tx:x,ty:y+.04,scale:.95+hash(x,y,12)*.15,flipX:hash(x,y,16)>.5});

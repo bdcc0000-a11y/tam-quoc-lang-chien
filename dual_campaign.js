@@ -1,5 +1,5 @@
 /* ============================================================================
- * Tam Quoc Lang Chien — Unified Dual-Stage 40x64 Epic Campaign Engine (Maps 2-5)
+ * Tam Quoc Lang Chien — Unified Dual-Stage 40x64 Epic Campaign Engine (Maps 1-5)
  * ----------------------------------------------------------------------------
  * Powers 4 seamless Dual-Stage 40x64 Chapters leading into the 3-Faction Split:
  *  - Map 2 (40x64): 2-1 Tien Don Trai Go (Truong Bao) -> 2-2 That Tinh Dan (Truong Giac)
@@ -345,9 +345,112 @@ function buildMap5Props(){
 }
 
 // ============================================================================
-// CHAPTER CONFIG DEFINITIONS (MAPS 2, 3, 4, 5)
+// CHAPTER CONFIG DEFINITIONS (MAPS 1, 2, 3, 4, 5)
 // ============================================================================
+
+// ============================================================================
+// MAP 1 (40x64): 1-1 Vuon Dao & Lang U Chau -> 1-2 Trai Khan Vang Bac Song
+// ============================================================================
+function buildMap1Grid(){
+  const {g, set, rect, blob, roadTo, done} = makeGrid();
+  rect(0, 0, MW, 3, 'm'); rect(0, 0, 3, MH, 'm'); rect(MW - 3, 0, 3, MH, 'm');
+  rect(0, 30, MW, 3, 'm'); rect(18, 29, 5, 6, 'r');
+  set(17, 31, 'w'); set(23, 31, 'w');
+  // 1-1: vuon dao phia nam, lang giua, song 3 cau
+  for (let x = 3; x < MW - 3; x++) {
+    const dy = Math.round(Math.sin(x * 0.18 + 1));
+    set(x, 47 + dy, '~'); set(x, 48 + dy, '~');
+  }
+  for (const bx of [10, 20, 30]) for (let y = 45; y <= 50; y++) {
+    if (g[y][bx] === '~') set(bx, y, '=');
+    if (bx === 20) { if (g[y][19] === '~') set(19, y, '='); if (g[y][21] === '~') set(21, y, '='); }
+  }
+  blob(7, 57, 3, 'f'); blob(33, 57, 3, 'f'); blob(7, 41, 3, 'f'); blob(33, 41, 3, 'f');
+  blob(14, 53, 2, 'f'); blob(26, 53, 2, 'f');
+  rect(19, 33, 3, 29, 'r');
+  for (const bx of [10, 20, 30]) for (let y = 45; y <= 50; y++) if (g[y][bx] === '~') set(bx, y, '=');
+  roadTo(20, 58, 10, 50); roadTo(20, 58, 30, 50);
+  roadTo(10, 45, 14, 37); roadTo(30, 45, 26, 37); roadTo(14, 37, 26, 37);
+  set(15, 57, 'v'); set(25, 57, 'v'); set(20, 54, 'v'); set(10, 44, 'v'); set(30, 44, 'v'); set(20, 40, 'v');
+  set(20, 35, 'c'); set(14, 37, 'c'); set(26, 37, 'c');
+  // 1-2: doi bac, trai Khan Vang, dai chi huy Truong Bao
+  blob(6, 24, 3, 'f'); blob(34, 24, 3, 'f'); blob(6, 12, 2, 'm'); blob(34, 12, 2, 'm');
+  blob(15, 18, 2, 'f'); blob(25, 18, 2, 'f');
+  rect(15, 3, 11, 7, 'p'); rect(19, 9, 3, 23, 'r');
+  roadTo(20, 27, 12, 21); roadTo(20, 27, 28, 21);
+  roadTo(12, 21, 14, 10); roadTo(28, 21, 26, 10);
+  set(20, 5, 'c'); set(14, 10, 'c'); set(26, 10, 'c'); set(12, 21, 'c'); set(28, 21, 'c'); set(20, 26, 'v');
+  for (let y = 29; y <= 35; y++) for (let x = 19; x <= 21; x++) if (g[y][x] === 'm' || g[y][x] === 'w') g[y][x] = 'r';
+  return done();
+}
+function buildMap1Props(){
+  const P = [], add = (type, tx, ty, scale = 1.0, flipX = false) => P.push({type, tx, ty, scale, flipX});
+  for (const [px, py] of [[6,56],[8,58],[6,60],[32,56],[34,58],[32,60],[13,52],[27,52],[16,60],[24,60]])
+    add('peach_tree', px, py, 1.05, px > 20);
+  add('inn_tavern', 14.5, 57.2, 1.05); add('market_stall', 25.5, 57.2, 0.95, true);
+  add('stone_well', 20, 54, 0.95); add('horse_stable', 17.5, 59.2, 1.0);
+  add('wheat_field', 11.5, 59.5, 1.12); add('wheat_field', 28.5, 59.5, 1.12, true);
+  add('river_dock', 15.5, 48.4, 1.05); add('river_dock', 24.5, 48.4, 1.05, true);
+  add('small_boat', 16.2, 48.8, 0.92); add('small_boat', 23.8, 48.6, 0.92, true);
+  for (const [wx, wy] of [[7,46],[13,49],[27,49],[33,46]]) add('willow_tree', wx, wy, 1.02, wx > 20);
+  add('treasure_chest', 6, 52, 1.0); add('treasure_chest', 33, 43, 1.0, true);
+  add('broken_cart', 17.5, 43.5, 0.95); add('caltrop_trap', 20, 42, 1.0);
+  for (const px of [15, 16.5, 23.5, 25]) add('palisade_h', px, 38.2, 1.0);
+  add('palisade_gate', 20, 38.2, 1.08); add('command_tent', 20, 34.4, 1.08);
+  add('war_drum', 17.8, 36.2, 0.96); add('banner_camp', 22.3, 36.2, 0.95, true);
+  add('torch_post', 18.2, 37.8, 0.95); add('torch_post', 21.8, 37.8, 0.95, true);
+  add('fortress_gate', 20, 31.0, 1.15); add('castle_wall', 16.5, 31.2, 1.05); add('castle_wall', 23.5, 31.2, 1.05);
+  add('stone_well', 20, 26, 0.95);
+  add('beacon_tower', 11, 21, 1.05); add('beacon_tower', 29, 21, 1.05, true);
+  add('ballista', 18.2, 16.6, 0.98); add('ballista', 21.8, 16.6, 0.98, true);
+  add('treasure_chest', 32, 12, 1.0, true);
+  for (const [dx, dy] of [[9,25],[31,25],[14,14],[26,14]]) add('dead_tree', dx, dy, 1.0, dx > 20);
+  add('command_tent', 20, 4.8, 1.18); add('banner_camp', 16.5, 6.2, 1.0); add('banner_camp', 23.5, 6.2, 1.0, true);
+  add('brazier_fire', 17.6, 8.2, 0.95); add('brazier_fire', 22.4, 8.2, 0.95, true);
+  add('weapon_rack', 15.5, 9.4, 0.95); add('supply_cart', 24.5, 9.4, 0.95, true);
+  return P;
+}
+
 const DUAL_CHAPTERS = {
+  1: {
+    pos: 1,
+    title: 'Chương 1 — Vườn Đào Kết Nghĩa (1-1 → 1-2)',
+    sub: 'Bản đồ kép 40×64: Cứu làng U Châu hạ Trình Viễn Chí → Vượt cổng bắc phá trại hạ Trương Bảo!',
+    turns: 60, reward: 2000,
+    stage1Theme: 'autumn', stage2Theme: 'autumn',
+    stage1Label: 'Làng U Châu', stage2Label: 'Trại Khăn Vàng',
+    stage1Boss: 'trinhvienchi', stage2Boss: 'zhangbao',
+    gateHint: '🔒 MAP 1-2: Hạ Trình Viễn Chí mở Cổng Bắc',
+    unlockTitle: 'MAP 1-2 MỞ KHÓA: TRẠI KHĂN VÀNG!',
+    unlockSub: 'Làng U Châu đã yên! Toàn quân tiếp tế (+4 HP, +250 vàng) — Kéo thẳng lên bắc phá trại hạ Trương Bảo!',
+    unlockGold: 250, panTarget: [20, 6],
+    obj1: '[1-1] Vượt sông cứu làng U Châu, hạ Trình Viễn Chí (Boss 1-1) để mở Cổng Bắc tiến lên Map 1-2!',
+    obj2: '[1-2] Phá trại Khăn Vàng trên đồi bắc, hạ Trương Bảo tại đài chỉ huy!',
+    slots: [[20,59],[18,60],[22,60],[20,61],[19,58],[21,58],[17,59]],
+    zone: [15, 56, 25, 62],
+    buildGrid: buildMap1Grid, buildProps: buildMap1Props,
+    stage1Enemies: [
+      {id:'dengmou', x:10, y:44, troops:['bo','thuong']},
+      {id:'batai', x:30, y:44, troops:['bo','cung']},
+      {id:'trinhvienchi', x:20, y:35, troops:['ky','bo','cung']},
+    ],
+    stage2Enemies: [
+      {id:'caothang', x:12, y:21, troops:['ky','bo']},
+      {id:'truongmanthanh', x:28, y:21, troops:['muu','cung']},
+      {id:'zhangliang', x:20, y:14, troops:['muu','thuong']},
+      {id:'zhangbao', x:20, y:5, troops:['muu','cung','bo']},
+    ],
+    interactables: [
+      {id:'c1_w', type:'chest', x:6, y:52, stage:1, gold:200, label:'Rương Báu Vườn Đào'},
+      {id:'c1_e', type:'chest', x:33, y:43, stage:1, gold:200, label:'Rương Báu Bến Sông'},
+      {id:'w1_s', type:'well',  x:20, y:54, stage:1, heal:4, label:'Giếng Làng U Châu'},
+      {id:'d1_1', type:'drum',  x:18, y:36, stage:1, label:'Trống Chiến Lệnh'},
+      {id:'w1_2', type:'well',  x:20, y:26, stage:2, heal:4, label:'Suối Đồi Bắc'},
+      {id:'b1_w', type:'beacon',x:11, y:21, stage:2, gold:150, label:'Đài Phong Hỏa Tây'},
+      {id:'b1_e', type:'beacon',x:29, y:21, stage:2, gold:150, label:'Đài Phong Hỏa Đông'},
+      {id:'c1_2', type:'chest', x:32, y:12, stage:2, gold:300, label:'Kho Báu Trại Khăn Vàng'},
+    ],
+  },
   2: {
     pos: 2,
     title: 'Chương 2 — Đại Chiến Khăn Vàng (2-1 → 2-2)',
