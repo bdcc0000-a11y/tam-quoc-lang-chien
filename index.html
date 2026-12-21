@@ -18850,4 +18850,49 @@ setInterval(function(){
 },1200);
 })();
 </script>
+<style id="uiV2">
+/* UI sơn mài v2 — logo dát vàng, ấn đỏ, nút/panel lacquer viền đôi */
+:root{--lac1:#2a1c10;--lac2:#17100a;--gold:#e6b85c;--gold2:#c89b4b;--cream:#f7ead0;--son:#a8321f;--son2:#6e1d10}
+#gameLogo{font-family:'TLSerif',serif!important;font-weight:900;letter-spacing:.04em;line-height:1.08;
+ background:linear-gradient(180deg,#fff8d8 0%,#ffe9a8 30%,#f6c967 55%,#e0a83e 78%,#fff0b8 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 3px 3px rgba(0,0,0,.85));position:relative}
+#titleBox{position:relative}
+#titleBox::before{content:"戰";position:absolute;top:-6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(145deg,#c03a22,#7e2110);color:#ffe9c9;font-family:'TLSerif',serif;font-size:26px;font-weight:900;
+ border:2px solid #e8c98a;border-radius:6px;transform:rotate(6deg);box-shadow:0 4px 14px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,233,201,.35);z-index:3}
+#titleBtns .btn,.btn{font-family:'TLSerif','TLSans',serif;letter-spacing:.02em;border-radius:6px!important;
+ background:linear-gradient(180deg,#3a2817,#211609 55%,#180f06)!important;color:var(--cream)!important;
+ border:1.5px solid var(--gold2)!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.85),inset 0 0 0 3px rgba(200,155,75,.28),inset 0 1px 0 rgba(255,233,168,.35),0 4px 10px rgba(0,0,0,.55)!important;
+ text-shadow:0 1px 2px #000;transition:transform .08s,filter .15s}
+#titleBtns .btn:hover,.btn:hover{filter:brightness(1.18)}
+#titleBtns .btn:active,.btn:active{transform:translateY(2px) scale(.99)}
+#titleBtns .btn.primary,.btn.primary,#p5Start{background:linear-gradient(180deg,#c8452a,#8e2812 55%,#641a0b)!important;border-color:var(--gold)!important;color:#fff6dc!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),inset 0 0 0 3px rgba(246,201,103,.4),inset 0 1px 0 rgba(255,240,200,.55),0 5px 14px rgba(0,0,0,.6),0 0 18px rgba(200,80,30,.35)!important}
+.topbar{background:linear-gradient(180deg,#33220f,#1d1207 70%,#150c04)!important;border-bottom:2px solid var(--gold2)!important;
+ box-shadow:0 2px 0 rgba(0,0,0,.8),0 6px 16px rgba(0,0,0,.45)}
+.topbar .ttl{font-family:'TLSerif',serif;color:#ffe9a8!important;text-shadow:0 1px 2px #000;letter-spacing:.01em}
+#big5Bar,.panel,[class*="sheet"],[class*="Sheet"],[class*="popup"],[class*="Popup"],[class*="modal"],[class*="Modal"]{
+ background:linear-gradient(180deg,rgba(46,32,18,.96),rgba(24,16,9,.97))!important;
+ border:1.5px solid var(--gold2)!important;border-radius:8px!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),inset 0 0 0 4px rgba(200,155,75,.16),0 10px 30px rgba(0,0,0,.65)!important;
+ backdrop-filter:blur(3px)}
+#big5Bar{margin:6px 8px 0!important}
+#scoutBar,#prepScout{border:1.5px solid rgba(200,155,75,.65)!important;border-radius:8px!important;
+ background:linear-gradient(180deg,rgba(40,28,15,.92),rgba(20,13,7,.94))!important;letter-spacing:0!important}
+button{letter-spacing:0}
+#big5Bar button{font-family:'TLSerif',serif;border-radius:6px!important}
+.radialBtn,[class*="radial"] button,[id*="radial"] button{border-radius:50%!important;
+ background:radial-gradient(circle at 35% 30%,#4a3319,#201307 75%)!important;border:2px solid var(--gold)!important;color:#ffe9a8!important;
+ box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 14px rgba(230,184,92,.45),0 4px 10px rgba(0,0,0,.6)!important}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--gold2);border-radius:3px}::-webkit-scrollbar-track{background:#17100a}
+.gold,#prepGold{color:#f6c967!important;font-family:'TLSerif',serif;text-shadow:0 1px 2px #000}
+</style>
+<script>
+(function(){function clean(){document.querySelectorAll('#titleBtns .btn,#big5Bar button,.topbar button').forEach(function(b){
+ if(b.dataset.ui2)return;var t=b.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\s+/g,' ').trim();
+ if(t&&t!==b.textContent.trim())b.textContent=t;b.dataset.ui2=1})}
+setTimeout(clean,600);setTimeout(clean,2500);setInterval(clean,2000);})();
+</script>
 </body></html>
