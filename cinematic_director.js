@@ -74,16 +74,47 @@ function themeForChapter(chOrId){
   };
 }
 
-// ---------- Safe lexical bridge for top-level const/let inside index.html ----------
+// ---------- 100% CSP-safe lexical bridge (ZERO eval!) for top-level bindings ----------
 function env(name, fallback){
   if (typeof global[name] !== 'undefined') return global[name];
-  if (global.__CINE_NO_EVAL) return fallback;
-  try { return (0, eval)(name); } catch(e){ return fallback; }
+  switch (name) {
+    case 'alive':                return typeof alive !== 'undefined' ? alive : fallback;
+    case 'applyChoice':          return typeof applyChoice !== 'undefined' ? applyChoice : fallback;
+    case 'B':                    return typeof B !== 'undefined' ? B : fallback;
+    case 'camX':                 return typeof camX !== 'undefined' ? camX : fallback;
+    case 'camY':                 return typeof camY !== 'undefined' ? camY : fallback;
+    case 'chapterEvent':         return typeof chapterEvent !== 'undefined' ? chapterEvent : fallback;
+    case 'classFormOf':          return typeof classFormOf !== 'undefined' ? classFormOf : fallback;
+    case 'classPortraitStyle':   return typeof classPortraitStyle !== 'undefined' ? classPortraitStyle : fallback;
+    case 'curChapter':           return typeof curChapter !== 'undefined' ? curChapter : fallback;
+    case 'ENEMY_DEFS':           return typeof ENEMY_DEFS !== 'undefined' ? ENEMY_DEFS : fallback;
+    case 'executeAttack':        return typeof executeAttack !== 'undefined' ? executeAttack : fallback;
+    case 'G':                    return typeof G !== 'undefined' ? G : fallback;
+    case 'GENS':                 return typeof GENS !== 'undefined' ? GENS : fallback;
+    case 'portraitFormOfBattle': return typeof portraitFormOfBattle !== 'undefined' ? portraitFormOfBattle : fallback;
+    case 'portraitStyle':        return typeof portraitStyle !== 'undefined' ? portraitStyle : fallback;
+    case 'renderDlg':            return typeof renderDlg !== 'undefined' ? renderDlg : fallback;
+    case 'save':                 return typeof save !== 'undefined' ? save : fallback;
+    case 'show':                 return typeof show !== 'undefined' ? show : fallback;
+    case 'showPrep':             return typeof showPrep !== 'undefined' ? showPrep : fallback;
+    case 'showStory':            return typeof showStory !== 'undefined' ? showStory : fallback;
+    case 'startBattle':          return typeof startBattle !== 'undefined' ? startBattle : fallback;
+    case 'tile':                 return typeof tile !== 'undefined' ? tile : fallback;
+    case 'UI':                   return typeof UI !== 'undefined' ? UI : fallback;
+    default:                     return fallback;
+  }
 }
 function setEnv(name, val){
   global[name] = val;
-  if (global.__CINE_NO_EVAL) return;
-  try { (0, eval)(name + ' = window.' + name + ';'); } catch(e){}
+  try {
+    switch (name) {
+      case 'chapterEvent':  if (typeof chapterEvent !== 'undefined') chapterEvent = val; break;
+      case 'executeAttack': if (typeof executeAttack !== 'undefined') executeAttack = val; break;
+      case 'renderDlg':     if (typeof renderDlg !== 'undefined') renderDlg = val; break;
+      case 'showStory':     if (typeof showStory !== 'undefined') showStory = val; break;
+      case 'startBattle':   if (typeof startBattle !== 'undefined') startBattle = val; break;
+    }
+  } catch(e){}
 }
 function $(id){ return document.getElementById(id); }
 

@@ -15221,24 +15221,24 @@ function themeFor(info){
  return'autumn';}
 let renderer=null,dataKey='',gridOn=true,loadStarted=false,baseProps=[];
 function buildData(){
- const key=chapterKey()+'_'+W+'x'+H+'_'+MAP.join('/');
+ const key=chapterKey()+'_'+((curChapter()&&curChapter()._activeTheme)||'')+'_'+W+'x'+H+'_'+MAP.join('/');
  if(renderer&&dataKey===key)return renderer;
  seedBase=[...chapterKey()].reduce((a,c)=>a+c.charCodeAt(0)*131,7);
- const info=chapterInfo(),theme=themeFor(info);
+ const info=chapterInfo(),theme=(curChapter()&&curChapter()._activeTheme)||themeFor(info);
  const terrainGrid=new Uint8Array(W*H),props=[];
  const T={'.':0,'f':1,'j':1,'r':2,'p':5,'~':3,'=':3,'m':4,'v':0,'c':0,'g':0,'w':5};
- const palaceAt=(info.route==='common'&&info.pos===4)?[12,14]:
+ const palaceAt=(info.route==='common'&&info.pos===4&&!(curChapter()&&curChapter()._dualStage40x64))?[12,14]:
   (info.route==='common'&&info.pos===8)?[12,14]:
   (info.route==='shu'&&info.pos===1)?[12,3]:
   (info.route==='wei'&&info.pos===2)?[12,13]:null;
  const gateTiles=new Set();
- if(info.route==='common'&&info.pos===4)[[12,10],[12,18],[8,14],[16,14]].forEach(p=>gateTiles.add(p.join(',')));
+ if(info.route==='common'&&info.pos===4&&!(curChapter()&&curChapter()._dualStage40x64))[[12,10],[12,18],[8,14],[16,14]].forEach(p=>gateTiles.add(p.join(',')));
  if(info.route==='common'&&info.pos===8)[[12,10],[12,18],[9,14],[15,14]].forEach(p=>gateTiles.add(p.join(',')));
  if(info.route==='wei'&&info.pos===2)[[12,9],[12,17],[8,13],[16,13]].forEach(p=>gateTiles.add(p.join(',')));
  if(info.route==='shu'&&info.pos===1)gateTiles.add('12,6');
  const boulderTiles=new Set();
- if(info.route==='common'&&info.pos===2)[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
- if(info.route==='common'&&info.pos===3)[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
+ if(info.route==='common'&&info.pos===2&&!(curChapter()&&curChapter()._dualStage40x64))[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
+ if(info.route==='common'&&info.pos===3&&!(curChapter()&&curChapter()._dualStage40x64))[[10,10],[14,10]].forEach(p=>boulderTiles.add(p.join(',')));
  if((info.route==='shu'&&info.pos===2)||(info.route==='wei'&&info.pos===1))
   [[10,12],[14,12]].forEach(p=>boulderTiles.add(p.join(',')));
  const denseForest=MAP.join('').split('j').length-1>300;
@@ -15296,7 +15296,7 @@ function buildData(){
     (info.route==='common'&&info.pos===8)||(info.route==='wei'&&info.pos===2);
    const chain=false; // van xich chi noi ngang giua day thuyen (block Pack3)
    // cau da 1 prop span ca 2 hang song, khong lap 2 nhip chong nhau
-   if(info.route==='common'&&info.pos===7){/* o cau van tren song: warship/chain o block Pack3 */}
+   if(info.route==='common'&&(info.pos===7||(info.pos===5&&curChapter()&&curChapter()._dualStage40x64&&y>=33))){/* o cau van tren song: warship/chain */}
    else if(!(stone&&MAP[y-1]&&MAP[y-1][x]==='='))
     props.push({type:stone?'stone_bridge':(chain?'chain_plank':'bridge'),
      tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:(chain?1.0:.725),flipX:false});
@@ -15332,7 +15332,7 @@ function buildData(){
  for(const key of boulderTiles){const[bx,by]=key.split(',').map(Number);
   if(!props.some(p=>p.type==='boulder_trap'&&Math.abs(p.tx-bx)<.1&&Math.abs(p.ty-by-.16)<.1))
    props.push({type:'boulder_trap',tx:bx,ty:by+.16,scale:.95+hash(bx,by,47)*.1,flipX:hash(bx,by,48)>.5});}
- if(info.route==='common'&&info.pos===3){
+ if(info.route==='common'&&info.pos===3&&!(curChapter()&&curChapter()._dualStage40x64)){
   // tuyen tuong + cong quan chan hem, Lu Bo dung sau cong phia bac
   props.push({type:'fortress_gate',tx:12,ty:5.62,scale:1.12,flipX:false});
   for(const wx of[7.2,9.6,14.4,16.8])
@@ -15349,7 +15349,7 @@ function buildData(){
  }
  if(theme==='city_siege'){
   // thap cong thanh ngoai tuong (trang tri, khong chan duong chinh)
-  const towers=(info.route==='common'&&info.pos===4)?[[6,9],[18,9]]:
+  const towers=(info.route==='common'&&info.pos===4&&!(curChapter()&&curChapter()._dualStage40x64))?[[6,9],[18,9]]:
    (info.route==='common'&&info.pos===8)?[[7,9],[17,9]]:
    (info.route==='wei'&&info.pos===2)?[[6,8],[18,8]]:[];
   for(const[tx2,ty2]of towers)props.push({type:'siege_tower',tx:tx2,ty:ty2,scale:1.05,flipX:tx2>12});
@@ -15361,11 +15361,11 @@ function buildData(){
   try{for(const e of(curChapter().enemies||[]))
    P3('banner_camp',e.x+.48,e.y-.34,.95,e.x>12);}catch(e){}
  }
- if(info.route==='common'&&info.pos===2){P3('spike_barricade',11,12,.95);P3('spike_barricade',13,12,.95,true);}
+ if(info.route==='common'&&info.pos===2&&!(curChapter()&&curChapter()._dualStage40x64)){P3('spike_barricade',11,12,.95);P3('spike_barricade',13,12,.95,true);}
  if(info.route==='common'&&info.pos===6){P3('spike_barricade',11,16,.95);P3('spike_barricade',13,16,.95,true);}
  if((info.route==='shu'&&info.pos===2)||(info.route==='wei'&&info.pos===1)){
   P3('spike_barricade',11,14,.95);P3('spike_barricade',13,14,.95,true);}
- if(info.route==='common'&&(info.pos===4||info.pos===8)){
+ if(info.route==='common'&&((info.pos===4&&!(curChapter()&&curChapter()._dualStage40x64))||info.pos===8)){
   P3('spike_barricade',10,9,.95);P3('spike_barricade',14,9,.95,true);}
  if(info.route==='wei'&&info.pos===2){
   P3('spike_barricade',10,8,.95);P3('spike_barricade',14,8,.95,true);}
@@ -15409,11 +15409,12 @@ function buildData(){
   }
   for(const[ax,ay]of add)terrainGrid[ay*W+ax]=2;
  }
- if(info.route==='common'&&info.pos===3){
+ if(info.route==='common'&&info.pos===3&&!(curChapter()&&curChapter()._dualStage40x64)){
   // xoa o san da le loi ngoai tuyen tuong Ho Lao (hang tuong y=6)
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)
    if(terrainGrid[y*W+x]===5&&y!==6)terrainGrid[y*W+x]=0;
  }
+ if(curChapter()&&curChapter()._customProps){for(const cp of curChapter()._customProps)props.push(cp);}
  renderer=new MapChunkRenderer({mapWidth:W,mapHeight:H,tileSize:48,terrainGrid,props,theme});
  renderer.setTheme(theme);
  baseProps=renderer.props.slice();
@@ -15576,6 +15577,7 @@ drawMap=function(){
   r.drawAtmosphere(ctx,bounds[0],bounds[1],bounds[2],bounds[3],
    performance.now()/1000,lightSourcesOf(r));
   ctx.restore();
+  if(window.__DUAL_DRAW_OVERLAY)window.__DUAL_DRAW_OVERLAY(ctx,wrap,bounds);
  }
 };
 // nut bat/tat luoi + quan tinh camera + minimap keo (giu UI cu)
@@ -18822,4 +18824,5 @@ setInterval(soloSaveFix,600);
 window.__RESTORE_TROOPS={soloSaveFix};
 })();
 </script>
+<script src="dual_campaign.js"></script>
 </body></html>

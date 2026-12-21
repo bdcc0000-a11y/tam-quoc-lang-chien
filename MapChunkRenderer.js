@@ -63,13 +63,53 @@ class MapChunkRenderer {
       banner_camp:     { baseScale: 0.62, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.92 },
       torch_post:      { baseScale: 0.56, scaleY: 1.00, zBias: 4,   shadow: 0.18, anchorY: 0.94, lightRadius: 105, flicker: true },
       ruined_char:     { baseScale: 0.72, scaleY: 1.00, zBias: -65, shadow: 0.00, anchorY: 0.74 },
+      // Pack 4 (Camp, Military & Siege Expansion)
+      command_tent:    { baseScale: 0.78, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.90 },
+      war_drum:        { baseScale: 0.58, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.92 },
+      weapon_rack:     { baseScale: 0.56, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.92 },
+      supply_cart:     { baseScale: 0.64, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.88 },
+      battering_ram:   { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.88 },
+      ballista:        { baseScale: 0.62, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.88 },
+      palisade_h:      { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.94 },
+      palisade_gate:   { baseScale: 0.76, scaleY: 1.00, zBias: 6,   shadow: 0.00, anchorY: 0.94 },
+      // Pack 5 (Village, City, Shrines & Battlefield Landmarks)
+      blacksmith:      { baseScale: 0.72, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90, lightRadius: 95, flicker: true },
+      inn_tavern:      { baseScale: 0.76, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.92, lightRadius: 110, flicker: true },
+      market_stall:    { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90 },
+      stone_well:      { baseScale: 0.56, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.90 },
+      shrine_altar:    { baseScale: 0.78, scaleY: 1.00, zBias: -8,  shadow: 0.00, anchorY: 0.86, lightRadius: 120, flicker: true },
+      stone_pagoda:    { baseScale: 0.76, scaleY: 1.00, zBias: 4,   shadow: 0.20, anchorY: 0.92 },
+      stone_lion:      { baseScale: 0.58, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.92 },
+      broken_cart:     { baseScale: 0.66, scaleY: 1.00, zBias: -68, shadow: 0.00, anchorY: 0.76 },
+      // Pack 6 (Biomes, River Docks & Road Traps)
+      bamboo_grove:    { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.92 },
+      willow_tree:     { baseScale: 0.70, scaleY: 1.00, zBias: 0,   shadow: 0.22, anchorY: 0.92 },
+      snow_pine:       { baseScale: 0.68, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.92 },
+      dead_tree:       { baseScale: 0.66, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.92 },
+      river_dock:      { baseScale: 0.76, scaleY: 1.00, zBias: -82, shadow: 0.00, anchorY: 0.66 },
+      waterfall_cliff: { baseScale: 0.84, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90 },
+      wheat_field:     { baseScale: 0.74, scaleY: 1.00, zBias: -80, shadow: 0.00, anchorY: 0.66 },
+      caltrop_trap:    { baseScale: 0.66, scaleY: 1.00, zBias: -84, shadow: 0.00, anchorY: 0.62 },
+      // Pack 7 (Special Objectives, Cavalry Camp & Biomes)
+      treasure_chest:  { baseScale: 0.48, scaleY: 1.00, zBias: 0,   shadow: 0.16, anchorY: 0.90 },
+      beacon_tower:    { baseScale: 0.74, scaleY: 1.00, zBias: 4,   shadow: 0.20, anchorY: 0.92, lightRadius: 155, flicker: true },
+      horse_stable:    { baseScale: 0.74, scaleY: 1.00, zBias: 0,   shadow: 0.00, anchorY: 0.90 },
+      archery_target:  { baseScale: 0.62, scaleY: 1.00, zBias: 0,   shadow: 0.16, anchorY: 0.90 },
+      stone_stele:     { baseScale: 0.56, scaleY: 1.00, zBias: 0,   shadow: 0.18, anchorY: 0.92 },
+      desert_rock:     { baseScale: 0.72, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.90 },
+      palm_jungle:     { baseScale: 0.70, scaleY: 1.00, zBias: 0,   shadow: 0.20, anchorY: 0.92 },
+      stone_lantern:   { baseScale: 0.52, scaleY: 1.00, zBias: 4,   shadow: 0.16, anchorY: 0.94, lightRadius: 115, flicker: true },
     };
   }
 
   _normalizeProp(p) {
     const T = this.tileSize;
     const spec = (this._propSpecs && this._propSpecs[p.type]) || { zBias: 0 };
-    const isFloorish = p.type === 'bridge' || p.type === 'stone_bridge' || p.type === 'chain_plank' || p.type === 'ruined_char';
+    const isFloorish = (
+      p.type === 'bridge' || p.type === 'stone_bridge' || p.type === 'chain_plank' ||
+      p.type === 'ruined_char' || p.type === 'river_dock' || p.type === 'wheat_field' ||
+      p.type === 'caltrop_trap' || p.type === 'broken_cart'
+    );
     return {
       type: p.type,
       wx: p.wx !== undefined ? p.wx : ((p.tx || 0) + 0.5) * T,
@@ -130,9 +170,35 @@ class MapChunkRenderer {
       ['small_boat', 'small_boat.png'], ['siege_tower', 'siege_tower.png'],
       ['spike_barricade', 'spike_barricade.png'], ['banner_camp', 'banner_camp.png'],
       ['torch_post', 'torch_post.png'], ['ruined_char', 'ruined_char.png'],
+      // Pack 4 (Military & Siege)
+      ['command_tent', 'command_tent.png'], ['war_drum', 'war_drum.png'],
+      ['weapon_rack', 'weapon_rack.png'], ['supply_cart', 'supply_cart.png'],
+      ['battering_ram', 'battering_ram.png'], ['ballista', 'ballista.png'],
+      ['palisade_h', 'palisade_h.png'], ['palisade_gate', 'palisade_gate.png'],
+      // Pack 5 (Village, City & Shrines)
+      ['blacksmith', 'blacksmith.png'], ['inn_tavern', 'inn_tavern.png'],
+      ['market_stall', 'market_stall.png'], ['stone_well', 'stone_well.png'],
+      ['shrine_altar', 'shrine_altar.png'], ['stone_pagoda', 'stone_pagoda.png'],
+      ['stone_lion', 'stone_lion.png'], ['broken_cart', 'broken_cart.png'],
+      // Pack 6 (Biomes, River Docks & Traps)
+      ['bamboo_grove', 'bamboo_grove.png'], ['willow_tree', 'willow_tree.png'],
+      ['snow_pine', 'snow_pine.png'], ['dead_tree', 'dead_tree.png'],
+      ['river_dock', 'river_dock.png'], ['waterfall_cliff', 'waterfall_cliff.png'],
+      ['wheat_field', 'wheat_field.png'], ['caltrop_trap', 'caltrop_trap.png'],
+      // Pack 7 (Special Objectives & Biomes)
+      ['treasure_chest', 'treasure_chest.png'], ['beacon_tower', 'beacon_tower.png'],
+      ['horse_stable', 'horse_stable.png'], ['archery_target', 'archery_target.png'],
+      ['stone_stele', 'stone_stele.png'], ['desert_rock', 'desert_rock.png'],
+      ['palm_jungle', 'palm_jungle.png'], ['stone_lantern', 'stone_lantern.png'],
     ];
 
     const srcMap = this.assetSources || (typeof window !== 'undefined' ? window.MAP_ASSET_URIS : null);
+    if (srcMap) {
+      const known = new Set(keys.map(k => k[0]));
+      for (const extra of Object.keys(srcMap)) {
+        if (!known.has(extra)) keys.push([extra, extra + '.png']);
+      }
+    }
 
     return Promise.all(keys.map(([key, filename]) => new Promise((resolve) => {
       const src = (srcMap && srcMap[key]) ? srcMap[key] : (this.assetBasePath + filename);

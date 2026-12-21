@@ -145,10 +145,30 @@ function sanitizeAndMeasure(img, sx, sy, sw, sh, cacheKey){
   return meta;
 }
 
-// Safe lookup that finds BOTH window.X AND top-level `const`/`let` declarations from earlier <script> tags
+// 100% CSP-safe lookup (ZERO eval!) that reads BOTH window.X AND top-level const/let/function bindings
 function env(name, fallback){
   if (global[name] !== undefined) return global[name];
-  try { return (0, eval)(name); } catch(e) { return fallback; }
+  switch (name) {
+    case 'drawSprite':          return typeof drawSprite !== 'undefined' ? drawSprite : fallback;
+    case 'GENS':                return typeof GENS !== 'undefined' ? GENS : fallback;
+    case 'IMG':                 return typeof IMG !== 'undefined' ? IMG : fallback;
+    case 'SPRITE_KEYS':         return typeof SPRITE_KEYS !== 'undefined' ? SPRITE_KEYS : fallback;
+    case 'CLASS_BATTLE_KEYS':   return typeof CLASS_BATTLE_KEYS !== 'undefined' ? CLASS_BATTLE_KEYS : fallback;
+    case 'SPW':                 return typeof SPW !== 'undefined' ? SPW : fallback;
+    case 'SPH':                 return typeof SPH !== 'undefined' ? SPH : fallback;
+    case 'CBW':                 return typeof CBW !== 'undefined' ? CBW : fallback;
+    case 'CBH':                 return typeof CBH !== 'undefined' ? CBH : fallback;
+    case 'W':                   return typeof W !== 'undefined' ? W : fallback;
+      case 'B':                   return typeof B !== 'undefined' ? B : fallback;
+      case 'tile':                return typeof tile !== 'undefined' ? tile : fallback;
+    case 'classFormOf':         return typeof classFormOf !== 'undefined' ? classFormOf : fallback;
+    case 'spriteRowOf':         return typeof spriteRowOf !== 'undefined' ? spriteRowOf : fallback;
+    case 'factionBase':         return typeof factionBase !== 'undefined' ? factionBase : fallback;
+    case 'drawClassAura':       return typeof drawClassAura !== 'undefined' ? drawClassAura : fallback;
+    case 'drawGradeMark':       return typeof drawGradeMark !== 'undefined' ? drawGradeMark : fallback;
+    case '__classSpriteCell':   return typeof __classSpriteCell !== 'undefined' ? __classSpriteCell : fallback;
+    default:                    return fallback;
+  }
 }
 
 // Install drop-in normalizer wrapping drawSprite() for ALL 60 generals
@@ -218,9 +238,6 @@ function install(opts){
     // Recover tile size T cleanly regardless of drawTopDown's legacy 1.84x vs 1.24x multiplier!
     const tileVal = env('tile', 0);
     const T = (typeof tileVal === 'number' && tileVal > 12) ? tileVal : (size / 1.24);
-    // Map rộng: cy là TÂM Ô (drawTopDown) và lớp căn ô cũ không chạy qua
-    // normalizer — neo chân/đế ở tâm ô +0.08 ô, thân 0.82 ô để tướng
-    // không chồng quân ô dưới. Map nhỏ/test giữ neo cũ cy+0.40 ô.
     const wVal = env('W', 0), fnB = env('B', null);
     let wideMap = false;
     try { wideMap = wVal >= 20 && typeof fnB === 'function' && !!fnB() && !fnB().test; } catch(e){}
@@ -270,10 +287,11 @@ function install(opts){
     }
   };
 
-  // Reassign global drawSprite (both window property and top-level function binding)
+  // Reassign global drawSprite (100% CSP-safe, zero eval!)
   global.drawSprite = wrapped;
-  try { (0, eval)('drawSprite = window.drawSprite;'); } catch(e){}
+  try { if (typeof drawSprite !== 'undefined') drawSprite = wrapped; } catch(e){}
   global.__SPRITE_NORM_INSTALLED = true;
+  if (global.SpriteNormalizer) global.SpriteNormalizer.wrappedDraw = wrapped;
   return true;
 }
 
@@ -288,6 +306,6 @@ function stats(){
   return { cachedCells: cells, totalCleanedPx, minBodyH, maxBodyH };
 }
 
-global.SpriteNormalizer = { sanitizeAndMeasure, install, stats, clearCache: () => CELL_CACHE.clear() };
+global.SpriteNormalizer = { sanitizeAndMeasure, install, stats, wrappedDraw: null, clearCache: () => CELL_CACHE.clear() };
 try { install(); } catch(e){}
 })(typeof window !== 'undefined' ? window : globalThis);
