@@ -26088,4 +26088,86 @@ global.__UI_IMPERIAL = { version: '4.1-IMPERIAL', enhanceDOM, guideSecret };
 
 
 </script>
+
+<script>
+// ===== KHOA MAP 1-3 + PHUC KICH (2026-12-21) =====
+(function(){
+'use strict';
+var DEFS={
+ tontrong:{name:'Tôn Trọng',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp từ rừng'},
+ quanhai2:{name:'Quản Hợi',title:'Mãnh Tướng Khăn Vàng',hp:30,at:12,df:9,move:5,aura:2,skill:'Hoàng Cân Phá Trận',skillDesc:'Đại đao càn quét'},
+ banhthoat2:{name:'Bành Thoát',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp hai cánh'},
+ luutich:{name:'Lưu Ích',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp sau lưng'},
+ hanxiem:{name:'Hàn Xiêm',title:'Tướng Khăn Vàng',hp:29,at:12,df:8,move:5,aura:2,skill:'Hoàng Cân Xung Phong',skillDesc:'Xung phong phá đội hình'},
+ hoangthieu:{name:'Hoàng Thiệu',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
+ dongminh:{name:'Đổng Mân',title:'Tướng Tây Lương',hp:29,at:11,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
+ nguuphu:{name:'Ngưu Phụ',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:5,aura:2,skill:'Tây Lương Xung Phong',skillDesc:'Xung phong hẻm núi'},
+ tuvinh:{name:'Từ Vinh',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:6,aura:2,skill:'Kỵ Binh Truy Kích',skillDesc:'Kỵ binh truy kích sau lưng'}
+};
+try{for(var k in DEFS)if(!ENEMY_DEFS[k])ENEMY_DEFS[k]=DEFS[k];}catch(e){}
+var AMB={
+1:[{id:'a1w',gen:'tontrong',x:6,y:50,troops:['bo','thuong','cung'],turn:4,text:'Tôn Trọng dẫn quân Khăn Vàng nấp rừng tây đánh úp sau lưng!'},
+   {id:'a1e',gen:'banhthoat2',x:33,y:42,troops:['ky','bo','cung'],anyY:46,text:'Bành Thoát vòng bến sông đông ập vào cánh phải!'},
+   {id:'a1n',gen:'quanhai2',x:8,y:28,troops:['bo','thuong','ky'],anyY:34,text:'Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!'}],
+2:[{id:'a2w',gen:'luutich',x:6,y:52,troops:['bo','thuong','cung'],turn:4,text:'Lưu Ích nấp rừng trúc tây đánh úp sau lưng!'},
+   {id:'a2e',gen:'hanxiem',x:33,y:44,troops:['ky','bo','thuong'],anyY:48,text:'Hàn Xiêm vòng bến sông đông đánh vào cánh phải!'},
+   {id:'a2n',gen:'hoangthieu',x:30,y:24,troops:['muu','cung','bo'],anyY:30,text:'Hoàng Thiệu giữ đường lên Thánh Đàn, phục binh hai cánh ập ra!'}],
+3:[{id:'a3w',gen:'dongminh',x:8,y:52,troops:['ky','bo','thuong'],turn:4,text:'Đổng Mân dẫn kỵ Tây Lương vòng hẻm tây đánh úp sau lưng!'},
+   {id:'a3e',gen:'nguuphu',x:32,y:44,troops:['bo','thuong','cung'],anyY:48,text:'Ngưu Phụ nấp hẻm đông Tỷ Thủy Quan ập vào cánh phải!'},
+   {id:'a3n',gen:'tuvinh',x:28,y:24,troops:['ky','ky','cung'],anyY:30,text:'Từ Vinh dẫn kỵ binh chặn đường lên Hổ Lao Quan!'}]
+};
+function banner(t){try{toast('🪤 Phục kích! '+t);}catch(e){}}
+function free(x,y){var occ={};B().units.forEach(function(u){if(!u.dead)occ[u.x+','+u.y]=1;});
+ for(var r=0;r<7;r++)for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){
+  var nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||occ[nx+','+ny])continue;
+  if(MAP[ny]&&(MAP[ny][nx]==='~'||MAP[ny][nx]==='m'))continue;return[nx,ny];}return[x,y];}
+function spawn(ev){
+ var pos=free(ev.x,ev.y);
+ var u=enemyUnit({id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops});
+ u.maxHp=10;u.hp=10;u.cd=2;u._active=true;u._ambush=true;u._home={x:pos[0],y:pos[1]};
+ B().units.push(u);
+ var before=B().units.length;
+ addEnemyTroops(B().units,{id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops},[[pos[0],pos[1]]]);
+ // dam bao dung 3 linh
+ var added=B().units.slice(before);
+ while(added.length>3){var rm=added.pop();B().units.splice(B().units.indexOf(rm),1);}
+ for(var i=before;i<B().units.length;i++){var t=B().units[i];t.maxHp=10;t.hp=10;t._active=true;t._ambush=true;t._home={x:t.x,y:t.y};}
+ banner(ev.text+' (1 tướng + 3 lính)');
+ try{save();}catch(e){}
+}
+function tick(){
+ try{
+  if(!G||!B()||B().test||B().prep||B().over)return;
+  var ch=curChapter();if(!ch||ch.route!=='common'||!AMB[ch.pos])return;
+  var b=B();if(!b._amb123)b._amb123={fired:{},warned:{}};
+  for(var i=0;i<AMB[ch.pos].length;i++){var ev=AMB[ch.pos][i];
+   if(b._amb123.fired[ev.id])continue;
+   var ready=(ev.turn&&b.turn>=ev.turn)||(ev.anyY&&b.units.some(function(u){return !u.dead&&u.faction==='player'&&u.general&&u.y<=ev.anyY;}));
+   var soon=(ev.turn&&b.turn===ev.turn-1)||(ev.anyY&&b.units.some(function(u){return !u.dead&&u.faction==='player'&&u.general&&u.y<=ev.anyY+6;}));
+   if(soon&&!ready&&!b._amb123.warned[ev.id]){b._amb123.warned[ev.id]=1;
+    try{toast('👁 Trinh sát: bụi khói hai cánh — coi chừng phục kích!');}catch(e){}}
+   if(ready){b._amb123.fired[ev.id]=b.turn;spawn(ev);break;}
+  }
+ }catch(e){}
+}
+setInterval(tick,700);
+window.__AMB123={AMB:AMB,tick:tick,spawn:spawn};
+// khoa map 4+
+try{
+ var _next=nextAfterResult;
+ nextAfterResult=function(){
+  try{var ch=curChapter();
+   if(G&&G.phase!=='defeat'&&ch&&ch.route==='common'&&ch.pos>=3&&!(G.pendingClass&&G.pendingClass.length)){
+    var t=document.getElementById('resultTitle'),x=document.getElementById('resultText'),btn=document.getElementById('btnResultNext');
+    if(t)t.textContent='🔒 Map 4 đang làm lại';
+    if(x)x.textContent='Bản chơi trước mở tới Map 3. Map 4 trở đi đang làm lại, anh chờ bản sau nhé!';
+    if(btn){btn.textContent='Về màn hình đầu';btn.onclick=function(){try{show('title');}catch(e){location.reload();}};}
+    try{show('result');}catch(e){}
+    return;
+   }}catch(e){}
+  return _next.apply(this,arguments);
+ };
+}catch(e){}
+})();
+</script>
 </body></html>
