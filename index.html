@@ -10980,23 +10980,24 @@ function p5RenderSheet(){
    <button id="p5Reserve" ${k===p5Lord()?'disabled':''}>${dep?'☆ Dự bị':'⭐ Ra trận'}</button>
   </div>
   <div class="sub">${dep
-   ?'Lính '+(G.hires[k]||[]).length+'/'+spec.cap+' đội — lính đặc trưng của '+g.name+', bấm +/− để đổi.'
+   ?'Lính '+(G.hires[k]||[]).length+'/'+spec.cap+' đội'
    :'Tướng dự bị — bấm ⭐ Ra trận để đưa vào vùng xuất phát.'}</div>
-  ${dep?`<div class="sub" style="margin-top:6px"><b>🛡 Đạo quân thân binh của ${g.name}</b> — loại quân của chính tướng, quyết khắc chế/tầm đánh. Đổi trước khi bắt đầu trận; giá là chênh lệch so mặc định.</div>
+  ${dep?`<div class="sub" style="margin-top:6px"><b>🛡 Thân binh</b> <small>(hệ của tướng)</small></div>
   <div class="grid troops">${spec.types.map(t=>{
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const cur=bodyguardOf(k)===t,diff=bodyguardDiff(k,t)-bodyguardDiff(k,bodyguardOf(k));
-   return `<button class="cell troop" data-p5body="${t}" ${!cur&&diff>p5Avail()?'disabled':''}
-    style="cursor:pointer;color:inherit;font:inherit;${cur?'border-color:#ffd873;background:rgba(138,90,22,.45);box-shadow:0 0 0 1px #ffd873 inset':''}">
-    <div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b>${cur?' ✓':''}<br>
-    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp}<br>👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR}<br>${cur?'đang mang theo':(diff>0?'+'+diff+' vàng':diff<0?'hoàn '+(-diff)+' vàng':'không chênh vàng')}</small></div></button>`;
+   return `<div class="cell troop" data-p5body="${t}"
+    style="position:relative;cursor:pointer;color:inherit;font:inherit;${!cur&&diff>p5Avail()?'opacity:.45;':''}${cur?'border-color:#ffd873;background:rgba(138,90,22,.45);box-shadow:0 0 0 1px #ffd873 inset':''}">
+    <button class="troopInfoBtn" data-p5tinfo="${t}" title="Chi tiết lính">!</button>
+    <div class="ti"><div class="troopSpr" style="${spriteStyle(TROOPS[t].sprite+'_p',0,32)}"></div>${cur?'✓<br>':''}
+    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp} 👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR}<br>${cur?'đang mang theo':(diff>0?'+'+diff+'v':diff<0?'hoàn '+(-diff)+'v':'0v')}</small></div></div>`;
   }).join('')}</div>
-  <div class="sub" style="margin-top:6px">Đội lính thuê thêm (tối đa ${spec.cap} đội):</div>
+  <div class="sub" style="margin-top:6px"><b>Thuê thêm</b> <small>(tối đa ${spec.cap} đội)</small></div>
   <div class="grid troops">${spec.types.map(t=>{
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const n=(G.hires[k]||[]).filter(x=>x===t).length;
-   return `<div class="cell troop"><div class="ti">${TROOPS[t].icon} <b>${SHORT[t]||info.name}</b><br>
-    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp}<br>👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR} · ${info.cost}v</small></div>
+   return `<div class="cell troop" style="position:relative"><button class="troopInfoBtn" data-p5tinfo="${t}" title="Chi tiết lính">!</button><div class="ti"><div class="troopSpr" style="${spriteStyle(TROOPS[t].sprite+'_p',0,32)}"></div>
+    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp} 👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR} · ${info.cost}v</small></div>
     <div class="pmrow"><button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
     <div class="cnt">${n}</div>
     <button class="pm" data-p5inc="${t}"
@@ -11039,6 +11040,7 @@ function p5RenderSheet(){
   if(units.length)B().units=B().units.filter(u=>u!==units[units.length-1]);
   spreadBigFormation();
   SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
+ p5Sheet.querySelectorAll('[data-p5tinfo]').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.tap();window.showTroopDetail&&window.showTroopDetail(k,b.dataset.p5tinfo);});
 }
 function p5HintDefault(){
  return 'Chạm tướng để thuê lính.';
@@ -26182,6 +26184,38 @@ try{
   return _next.apply(this,arguments);
  };
 }catch(e){}
+})();
+
+// ===== Chuẩn bị lính: chỉ hình lính + nút ! chi tiết (TINA 2026-12-21) =====
+(function(){
+var css=document.createElement('style');
+css.textContent='#big5PrepSheet{max-height:66%!important;}#big5PrepSheet .nm{font-size:13px!important}#big5PrepSheet .sub{font-size:10.5px!important;line-height:1.25!important}#big5PrepSheet .port{width:32px!important;height:32px!important}#big5PrepSheet .acts{margin:3px 0 1px!important}#big5PrepSheet .cell.troop .ti{font-size:10.5px!important;line-height:1.15!important}#big5PrepSheet .cell.troop .pm{height:24px!important}#big5PrepSheet{padding:6px 7px!important}#big5PrepSheet .acts button{min-height:30px!important}#big5PrepSheet .cell.troop{padding:3px 4px!important}#big5PrepSheet .grid.troops{margin-top:3px!important;gap:3px!important}.troopSpr{width:32px;height:37px;margin:0 auto 1px;background-repeat:no-repeat;image-rendering:pixelated}'
++'.troopInfoBtn{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:1.5px solid #ffd873;background:rgba(58,42,20,.92);color:#ffd873;font-weight:900;font-size:13px;line-height:1;padding:0;z-index:2;cursor:pointer}'
++'#troopDetailPop{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:rgba(5,3,2,.62)}'
++'#troopDetailPop .card{width:min(340px,92vw);background:linear-gradient(180deg,#261b12,#171009);border:2px solid #c89b4b;border-radius:12px;padding:14px;color:#f3e7ce;box-shadow:0 10px 34px rgba(0,0,0,.65);text-align:center;font-family:TLSans,system-ui,sans-serif}'
++'#troopDetailPop h3{margin:4px 0 2px;color:#f6c967;font-family:TLSerif,serif;font-size:20px}'
++'#troopDetailPop .spr{width:64px;height:75px;margin:0 auto;background-repeat:no-repeat;image-rendering:pixelated}'
++'#troopDetailPop .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}'
++'#troopDetailPop .stats div{background:rgba(0,0,0,.3);border:1px solid rgba(200,155,75,.4);border-radius:8px;padding:5px 2px;font-size:12px}'
++'#troopDetailPop .stats b{display:block;color:#ffd873;font-size:16px}'
++'#troopDetailPop p{font-size:13px;line-height:1.45;color:#e8d5a8;margin:6px 0}'
++'#troopDetailPop .close{margin-top:8px;min-width:120px;min-height:40px;border-radius:9px;border:1.5px solid #ffb03a;background:linear-gradient(#a83c1e,#7e2a12);color:#fff3d6;font-weight:800;font-size:14px;cursor:pointer}';
+document.head.appendChild(css);
+window.showTroopDetail=function(genId,t){
+ try{
+  var info=troopGradeInfo(t,troopGradeFor(genId,'player'));
+  var old=document.getElementById('troopDetailPop');if(old)old.remove();
+  var d=document.createElement('div');d.id='troopDetailPop';
+  d.innerHTML='<div class="card"><div class="spr" style="'+spriteStyle(TROOPS[t].sprite+'_p',0,64)+'"></div>'
+   +'<h3>'+info.name+'</h3><div style="color:#b5a082;font-size:12px">'+(info.label||'Lính thường')+'</div>'
+   +'<div class="stats"><div>⚔ Công<b>'+info.at+'</b></div><div>🛡 Thủ<b>'+info.df+'</b></div><div>❤ Máu<b>'+info.maxHp+'</b></div>'
+   +'<div>👣 Di chuyển<b>'+info.move+'</b></div><div>◎ Tầm đánh<b>'+(info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR)+'</b></div><div>💰 Giá thuê<b>'+info.cost+'v</b></div></div>'
+   +'<p>'+info.desc+'</p><p><b style="color:#ffd873">Khắc chế:</b> '+counterText(t)+'</p>'
+   +'<button class="close">Đóng</button></div>';
+  d.onclick=function(e){if(e.target===d||e.target.className==='close')d.remove();};
+  document.body.appendChild(d);
+ }catch(e){}
+};
 })();
 </script>
 </body></html>
