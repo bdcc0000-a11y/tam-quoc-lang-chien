@@ -14598,7 +14598,11 @@ const cgLoaded={};
 function ensureCG(chapterId,done){
  const key=chapterId===1?'__CG_CH1':(chapterId<=5?'__CG_CH25':'__CG_CH610');
  if(window[key]){done();return;}
- done();
+ const src=chapterId===1?'cg/ch1.js':(chapterId<=5?'cg/ch25.js':'cg/ch610.js');
+ let settled=false;const fin=()=>{if(!settled){settled=true;done();}};
+ const sc=document.createElement('script');sc.src=src;
+ sc.onload=fin;sc.onerror=fin;document.head.appendChild(sc);
+ setTimeout(fin,8000);
 }
 function play(chapterId,cb,force){
  if(playing)return;
