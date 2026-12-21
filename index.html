@@ -26233,4 +26233,40 @@ window.showTroopDetail=function(genId,t){
 };
 })();
 </script>
+
+<script>
+// ===== AUDIT FIX 2026-12-22 (TINA: check ky loi) =====
+// 1) Phuc kich chuong 1 viet toa do cho map kep 40x64 nhung map 1 that la 25x29:
+//    quan sinh ngoai ban do + no ngay luot 1. Chinh lai dung map 1.
+// 2) Don quan phuc kich ngoai ban do trong van cu dang do chuong 1.
+// 3) Popup chi tiet linh tu dong khi da xuat quan (khong che tran).
+(function(){
+ 'use strict';
+ try{
+  if(window.__AMB123&&window.__AMB123.AMB&&window.__AMB123.AMB[1]){
+   window.__AMB123.AMB[1]=[
+    {id:'a1w',gen:'tontrong',x:3,y:24,troops:['bo','thuong','cung'],turn:4,text:'Tôn Trọng dẫn quân Khăn Vàng nấp rừng tây đánh úp sau lưng!'},
+    {id:'a1e',gen:'banhthoat2',x:21,y:19,troops:['ky','bo','cung'],anyY:18,text:'Bành Thoát vòng bến sông đông ập vào cánh phải!'},
+    {id:'a1n',gen:'quanhai2',x:6,y:8,troops:['bo','thuong','ky'],anyY:10,text:'Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!'}
+   ];
+  }
+ }catch(e){}
+ var cleaned=false;
+ setInterval(function(){
+  try{
+   var pop=document.getElementById('troopDetailPop');
+   if(pop&&typeof G!=='undefined'&&G&&G.battle&&!G.battle.prep)pop.remove();
+   if(!cleaned&&typeof G!=='undefined'&&G&&G.battle&&G.battle.units){
+    var ch=(typeof curChapter==='function')?curChapter():null;
+    if(ch&&ch.route==='common'&&ch.pos===1){
+     var before=G.battle.units.length;
+     G.battle.units=G.battle.units.filter(function(u){return !(u._ambush&&(u.x>=25||u.y>=29||u.x<0||u.y<0));});
+     if(G.battle.units.length!==before&&typeof save==='function')save();
+     cleaned=true;
+    }
+   }
+  }catch(e){}
+ },500);
+})();
+</script>
 </body></html>
