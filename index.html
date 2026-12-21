@@ -5056,8 +5056,7 @@ nextAfterResult=function(){ensureRoster();
  if(G.phase==='defeat'){showPrep();return;}
  if(G.pendingClass&&G.pendingClass.length){showRealClass();return;}
  const ch=curChapter();
- if(ch.route==='common'&&ch.pos>=8){showBranch();return;}
- if(ch.route!=='common'&&ch.pos>=9){showEnd();return;}
+ if(ch.pos>=5){showReworkEnd();return;}
  G.pos++;
  for(const k in GENS)if(G.roster[k].joined&&!G.hires[k].length)
   G.hires[k]=tdDefaultHires(k);
@@ -18825,4 +18824,30 @@ window.__RESTORE_TROOPS={soloSaveFix};
 })();
 </script>
 <script src="dual_campaign.js"></script>
+<script>
+(function(){
+window.showReworkEnd=function(){
+ try{ensureRoster();G.route='common';G.pos=5;G.phase='end';save();show('end');
+  var t=document.getElementById('endText');
+  if(t)t.innerHTML='<b style="color:#ffd873">🏯 ĐÃ PHÁ ĐẢO CHƯƠNG 5 — KINH CHÂU!</b><br><br>Phần tiếp theo từ chương 6 đang được làm lại toàn bộ map.<br>Hẹn gặp lại ở bản cập nhật sau!<br><br>Vàng còn lại: <b>'+G.gold+'</b>';
+ }catch(e){}
+};
+var done=false;
+setInterval(function(){
+ try{
+  if(done||typeof G==='undefined'||!G)return;
+  if(window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active)return;
+  if(G._testChapter)return;
+  if((G.route&&G.route!=='common')||(G.pos||1)>5){done=true;showReworkEnd();}
+ }catch(e){}
+},800);
+// ẩn replay cutscene chương 6+ trong mục test
+setInterval(function(){
+ document.querySelectorAll('button').forEach(function(b){
+  if(/Replay Cutscene chương [6-9]|Replay Cutscene chương 1[0-9]/.test(b.textContent))b.style.display='none';
+  if(b.classList.contains('tcMap')&&/Chương ([6-9]|1[0-9])\b/.test(b.textContent))b.style.display='none';
+ });
+},1200);
+})();
+</script>
 </body></html>
