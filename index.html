@@ -26968,4 +26968,312 @@ window.showTroopDetail=function(genId,t){
  },500);
 })();
 </script>
+<script>
+// ===== I18N VI/EN 2026-12-22 (TINA) — Settings on title screen =====
+// Runtime DOM translation only: never scans embedded source/script blocks.
+(function(){
+'use strict';
+var KEY='tqlc_lang', lang='vi';
+try{lang=localStorage.getItem(KEY)||'vi';}catch(e){}
+if(lang!=='en')lang='vi';
+var D={
+"TAM QUỐC":"THREE KINGDOMS","LANG CHIẾN":"LANG CAMPAIGN","Tam Quốc":"Three Kingdoms","Lang Chiến":"Lang Campaign",
+"TUYẾN DÀI · 35 MAP · 3 PHE":"LONG CAMPAIGN · 35 MAPS · 3 FACTIONS",
+"8 chương chung, rẽ 3 phe Ngụy · Thục · Ngô — 17 chương tới thống nhất thiên hạ":"8 shared chapters, then choose Wei, Shu or Wu — 17 chapters to unify the land",
+"⚔ CHINH CHIẾN":"⚔ CAMPAIGN","CHINH CHIẾN":"CAMPAIGN","⚔ Chơi mới":"⚔ New Game","Chơi mới":"New Game",
+"Tiếp tục":"Continue","Cách chơi":"How to Play","📖 Hướng dẫn":"📖 Guide","Hướng dẫn":"Guide",
+"📖 Hướng dẫn & ký hiệu":"📖 Guide & Icons","Hướng dẫn & ký hiệu":"Guide & Icons",
+"📜 Danh Tướng Lục":"📜 Hall of Generals","Danh Tướng Lục":"Hall of Generals",
+"🧪 Map test tất cả tướng/lính":"🧪 Test Map: All Generals/Troops","⚜ Test chuyển chức":"⚜ Class Change Test",
+"Dễ":"Easy","Thường":"Normal","Khó":"Hard","Cài đặt":"Settings","⚙ Cài đặt":"⚙ Settings","Ngôn ngữ":"Language",
+"Tiếng Việt":"Vietnamese","Đóng":"Close","Hủy":"Cancel","Đồng ý":"OK","Xác nhận":"Confirm","Bỏ qua":"Skip",
+"Tiếp ▶":"Next ▶","Tiếp tục ▶":"Continue ▶","Quay lại":"Back","← Quay lại":"← Back",
+"Chơi mới sẽ xóa tiến trình cũ. Tiếp tục?":"Starting a new game will erase your old progress. Continue?",
+"Điểm lưu tay":"Manual Save","💾 Lưu giữa trận":"💾 Save Battle","Lưu giữa trận":"Save Battle",
+"↩ Tải lại điểm đã lưu":"↩ Load Saved Point","Tải lại điểm đã lưu":"Load Saved Point",
+"Về màn hình chính":"Main Menu","Màn hình chính":"Main Menu","🏠 Về đầu (ván đã lưu)":"🏠 Main Menu (saved)",
+"Chơi lại":"Play Again","Thắng":"Victory","Thua":"Defeat","Đại thắng!":"Great Victory!","Kết thúc ▶":"Finish ▶",
+"Chương tiếp theo ▶":"Next Chapter ▶","🔒 Map 4 đang làm lại":"🔒 Map 4 is being reworked","Map 4 đang làm lại":"Map 4 is being reworked",
+"Đang tải":"Loading","Đang tải chiến trường…":"Loading the battlefield…","TỰ ĐỘNG":"AUTO","BỎ QUA ▸▸":"SKIP ▸▸",
+"Bỏ qua ▸▸":"Skip ▸▸","Bỏ qua ≫":"Skip ≫","Xem lại":"Replay","↻ Xem lại":"↻ Replay","Tìm tướng":"Search generals",
+"Tất cả":"All","Chưa có":"None","chưa có":"none","⭐ Ra trận":"⭐ Deploy","Dự bị":"Reserve","☆ Dự bị":"☆ Reserve","dự bị":"reserve",
+"🟢 THỤC HÁN":"🟢 SHU HAN","🔵 TÀO NGỤY":"🔵 CAO WEI","🔴 ĐÔNG NGÔ":"🔴 EASTERN WU","🟡 QUẦN HÙNG":"🟡 WARLORDS",
+"THỤC HÁN":"SHU HAN","TÀO NGỤY":"CAO WEI","ĐÔNG NGÔ":"EASTERN WU","QUẦN HÙNG":"WARLORDS","📜 DANH TƯỚNG LỤC — 60 TƯỚNG":"📜 HALL OF GENERALS — 60 GENERALS",
+"Thục":"Shu","Ngụy":"Wei","Ngô":"Wu","Quần hùng":"Warlords","Danh Tướng":"Famed General",
+"Tướng Khăn Vàng":"Yellow Turban General","Mãnh Tướng Khăn Vàng":"Yellow Turban Warlord","Tướng Tây Lương":"Xiliang General","Thái Thủ Khăn Vàng":"Yellow Turban Prefect",
+"Chuyển chức":"Class Change","⚜ Chuyển chức":"⚜ Class Change","⚜ Chuyển chức ▶":"⚜ Class Change ▶",
+"CHUYỂN CHỨC LẦN 1":"FIRST CLASS CHANGE","CHUYỂN CHỨC LẦN 2":"SECOND CLASS CHANGE",
+"Thống Soái":"Commander","Mãnh Tướng":"Warlord","THỐNG SOÁI":"COMMANDER","MÃNH TƯỚNG":"WARLORD",
+"Đại Thống Soái":"Grand Commander","Vô Song":"Peerless","Đại Tướng Quân":"Grand General","Thống 1":"Commander I","Mãnh 1":"Warlord I",
+"Đổi nhánh":"Change Branch","Chọn một nhánh":"Choose a branch","↩ Về dạng gốc":"↩ Base Form","Về dạng gốc":"Base Form",
+"Xem bảng so sánh":"Compare Forms","Tiếp tục chuyển lần 2":"Continue to Second Change","⚔ Xem dạng trong battle":"⚔ View Form in Battle",
+"⚜ Đổi dạng ▶":"⚜ Change Form ▶","Đổi dạng":"Change Form","Dạng gốc":"Base Form",
+"Cây kỹ năng":"Skill Tree","Kỹ năng":"Skills","kỹ năng":"skill","Chiến Đấu":"Combat","Chỉ Huy":"Command",
+"Nâng cấp":"Upgrade","Tẩy điểm":"Reset Points","Chưa học":"Not learned","Đã học":"Learned","Khóa":"Locked",
+"Chuẩn bị xuất quân":"Battle Preparation","Chuẩn bị":"Preparation","Xuất quân ⚔":"Deploy ⚔","⚔ XUẤT QUÂN ▶":"⚔ DEPLOY ▶","⚔ Bắt đầu trận":"⚔ Start Battle","Bắt đầu trận":"Start Battle",
+"Đội hình mẫu":"Auto Formation","🛒 Cửa hàng":"🛒 Shop","Cửa hàng":"Shop",
+"Công":"ATK","Thủ":"DEF","Máu":"HP","Di chuyển":"Move","Tầm":"Range","Vùng":"Aura","Vàng":"Gold","vàng":"gold",
+"Giá":"Price","Thuê":"Hire","Thuê lính":"Hire Troops","Đạo quân thân binh":"Bodyguard Unit","Thân binh":"Bodyguard",
+"Đội lính":"Troop Unit","đội lính":"troop units","Lính":"Troops","lính":"troops","Tướng":"General","tướng":"general",
+"Không đủ vàng":"Not enough gold","Tối đa":"Max","Chi tiết":"Details","Khắc chế":"Counters","khắc chế":"counters",
+"Bộ":"Infantry","Thương":"Spearmen","Kỵ":"Cavalry","Cung":"Archers","Mưu":"Strategists","Thuẫn":"Shieldmen",
+"Trọng Giáp":"Heavy Armor","Trường Thương":"Pikemen","Kỵ Xạ":"Horse Archers","Nỏ":"Crossbowmen","Phủ":"Axemen",
+"Chùy":"Macemen","Song Đao":"Dual Blades","Hỏa Tiễn":"Fire Archers","Trống Binh":"Drummers","Thích Khách":"Assassins",
+"Máy Bắn Đá":"Catapults","Công Thành":"Siege Engines","Thủy":"Marines","Y":"Medics","Lính thường":"Regular Troops",
+"★ Tinh nhuệ":"★ Elite","Tinh nhuệ":"Elite","Vũ Khí":"Weapons","Giáp & Mũ":"Armor & Helms","Chiến Mã":"Warhorses",
+"Bảo Vật":"Treasures","Đan Dược":"Elixirs","Trang bị":"Equipment","Đeo":"Equip","Tháo":"Unequip","Mua":"Buy","Bán":"Sell",
+"Không đủ MP":"Not enough MP","Hồi chiêu":"Cooldown","Trinh sát":"Scouting","Mục tiêu":"Objective","Mục tiêu:":"Objective:",
+"Kết thúc lượt ▶":"End Turn ▶","Kết thúc lượt":"End Turn","Lượt địch":"Enemy Turn","Lượt của bạn":"Your Turn",
+"Quân ta":"Our Army","Quân địch":"Enemy Army","Địch":"Enemy","địch":"enemy","Dự báo":"Forecast","Sát thương":"Damage",
+"Phản đòn":"Counterattack","Không phản công":"No counterattack","Không phản công — kỹ năng":"No counterattack — skill",
+"Không phản công — ngoài tầm":"No counterattack — out of range","Không phản công — phép":"No counterattack — spell",
+"CHÍ MẠNG":"CRITICAL","CHÍ MẠNG -":"CRITICAL -","NÉ":"DODGE","ĐỊCH RÚT LUI":"ENEMY RETREATS",
+"Toàn quân đã hành động":"All units have acted","🛡 Phòng thủ":"🛡 Defend","Phòng thủ":"Defend","✋ Thủ công":"✋ Manual","Thủ công":"Manual",
+"Hoàn lại":"Undo","↩ Hoàn lại":"↩ Undo","Không có nước đi nào để hoàn lại":"No move to undo",
+"Không hoàn lại được nữa — đã hành động hoặc ô cũ đã có quân":"Cannot undo — already acted or the old tile is occupied",
+"Chạm địch để tung":"Tap an enemy to use","Không có địch trong tầm":"No enemy in range","Không có địch kề bên để gầm":"No adjacent enemy to roar at",
+"Viện binh địch:":"Enemy reinforcements:","tới!":"arrive!","gia nhập!":"joins!","lên cấp":"levels up","Đạt ✓":"Complete ✓",
+"Chọn":"Choose","Đánh":"Attack","Chờ":"Wait","Hồi máu":"Heal","Địa hình":"Terrain","ĐỊA HÌNH":"TERRAIN","CÔNG":"ATK","THỦ":"DEF",
+"Rừng":"Forest","Núi":"Mountain","Làng":"Village","Trại địch":"Enemy Camp","Sông":"River","Cầu":"Bridge","Đường":"Road",
+"Thành":"City","Đồng bằng":"Plains","Đồi":"Hill","Đèo":"Pass","Bật/tắt cận cảnh":"Toggle close-up",
+"Chạm tướng để thuê lính":"Tap a general to hire troops","Còn đội chưa hành động. Kết thúc lượt?":"Some units have not acted yet. End turn?",
+"⌗ Bật/tắt lưới":"⌗ Toggle Grid","Chạm để mở rộng / thu gọn tin trinh sát":"Tap to expand / collapse scouting info",
+"U CHÂU · NĂM 184":"YOUZHOU · 184 AD","HỔ LAO QUAN · NĂM 190":"HULAO PASS · 190 AD",
+"Chương 1 — Vườn Đào Kết Nghĩa":"Chapter 1 — Oath of the Peach Garden","Chương 2 — Khăn Vàng Trên Đồi":"Chapter 2 — Yellow Turbans on the Hill",
+"Chương 3 — Tam Anh Chiến Lữ Bố":"Chapter 3 — Three Heroes vs Lü Bu",
+"CHƯƠNG I • VƯỜN ĐÀO KẾT NGHĨA":"CHAPTER I • OATH OF THE PEACH GARDEN","CHƯƠNG II • KHĂN VÀNG TRÊN ĐỒI":"CHAPTER II • YELLOW TURBANS ON THE HILL",
+"CHƯƠNG III • TAM ANH CHIẾN LỮ BỐ":"CHAPTER III • THREE HEROES VS LÜ BU","Chương 1":"Chapter 1","Chương 2":"Chapter 2","Chương 3":"Chapter 3",
+"Hạ bọn cướp làng (Đặng Mậu, Trình Viễn Chí)":"Defeat the village raiders (Deng Mao, Cheng Yuanzhi)",
+"Trận đầu: giữ lính trong vùng chỉ huy":"First battle: keep troops inside the command aura",
+"Đánh lên đồi, hạ 3 tướng Khăn Vàng":"Fight up the hill and defeat 3 Yellow Turban generals",
+"Địch giữ làng trên cao, rừng hai cánh":"The enemy holds the high village, forests on both flanks",
+"Hạ Lữ Bố giữ cổng quan":"Defeat Lü Bu at the pass gate",
+"Hẻm núi hẹp: chia hai cánh vòng sau lưng địch — viện binh Tào Nhân tới sớm":"Narrow gorge: split both wings behind the enemy — Cao Ren's reinforcements arrive early",
+"Quyết Sách Quân Chủ":"The Lord's Decision","Rạp Phim Điện Ảnh":"Cinematic Theater",
+"Lưu Bị":"Liu Bei","Quan Vũ":"Guan Yu","Trương Phi":"Zhang Fei","Trương Bảo":"Zhang Bao","Trương Lương":"Zhang Liang",
+"Trương Giác":"Zhang Jiao","Đặng Mậu":"Deng Mao","Trình Viễn Chí":"Cheng Yuanzhi","Ba Tài":"Ba Cai","Cao Thăng":"Gao Sheng",
+"Trương Mạn Thành":"Zhang Mancheng","Tôn Trọng":"Sun Zhong","Bành Thoát":"Peng Tuo","Quản Hợi":"Guan Hai","Hà Mạn":"He Man",
+"Lưu Ích":"Liu Yi","Hàn Xiêm":"Han Xian","Hoàng Thiệu":"Huang Shao","Đổng Mân":"Dong Min","Ngưu Phụ":"Niu Fu",
+"Từ Vinh":"Xu Rong","Lý Túc":"Li Su","Lữ Bố":"Lü Bu","Hoa Hùng":"Hua Xiong","Lý Thôi":"Li Jue","Trương Tế":"Zhang Ji",
+"Quách Tỷ":"Guo Si","Phàn Trù":"Fan Chou","Tào Tháo":"Cao Cao","Tào Nhân":"Cao Ren","Chu Thương":"Zhou Cang",
+"Triệu Vân":"Zhao Yun","Gia Cát Lượng":"Zhuge Liang","Tư Mã Ý":"Sima Yi","Tôn Quyền":"Sun Quan","Chu Du":"Zhou Yu",
+"Khăn Vàng":"Yellow Turban","Đổng Trác":"Dong Zhuo","Xích Thố":"Red Hare",
+"Tôn Trọng dẫn quân Khăn Vàng nấp rừng tây đánh úp sau lưng!":"Sun Zhong leads Yellow Turbans from the western forest to strike from behind!",
+"Bành Thoát vòng bến sông đông ập vào cánh phải!":"Peng Tuo circles the eastern river landing and crashes into the right flank!",
+"Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!":"Guan Hai bursts from the northern hill to block the road!",
+"Hà Mạn dẫn quân Khăn Vàng vòng bờ sông đông đánh úp cánh phải!":"He Man leads Yellow Turbans around the eastern riverbank to ambush the right flank!",
+"Trinh sát: bụi khói trong rừng sau lưng, chim bay trên cầu, đất nứt sau cầu giữa, mùi dầu ở bờ nam — làng giữa sông có dân chờ cứu.":"Scouting: dust in the forest behind you, birds over the bridge, cracked earth past the middle bridge, oil on the south bank — villagers await rescue mid-river.",
+"🪤 Phục binh sau lưng!":"🪤 Ambush from behind!","Giặc Khăn Vàng nấp trong rừng phía nam xông ra đánh úp sau lưng!":"Yellow Turbans hidden in the southern forest strike from behind!",
+"🏹 Cung phục kích đầu cầu!":"🏹 Archers ambush the bridgehead!","Cung Khăn Vàng nấp đầu cầu bắn phủ đầu quân qua sông! Giữ cầu hẹp thì địch khó tràn qua.":"Yellow Turban archers at the bridgehead shoot troops crossing the river! Hold the narrow bridge to stop their advance.",
+"Cuối Đông Hán, triều đình rối như *tơ vò*. Giặc Khăn Vàng nổi dậy, làng mạc chìm trong khói lửa.":"Late Eastern Han: the court is a tangled mess. The Yellow Turbans rise, and villages drown in smoke and fire.",
+"Vườn đào hoa nở đẹp thế này, không *kết nghĩa* thì phí của trời! Rượu ta mang sẵn rồi đây!":"Peach blossoms this fine — not swearing brotherhood would waste heaven's gift! I brought the wine!",
+"Kết nghĩa không phải để uống rượu, tam đệ. Dân đang khổ — ta thề *cứu dân* trước đã.":"Brotherhood is not for drinking, third brother. The people suffer — first, we swear to save them.",
+"Quan mỗ chỉ nói một câu: đao còn đây, *nghĩa* còn đây.":"I say only this: while my blade remains, so does my honor.",
+"Trời xanh đã chết, *trời vàng* sẽ lập! Làng này — ta đốt! Ha ha ha!":"The Blue Heaven is dead; the Yellow Heaven shall rise! This village — burn it! Ha ha ha!",
+"Lửa cháy ngút trời. Dân chạy tứ tán, tiếng khóc át cả tiếng trống trận.":"Flames reach the sky. Villagers scatter; their cries drown the war drums.",
+"Tên khăn vàng kia! Đốt nhà dân mà cười được à? *Xuống đây* nói chuyện với xà mâu của ta!":"Yellow Turban scum! You burn homes and laugh? Come down and talk to my serpent spear!",
+"Địch đông như kiến cỏ, ta đánh *từng cụm*. Nhị đệ giữ cầu, tam đệ đừng ham đuổi xa.":"They swarm like ants — we strike cluster by cluster. Second brother, hold the bridge; third, do not chase too far.",
+"Đao của ta… *thích miếng to*.":"My blade… prefers a large cut.",
+"Thế miếng đầu để ta cắn thử! Đánh xong về *uống rượu* kết nghĩa tiếp!":"Then let me take the first bite! After the fight, we drink to brotherhood!",
+"Ba huynh đệ qua cầu. Phía trước là trại Khăn Vàng — và *trận đầu tiên* của thời loạn.":"The three brothers cross the bridge. Ahead lies the Yellow Turban camp — their first battle of the chaos.",
+"Giặc Khăn Vàng thua trận đầu, rút lên đồi cao cố thủ. Đường đèo hẹp, đá lăn chực chờ.":"Beaten in the first battle, the Yellow Turbans hold the high hill. The pass is narrow; boulders wait above.",
+"Leo đồi đánh giặc, mệt thì mệt, nhưng *rượu* ta để dưới chân đồi rồi, đánh nhanh còn xuống uống!":"Climbing to fight is tiring, but my wine waits below — finish fast and we drink!",
+"Địch giữ chỗ cao, ta chia *hai cánh* vòng rừng. Đừng lao thẳng cho người ta bắn như bia tập.":"They hold the heights; we split into two wings through the forest. Do not charge straight into their arrows.",
+"Trời xanh đã chết, *trời vàng* sẽ lập! Đồi này của Khăn Vàng, ai lên ta chém!":"The Blue Heaven is dead; the Yellow Heaven shall rise! This hill is ours — climb and die!",
+"Trời vàng hay trời xanh mặc kệ, ngươi *xuống đồi* nói chuyện với xà mâu của ta!":"Yellow heaven, blue heaven — whatever! Come down and talk to my serpent spear!",
+"Cung trên núi cao bắn xuống rất rát. Chiếm *điểm cao* trước, rồi hãy nói chuyện chém.":"Archers above will sting. Take the high ground first, then talk of cutting.",
+"Nhớ dấu *trinh sát*: đá nứt trên đèo, bụi khói trong rừng. Thấy lạ là dừng lại xem đã.":"Watch the scouting signs: cracked rock on the pass, dust in the forest. Stop and look when something feels wrong.",
+"Yên tâm đại ca, đá lăn thì ta *né*, cung bắn thì ta… cũng né. Né không được thì chịu!":"Relax, brother — boulders, I dodge; arrows, I dodge too. If I cannot… I take it!",
+"Ba huynh đệ chia hai cánh lên đồi. Trên đỉnh, cờ Khăn Vàng bay phần phật trong gió.":"The brothers split into two wings up the hill. At the summit, Yellow Turban banners snap in the wind.",
+"Hổ Lao Quan. Liên quân chư hầu bị một người chặn đứng trước cổng quan — *Lữ Bố*.":"Hulao Pass. The allied lords are stopped by one man at the gate — Lü Bu.",
+"Ba tên vô danh cũng dám gọi tên ta? Kích của ta *không chém kẻ yếu*… mà thôi, ngoại lệ.":"Three nobodies dare call my name? My halberd does not cut the weak… but I will make an exception.",
+"Lữ Bố kia! Yến Nhân Trương Phi đây, đấu *ba trăm hiệp*, thua ta mời rượu!":"Lü Bu! Zhang Fei of Yan is here — three hundred rounds! Lose, and I buy the wine!",
+"Tam đệ bớt nóng. Một mình hắn mạnh, *ba huynh đệ* ta… mạnh hơn.":"Cool down, third brother. Alone he is strong; the three of us… are stronger.",
+"Hẻm hẹp, cung trên tường quan. Ta đánh *từng cụm*, đừng để hắn dụ vào chỗ trống trải.":"Narrow gorge, archers on the walls. Strike cluster by cluster; do not let him lure us into the open.",
+"Đại ca nói phải. Nhưng câu đầu tiên vẫn để ta *hét* cho đã miệng đã!":"Brother is right. But the first shout is mine!",
+"Nhân trung Lữ Bố, mã trung Xích Thố! Ai dám *lên trước*?":"Among men, Lü Bu; among horses, Red Hare! Who dares come first?",
+"Quan mỗ lên. Đao của ta… *thích miếng to*. Lần này miếng to thật.":"I will go. My blade… prefers a large cut. This time, truly large.",
+"Trống trận nổi lên. Tam Anh chiến Lữ Bố — trận đấu được kể mãi về sau bắt đầu.":"War drums rise. Three Heroes vs Lü Bu — the duel retold for ages begins.",
+"Vườn đào nở hoa, ba ta kết nghĩa huynh đệ. Nay giặc cướp quấy làng, há ngồi yên?":"Peach blossoms bloom as we swear brotherhood. Raiders trouble the village — shall we sit idle?",
+"Quan mỗ nguyện đi đầu. Lính giữ quanh tướng sẽ mạnh hơn.":"I will take the lead. Troops near their general fight stronger.",
+"Ha ha! Bọn cướp kia, Trương Phi tới đây!":"Ha ha! Raiders — Zhang Fei is coming!",
+"Trời xanh đã chết, trời vàng sẽ lập! Đồi này là của Khăn Vàng!":"The Blue Heaven is dead; the Yellow Heaven shall rise! This hill belongs to the Yellow Turbans!",
+"Làng đã yên. Nghe tin Khăn Vàng nổi dậy khắp nơi, ba huynh đệ ta phải lên đường.":"The village is safe. The Yellow Turbans rise everywhere — we three brothers must march.",
+"Khăn Vàng tan. Đổng Trác vào kinh, chư hầu hội minh ở Hổ Lao Quan.":"The Yellow Turbans scatter. Dong Zhuo enters the capital; the lords ally at Hulao Pass.",
+"⚔ Cách chơi":"⚔ How to Play","1. Chuẩn bị trên bản đồ:":"1. Prepare on the map:","đầu trận chỉ có tướng. Chạm tướng để":"only generals start on the field. Tap a general to",
+"đứng sát bên (mỗi tướng 2–3 loại lính riêng, đem 2–3 đội), mở":"beside him (each general has 2–3 troop types, field 2–3 units), open the",
+"mua trang bị, xong bấm":"to buy equipment, then press","2. Điều quân:":"2. Moving:","chạm quân của mình →":"tap your unit →",
+"vòng menu icon":"icon ring menu","hiện quanh quân. Ấn 👣 mới hiện ô đi; đi xong vòng menu hiện lại để đánh/dùng skill/chờ.":"appears around it. Press 👣 to show move tiles; after moving, the ring returns for attack/skill/wait.",
+"3. Đánh:":"3. Attack:","ấn ⚔, địch trong tầm hiện":"press ⚔; enemies in range get a","viền đỏ":"red outline",
+", chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.":", tap one to see the forecast and confirm. Tap empty ground to cancel.",
+"4. Skill:":"4. Skills:","ấn ✦ chọn kỹ năng → chạm":"press ✦, choose a skill → tap a","→ hộp":"→ the","OK/Hủy":"OK/Cancel",
+"hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).":"box shows the forecast; only OK unleashes it (cancel costs no MP).",
+"5. Vùng chỉ huy:":"5. Command aura:","lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng.":"troops near their general gain ATK/DEF and heal; if the general falls, his whole unit retreats. At turn end, unmoved troops regroup around him.",
+"6. Khắc chế:":"6. Counters:","Sông nước:":"Rivers:","Ký hiệu":"Icons","vòng menu":"ring menu","thanh máu":"health bar",
+"ô đi":"move tile","địch viền đỏ":"red-outlined enemy","điểm dầu":"oil point","làng/trại":"village/camp","cầu/núi/rừng":"bridge/mountain/forest",
+"Nhân Đức Hồi Xuân":"Benevolent Renewal","Thanh Long Tuyệt Trảm":"Azure Dragon Slash","Yến Nhân Hổ Uy":"Tiger's Roar of Yan",
+"Hồi Xuân Trận":"Renewal Formation","Thiên Thời Địa Lợi":"Heaven & Earth","Tuyệt Kỹ Phá Quân":"Army-Breaking Strike",
+"Vô Song Loạn Vũ":"Peerless Dance","Hoàng Cân Phục Kích":"Yellow Turban Ambush","Hoàng Cân Xung Phong":"Yellow Turban Charge",
+"Thái Bình Yêu Thuật":"Way of Peace Sorcery","Phương Thiên Họa Kích":"Sky Piercer Halberd",
+"Lao xuyên tuyến chém nặng":"Charges through the line with a heavy slash","Mưa tên lửa tầm 2 ô":"Rain of fire arrows, range 2",
+"Mưa tên tầm 2":"Arrow rain, range 2","Bùa vàng gọi sét đánh một đội quân":"Golden talisman calls lightning on one unit",
+"Bùa gió lốc cuốn phăng một đội quân":"Wind talisman sweeps away one unit","hồi máu + Thủ cho quân trong vùng":"heals and boosts DEF in the aura",
+"Hồi thêm 1 MP mỗi lượt":"Regain +1 MP each turn",
+"thuê":"hire","Aura chỉ huy":"Command aura","trong vùng":"in the aura","cửa hàng":"shop","mục tiêu":"target","chỉ huy":"command","đồng đội":"allies","Quân tiếp ▶":"Next Unit ▶","Quân tiếp":"Next Unit",
+"👥 Tướng":"👥 Generals","Dẫn chuyện":"Narrator","Skip ⏭":"Skip ⏭","Bỏ qua ⏭":"Skip ⏭",
+"Hoàng Trung":"Huang Zhong","Mã Siêu":"Ma Chao","Ngụy Diên":"Wei Yan","Bàng Thống":"Pang Tong","Pháp Chính":"Fa Zheng",
+"Khương Duy":"Jiang Wei","Liêu Hóa":"Liao Hua","Trương Bào":"Zhang Bao","Quan Hưng":"Guan Xing","Ngô Ý":"Wu Yi",
+"Nhân Đức Chủ":"Benevolent Lord","Thanh Long Tướng":"Azure Dragon General","Yến Nhân Mãnh Tướng":"Fierce General of Yan",
+"Thường Sơn Triệu Tử Long":"Zhao Zilong of Changshan","Ngọa Long Tiên Sinh":"Crouching Dragon","Lão Tướng Thần Tiễn":"Veteran Divine Archer",
+"Trung Nghĩa Hộ Vệ":"Loyal Guardian","Tây Lương Cẩm Mã Siêu":"Ma Chao the Splendid","Hán Trung Thái Thú":"Prefect of Hanzhong",
+"Phượng Sồ Tiên Sinh":"Young Phoenix","Mưu Chủ Ích Châu":"Chief Strategist of Yizhou","Kế Thừa Khổng Minh":"Heir of Kongming",
+"Lão Tướng Thục Hán":"Veteran of Shu Han","Con Trương Phi":"Son of Zhang Fei","Con Quan Vũ":"Son of Guan Yu",
+"Còn 3 đội chưa hành động. Chạm tướng để điều cả đạo lính, hoặc chạm lính để tách lẻ.":"3 units have not acted yet. Tap a general to command his whole unit, or tap troops to split them off.",
+"Chạm tướng để điều cả đạo lính, hoặc chạm lính để tách lẻ.":"Tap a general to command his whole unit, or tap troops to split them off.",
+"đạo quân":"unit","điều cả đạo quân":"command his whole unit",
+};
+var PH=[["Chương ","Chapter "],["Lượt ","Turn "],[" lượt"," turns"],["Toàn tướng +","All generals +"],[" vàng"," gold"],
+["Vàng ","Gold "],[" ô"," tiles"],[" quân"," troops"],[" cấp "," level "],[" điểm"," points"],
+["Không đủ MP cho ","Not enough MP for "],[" (cần "," (needs "],[" hồi chiêu còn "," cooldown "],
+["Mục tiêu: ","Objective: "],["Tối đa ","Max "],["⚠ Viện binh địch: ","⚠ Enemy reinforcements: "],
+[" gia nhập!"," joins!"],[" lên cấp "," levels up to "],["Đại thắng! ","Great Victory! "],
+["Chạm địch để tung ","Tap an enemy to use "],["Không có địch trong tầm ","No enemy in range "],
+["đang có ×","owned ×"],[" · Thủ "," · DEF "],[" · Đi "," · Move "],[" Vô Song"," Peerless"],
+[" Đại Thống Soái"," Grand Commander"],[" Đại Tướng Quân"," Grand General"],["Hạ ","Defeat "],
+["Chiếm làng được thưởng thêm.","Capture villages for bonus rewards."],
+["Mỗi tướng dẫn tối đa 4 đội lính — lính trong","Each general leads up to 4 troop units — troops inside the"],
+["vùng chỉ huy","command aura"],["được cộng Công/Thủ.","gain ATK/DEF."],
+["KHẮC CHẾ +50–60% sát thương","COUNTERS +50–60% damage"],["bị khắc −35%","countered −35%"],
+["20 loại lính","20 troop types"],["cận chiến áp sát","melee closing in"],["▶ Tiếp tục — ","▶ Continue — "],
+["↩ Điểm lưu tay — ","↩ Manual Save — "]];
+var keys=Object.keys(D).sort(function(a,b){return b.length-a.length;});
+var longKeys=keys.filter(function(k){return k.length>40;});
+var cache=new Map();
+function escRe(x){return x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+var keyRe=new RegExp(keys.filter(function(k){return k.length>=3;}).map(escRe).join('|'),'g');
+var phMap={};PH.forEach(function(p){phMap[p[0]]=p[1];});
+var phRe=new RegExp(PH.slice().sort(function(a,b){return b[0].length-a[0].length;}).map(function(p){return escRe(p[0]);}).join('|'),'g');
+var VI_RE=/[àáâãèéêìíòóôõùúýăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+function trText(t){
+ if(!t||lang!=='en'||typeof t!=='string')return t;
+ var lead=t.match(/^\s*/)[0],trail=t.match(/\s*$/)[0],core=t.trim();
+ if(!core||core.length>1500||core.indexOf('data:')>=0)return t;
+ if(D[core])return lead+D[core]+trail;
+ if(cache.has(core))return lead+cache.get(core)+trail;
+ var out=null;
+ if(core.length>=4){var plain=core.replace(/\*/g,'');
+  for(var i=0;i<longKeys.length;i++){var k=longKeys[i],kp=k.replace(/\*/g,''),en=D[k].replace(/\*/g,'');
+   if(plain.indexOf(en)===0&&plain.length>en.length){out=en;break;}
+   if(kp.indexOf(plain)===0){out=en;break;}}}
+ if(out===null){out=core;
+  if(VI_RE.test(out)){out=out.replace(keyRe,function(m){return D[m]||m;});
+   out=out.replace(phRe,function(m){return phMap[m]||m;});}}
+ cache.set(core,out);
+ return lead+out+trail;
+}
+var translating=false;
+function trNode(n){
+ if(!n)return;
+ if(n.nodeType===3){var v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;return;}
+ if(n.nodeType!==1)return;
+ var tag=n.tagName;
+ if(tag==='SCRIPT'||tag==='STYLE'||tag==='CANVAS'||tag==='TEXTAREA')return;
+ if(n.id==='settingsOverlay')return;
+ // dialogue/prep containers split by highlight tags: translate whole line
+ if(lang==='en'&&n.children.length<=6){
+  var tc=(n.textContent||'').trim().replace(/\*/g,'');
+  if(tc.length>20&&tc.length<400){
+   if(D[tc]){n.textContent=D[tc];return;}
+   for(var li=0;li<longKeys.length;li++){var lk=longKeys[li],lkp=lk.replace(/\*/g,'');
+    if(lkp===tc||lkp.indexOf(tc)===0){n.textContent=D[lk].replace(/\*/g,'');return;}}
+  }
+ }
+ ['title','placeholder','aria-label'].forEach(function(a){
+  if(n.getAttribute&&n.getAttribute(a))n.setAttribute(a,trText(n.getAttribute(a)));});
+ var w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);
+ var list=[];while(w.nextNode()){var p=w.currentNode.parentNode;
+  if(p&&p.tagName!=='SCRIPT'&&p.tagName!=='STYLE'&&p.tagName!=='CANVAS')list.push(w.currentNode);}
+ list.forEach(function(x){var v=trText(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v;});
+}
+var obs=null,pending=false,queue=[];
+function applyEN(){
+ document.documentElement.lang='en';document.title='Three Kingdoms: Lang Campaign';
+ translating=true;try{trNode(document.body);var bn=document.getElementById('btnNew');if(bn)bn.textContent='⚔ CAMPAIGN';}finally{translating=false;}
+ if(!obs){
+  obs=new MutationObserver(function(muts){
+   if(translating)return;
+   muts.forEach(function(m){queue.push(m);});
+   if(pending)return;pending=true;
+   requestAnimationFrame(function(){pending=false;translating=true;
+    try{var q=queue;queue=[];q.forEach(function(m){
+      if(m.type==='characterData')trNode(m.target);
+      if(m.addedNodes)m.addedNodes.forEach(function(n){trNode(n);});
+      if(m.type==='childList'&&m.target&&m.target.nodeType===1)trNode(m.target);
+    });}finally{translating=false;}
+   });
+  });
+  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+ }
+}
+try{var proto=CanvasRenderingContext2D.prototype,orig=proto.fillText;
+ proto.fillText=function(text,x,y,maxW){
+  if(lang==='en'&&typeof text==='string')text=trText(text);
+  return maxW!==undefined?orig.call(this,text,x,y,maxW):orig.call(this,text,x,y);};
+}catch(e){}
+function buildSettings(){
+ var tb=document.getElementById('titleBtns');
+ if(!tb||document.getElementById('btnSettings'))return;
+ var b=document.createElement('button');
+ b.className='btn';b.id='btnSettings';b.style.minHeight='44px';
+ b.textContent=lang==='en'?'⚙ Settings':'⚙ Cài đặt';
+ tb.appendChild(b);
+ var ov=document.createElement('div');ov.id='settingsOverlay';
+ ov.style.cssText='position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(8,6,3,.72);padding:16px';
+ ov.innerHTML='<div style="width:100%;max-width:360px;background:linear-gradient(180deg,#2e2110,#1d1408);border:2px solid #c9a24d;border-radius:14px;padding:18px;color:#fdf3da;font-family:TLSans,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.7)">'
+ +'<h3 id="setTitle" style="margin:0 0 14px;font-family:TLSerif,serif;color:#ffe9a8;font-size:21px;text-align:center"></h3>'
+ +'<div id="setLangLabel" style="margin-bottom:8px;color:#ffd873;font-weight:700"></div>'
+ +'<div style="display:flex;gap:10px"><button id="setVi" class="btn" style="flex:1;min-height:48px">Tiếng Việt</button>'
+ +'<button id="setEn" class="btn" style="flex:1;min-height:48px">English</button></div>'
+ +'<p id="setNote" style="font-size:13px;color:#cbb98d;line-height:1.45;margin:12px 0"></p>'
+ +'<button id="setClose" class="btn primary" style="width:100%;min-height:48px"></button></div>';
+ document.body.appendChild(ov);
+ function paint(){
+  ov.querySelector('#setTitle').textContent=lang==='en'?'⚙ Settings':'⚙ Cài đặt';
+  ov.querySelector('#setLangLabel').textContent=lang==='en'?'Language':'Ngôn ngữ';
+  ov.querySelector('#setNote').textContent=lang==='en'
+   ?'Your language choice is saved on this device. English covers the main UI, preparation, battle, guide, Hall of Generals and the main story of Maps 1–3.'
+   :'Lựa chọn ngôn ngữ được lưu trên máy này. Tiếng Anh gồm giao diện chính, chuẩn bị, battle, hướng dẫn, Danh Tướng Lục và thoại chính map 1–3.';
+  ov.querySelector('#setClose').textContent=lang==='en'?'Close':'Đóng';
+  ov.querySelector('#setVi').style.outline=lang==='vi'?'3px solid #ffd873':'none';
+  ov.querySelector('#setEn').style.outline=lang==='en'?'3px solid #ffd873':'none';
+  b.textContent=lang==='en'?'⚙ Settings':'⚙ Cài đặt';
+ }
+ b.addEventListener('click',function(){try{SFX.tap();}catch(e){}paint();ov.style.display='flex';});
+ ov.querySelector('#setClose').addEventListener('click',function(){ov.style.display='none';});
+ ov.addEventListener('pointerdown',function(e){if(e.target===ov)ov.style.display='none';});
+ ov.querySelector('#setEn').addEventListener('click',function(){
+  if(lang!=='en'){lang='en';try{localStorage.setItem(KEY,'en');}catch(e){}applyEN();}
+  paint();
+ });
+ ov.querySelector('#setVi').addEventListener('click',function(){
+  if(lang==='vi'){paint();return;}
+  try{localStorage.setItem(KEY,'vi');}catch(e){}
+  location.reload();
+ });
+ paint();
+}
+function init(){
+ buildSettings();
+ if(lang==='en')applyEN();
+ var t=null;
+ new MutationObserver(function(){
+  if(document.getElementById('btnSettings'))return;
+  clearTimeout(t);t=setTimeout(buildSettings,50);
+ }).observe(document.body,{childList:true,subtree:true});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.__I18N={get lang(){return lang;},tr:trText};
+})();
+
+</script>
 </body></html>
