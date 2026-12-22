@@ -11983,6 +11983,195 @@ useSkill=async function(u){
  UI.targets=targets;UI.mode='skill';UI.moveTiles=null;
  toast('Chạm địch để tung ✦ '+d.name+' — địch kề bên cũng dính chém');
  panelUnit(u);};
+// ===== LINH TU DI BIET DANH KHI CO LOI (TINA 2026-12-22) =====
+// "linh khi tu di se biet danh dich luon, neu cam thay tinh toan co loi"
+// - Linh chua di chuyen cuoi luot tu chay ve quanh tuong: tren duong ve
+//   (o dich van gan tuong hon o cu) neu co keo co loi thi danh luon.
+// - Linh lenh Battle: tu chon o dung + muc tieu co loi nhat trong tam
+//   di chuyen; khong co keo co loi thi tien ve dich nhung khong danh bua.
+// - Co loi = khac he / dut diem / phan don thap hon ro ret. Bi khac chi
+//   danh khi dut diem duoc; khong tu sat, mau thap chi dut diem/ban xa
+//   khong phan. Linh tu tay di chuyen van khong tu danh (chot cu).
+(function(){
+'use strict';
+if(typeof regroupTroops!=='function'||typeof resolveStances!=='function')return;
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+
+function evalAttack(u,e,x,y){
+ const att=(x===u.x&&y===u.y)?u:Object.assign({},u,{x:x,y:y,rx:x,ry:y});
+ let f;try{f=forecast(att,e);}catch(err){return null;}
+ if(!f||!(f.dmgMid>0))return null;
+ const dmg=f.dmgMid,ctr=(f.counterMid!==undefined&&f.counterMid!==null)?f.counterMid:(f.counter||0);
+ const killMid=dmg>=e.hp,killSure=(f.dmgLo!==undefined?f.dmgLo:dmg)>=e.hp;
+ const splash=f.splashDmg||0;
+ const net=dmg+splash*0.8-ctr;
+ let ok=false;
+ if(killSure)ok=true;
+ else if(f.rel==='countered')ok=killMid&&ctr<u.hp;
+ else if(killMid)ok=ctr<u.hp;
+ else if(f.rel==='counter')ok=dmg>=4&&ctr<=dmg-2;
+ else ok=net>=2&&dmg>=3;
+ if(!killSure&&ctr>=u.hp)ok=false;
+ if(u.hp<=3&&!killMid&&ctr>0)ok=false;
+ if(!ok)return null;
+ const score=dmg*2-ctr*2.2+splash*1.4
+  +(f.rel==='counter'?6:f.rel==='countered'?-4:0)
+  +(killSure?16:killMid?11:0)
+  +(e.general?(killMid?8:-7):0)
+  +(u.type==='chuy'&&!e.atkDown?2:0);
+ return{target:e,f:f,score:score,kill:killMid,killSure:killSure,rel:f.rel,dmg:dmg,ctr:ctr};
+}
+function bestAttackFrom(u,x,y){
+ let best=null;
+ for(const e of alive()){
+  if(e.faction===u.faction||e.dead)continue;
+  const d=Math.abs(x-e.x)+Math.abs(y-e.y);
+  if(d<u.minR||d>u.maxR)continue;
+  const r=evalAttack(u,e,x,y);
+  if(r&&(!best||r.score>best.score))best=r;
+ }
+ return best;
+}
+async function autoAttack(u,r){
+ const e=r.target;
+ if(!e||e.dead||u.dead)return false;
+ const f=forecast(u,e);
+ try{e._lastHitBy=u.genId;}catch(err){}
+ toast('⚔ '+u.name+' tự đánh '+(r.kill?'dứt điểm ':r.rel==='counter'?'kèo khắc ':'kèo có lợi ')+e.name);
+ await playDuel(u,e,f);
+ if(e.dead&&typeof grantXp==='function'){
+  try{grantXp(u.genId,e.general?35:16);}catch(err){}}
+ u.acted=true;
+ return true;
+}
+function tileBonus(u,gen,n){
+ let v=Math.max(0,terDefFor(u,n.x,n.y))*0.08;
+ if(gen&&dist(n,gen)<=gen.aura)v+=4;
+ return v;
+}
+
+// --- cuoi luot: linh chua di tu ve quanh tuong, thay keo co loi danh luon
+regroupTroops=async function(){
+ const cand=alive().filter(u=>u.faction==='player'&&!u.general&&
+  !u.acted&&!u.moved&&u.stance!=='defend'&&commanderOf(u)&&
+  cheb(u,commanderOf(u))>1);
+ if(!cand.length)return 0;
+ let movedN=0,announced=false;
+ for(const u of cand){
+  if(u.dead||u.acted||!B()||B().over)continue;
+  const gen=commanderOf(u);if(!gen)continue;
+  const cur=cheb(u,gen);if(cur<=1)continue;
+  const reach=reachable(u);
+  let bestMove=null,bestMoveScore=1e9,minCheb=1e9;
+  for(const k in reach){const n=reach[k],c=cheb(n,gen);
+   if(c>=cur)continue;
+   if(c<minCheb)minCheb=c;
+   const sc=c*100+dist(n,gen)*10+n.c;
+   if(sc<bestMoveScore){bestMoveScore=sc;bestMove=n;}}
+  if(!bestMove)continue;
+  // chi xet o danh van ve gan tuong (khong lech doi hinh qua 1 o)
+  let bestAtk=null;
+  if(u.type!=='y'){
+   for(const k in reach){const n=reach[k],c=cheb(n,gen);
+    if(c>=cur||c>minCheb+1)continue;
+    const r=bestAttackFrom(u,n.x,n.y);
+    if(!r)continue;
+    const total=r.score*10-c*3-dist(n,gen)-n.c*0.5+tileBonus(u,gen,n);
+    if(!bestAtk||total>bestAtk.total)bestAtk={node:n,r:r,total:total};
+   }
+  }
+  const dest=bestAtk?bestAtk.node:bestMove;
+  if(dest.x===u.x&&dest.y===u.y)continue;
+  if(!announced){
+   toast('⚑ Đội lính tự về quanh tướng — thấy kèo có lợi sẽ đánh luôn');
+   announced=true;}
+  await animateMove(u,dest.path);
+  u.moved=true;u._autoMovedTurn=B()?B().turn:0;movedN++;
+  try{_bigForceDraw=true;}catch(err){}
+  if(bestAtk&&!u.dead&&!bestAtk.r.target.dead){
+   await autoAttack(u,bestAtk.r);
+   const end=checkEnd();
+   if(end){finishBattle(end);return movedN;}
+  }else if(u.stance!=='battle'){
+   u.acted=true;
+  }else{
+   // linh Battle chua danh o day: giu luot cho resolveStances xu tiep
+   // (xoa moved de khong bi coi la tu tay di chuyen)
+   u.moved=false;
+  }
+ }
+ if(movedN&&typeof save==='function')save();
+ return movedN;
+};
+
+// --- lenh Battle / Phong thu cuoi luot: chon keo co loi, khong danh bua
+resolveStances=async function(){
+ for(const u of alive().filter(t=>t.faction==='player'&&!t.general&&!t.acted)){
+  if(u.dead||!B()||B().over)continue;
+  if(u.stance==='defend'){
+   u.defUp=2;u.acted=true;addFloat(u.x,u.y,'🛡','#ffe9a8');continue;}
+  if(u.stance!=='battle')continue;
+  // tu tay di chuyen roi thi khong tu danh; tu ve doi hinh thi duoc xu tiep
+  if(u.moved&&u._autoMovedTurn!==(B()?B().turn:0))continue;
+  if(u.type==='y'){
+   const ht=healTargets(u).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp);
+   if(ht.length){await executeAttack(u,ht[0]);continue;}
+  }
+  const gen=commanderOf(u);
+  const reach=reachable(u);
+  let bestAtk=null;
+  if(u.type!=='y'){
+   for(const k in reach){const n=reach[k];
+    const r=bestAttackFrom(u,n.x,n.y);
+    if(!r)continue;
+    const total=r.score*10-n.c*0.5+tileBonus(u,gen,n)
+     +((n.x===u.x&&n.y===u.y)?2:0);
+    if(!bestAtk||total>bestAtk.total)bestAtk={node:n,r:r,total:total};
+   }
+  }
+  if(bestAtk){
+   const dest=bestAtk.node;
+   if(dest.x!==u.x||dest.y!==u.y){
+    await animateMove(u,dest.path);u.moved=true;}
+   if(!u.dead&&!bestAtk.r.target.dead)await autoAttack(u,bestAtk.r);
+   else u.acted=true;
+  }else{
+   // khong keo co loi: chua co dich trong tam thi tien ve dich gan
+   // nhat (giu lenh Battle), tranh dung ke dich khac minh; co dich
+   // trong tam ma keo xau thi dung yen, tuyet doi khong danh bua.
+   if(!attackTargets(u).length){
+    const foes=alive().filter(t=>t.faction==='enemy');
+    if(foes.length){
+     let dest=null,bs=-1e9;
+     for(const k in reach){const n=reach[k];
+      const d=Math.min.apply(null,foes.map(t=>Math.abs(n.x-t.x)+Math.abs(n.y-t.y)));
+      let threat=0;
+      for(const e of foes){
+       const dd=Math.abs(n.x-e.x)+Math.abs(n.y-e.y);
+       if(dd<=1&&counterRelation(e,u).kind==='counter')threat+=7;
+       else if(dd<=1&&e.general)threat+=4;
+      }
+      const sc=-d*3+(gen&&dist(n,gen)<=gen.aura?8:0)
+       +(drumBonusOf(Object.assign({},u,{x:n.x,y:n.y}))?6:0)
+       +tileBonus(u,gen,n)-threat-n.c*0.2;
+      if(sc>bs){bs=sc;dest=n;}
+     }
+     if(dest&&(dest.x!==u.x||dest.y!==u.y)){
+      await animateMove(u,dest.path);u.moved=true;}
+    }
+   }
+   u.acted=true;
+  }
+  const end=checkEnd();
+  if(end){finishBattle(end);return true;}
+ }
+ return false;
+};
+
+window.__AUTO_TROOP={version:'autotroop2212',regroup:function(){return regroupTroops();},resolve:function(){return resolveStances();},
+ eval:function(u,e){return evalAttack(u,e,u.x,u.y);},
+ bestFrom:bestAttackFrom};
+})();
 window.__BIG5.v8={regroup:regroupTroops,skills:SK8,
  get regroupBusy(){return _regroupBusy;}};
 
@@ -15983,7 +16172,7 @@ const GUIDE_HTML=
  '<p><b>2. Điều quân:</b> chạm quân của mình → <b>vòng menu icon</b> hiện quanh quân. Ấn 👣 mới hiện ô đi; đi xong vòng menu hiện lại để đánh/dùng skill/chờ.</p>'+
  '<p><b>3. Đánh:</b> ấn ⚔, địch trong tầm hiện <b>viền đỏ</b>, chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.</p>'+
  '<p><b>4. Skill:</b> ấn ✦ chọn kỹ năng → chạm <b>mục tiêu</b> → hộp <b>OK/Hủy</b> hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).</p>'+
- '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng.</p>'+
+ '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng — trên đường về thấy kèo có lợi (khắc hệ, dứt điểm được, phản đòn thấp) sẽ tự đánh luôn, bị khắc thì không đánh bừa. Lính lệnh ⚔ Battle cũng chỉ tự đánh kèo có lợi.</p>'+
  '<p><b>6. Khắc chế:</b> Bộ ▶ Thương ▶ Kỵ ▶ Bộ, Cung ▶ Mưu, cận chiến áp sát ▶ Cung… Đánh đúng hệ mạnh hơn hẳn, bị khắc yếu đi rõ.</p>'+
  '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
  '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).</p>'+
@@ -16949,6 +17138,7 @@ addExitButton();
   };
  }
 })();
+
 
 // ===== MAP PACK CUA TINA — MapChunkRenderer + asset son dau (2026-12-19) =====
 // Dung tu ve map canvas tho. Dung nguyen MapChunkRenderer.js +
@@ -27108,7 +27298,7 @@ var D={
 ", chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.":", tap one to see the forecast and confirm. Tap empty ground to cancel.",
 "4. Skill:":"4. Skills:","ấn ✦ chọn kỹ năng → chạm":"press ✦, choose a skill → tap a","→ hộp":"→ the","OK/Hủy":"OK/Cancel",
 "hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).":"box shows the forecast; only OK unleashes it (cancel costs no MP).",
-"5. Vùng chỉ huy:":"5. Command aura:","lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng.":"troops near their general gain ATK/DEF and heal; if the general falls, his whole unit retreats. At turn end, unmoved troops regroup around him.",
+"Đội lính tự về quanh tướng — thấy kèo có lợi sẽ đánh luôn":"Troops regroup around their general — favorable fights are attacked on the way","tự đánh dứt điểm":"auto-attacks to finish off","tự đánh kèo khắc":"auto-attacks a counter matchup against","tự đánh kèo có lợi":"auto-attacks a favorable fight against","5. Vùng chỉ huy:":"5. Command aura:","lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng — trên đường về thấy kèo có lợi (khắc hệ, dứt điểm được, phản đòn thấp) sẽ tự đánh luôn, bị khắc thì không đánh bừa. Lính lệnh ⚔ Battle cũng chỉ tự đánh kèo có lợi.":"troops near their general gain ATK/DEF and heal; if the general falls, his whole unit retreats. At turn end, unmoved troops regroup around him — on the way back, if they spot a favorable fight (counter matchup, a finishing blow, or weak counterattack) they attack on their own; countered troops never throw themselves in. Troops under ⚔ Battle orders likewise only auto-attack favorable fights.",
 "6. Khắc chế:":"6. Counters:","Sông nước:":"Rivers:","Ký hiệu":"Icons","vòng menu":"ring menu","thanh máu":"health bar",
 "ô đi":"move tile","địch viền đỏ":"red-outlined enemy","điểm dầu":"oil point","làng/trại":"village/camp","cầu/núi/rừng":"bridge/mountain/forest",
 "Nhân Đức Hồi Xuân":"Benevolent Renewal","Thanh Long Tuyệt Trảm":"Azure Dragon Slash","Yến Nhân Hổ Uy":"Tiger's Roar of Yan",
