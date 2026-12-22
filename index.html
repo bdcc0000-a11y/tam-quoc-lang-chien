@@ -26243,18 +26243,6 @@ const CSS = `
   letter-spacing: 1px;
   margin-bottom: 6px !important;
 }
-.imp-sub {
-  display: inline-block;
-  margin: 0 auto 12px;
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  color: #f3dfb0;
-  background: rgba(18, 12, 8, 0.86);
-  border: 1px solid rgba(212, 168, 78, 0.45);
-}
 /* Difficulty segmented pill bar */
 #scr-title .diffRow, #scr-title .diff-row, #diffBar {
   display: inline-flex !important;
@@ -26685,18 +26673,10 @@ function enforceHardMode(){
 function enhanceDOM(){
   enforceHardMode();
   bindGuideSecret();
-  // 1. Title Screen: Add sleek subtitle badge & group Guide + Danh Tướng Lục side-by-side!
+  // 1. Title Screen: group Guide + Danh Tướng Lục side-by-side!
   try {
     const scrTitle = document.getElementById('scr-title');
     const titleBtns = document.getElementById('titleBtns');
-    if (scrTitle && titleBtns && !document.getElementById('impSubBadge')) {
-      const sub = document.createElement('div');
-      sub.id = 'impSubBadge';
-      sub.className = 'imp-sub';
-      sub.textContent = '⚔ 20 Đại Chiến · 3 Phe · 60 Tướng · Chế Độ Khó';
-      sub.style.whiteSpace = 'nowrap';
-      titleBtns.parentNode.insertBefore(sub, titleBtns);
-    }
     const btnNew = document.getElementById('btnNew');
     if (btnNew && btnNew.textContent.includes('Chơi mới')) {
       btnNew.textContent = '⚔ CHINH CHIẾN';
