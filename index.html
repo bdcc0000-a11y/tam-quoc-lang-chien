@@ -1273,10 +1273,13 @@ function drawSprite(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,fact
   else{const r=spriteRowOf(SPRITE_KEYS,key);
    drawCellGraded(ctx,IMG.sprites,_fr*SPW,r*SPH,SPW,SPH,cx-size/2,cy-size*0.58,size,size*SPH/SPW,grade?grade.tier:0,faction,grade,troopType);}};
  if(_stride){const _top=cy-size*0.62,_split=cy+size*0.10;
+  // than tren dung yen, hai chan buoc luan phien: chan trai tien/nhac, chan phai lui va nguoc lai
   ctx.save();ctx.beginPath();ctx.rect(cx-size,_top,size*2,_split-_top+2);ctx.clip();
-  ctx.translate(-_stride*size*0.022,0);_drawFull();ctx.restore();
-  ctx.save();ctx.beginPath();ctx.rect(cx-size,_split-2,size*2,size*0.60);ctx.clip();
-  ctx.translate(_stride*size*0.075,0);_drawFull();ctx.restore();}
+  _drawFull();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(cx-size,_split-2,size,_split+size*0.60);ctx.clip();
+  ctx.translate(_stride*size*0.085,-Math.max(0,_stride)*size*0.045);_drawFull();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(cx,_split-2,size,_split+size*0.60);ctx.clip();
+  ctx.translate(-_stride*size*0.085,-Math.max(0,-_stride)*size*0.045);_drawFull();ctx.restore();}
  else _drawFull();
  ctx.restore();
  if(grade&&grade.tier)drawGradeMark(ctx,cx,cy,size,grade,genId);}
@@ -20322,8 +20325,8 @@ function stepSmoothMotion(key, frame, now, seed, refH, isHit, isDuel, posX){
       const bounce = Math.abs(stride);
       const strideHop = isDuel ? 0.068 : 0.018;
       toy    = -refH * strideHop * bounce * m;
-      tox    =  refH * (isDuel ? 0.015 : 0.030) * stride * m;
-      trot   = idleRot * (1 - m) + (0.045 + 0.025 * stride) * m;
+      tox    =  refH * (isDuel ? 0.015 : 0) * stride * m;
+      trot   = idleRot * (1 - m) + (isDuel ? (0.045 + 0.025 * stride) : 0.02) * m;
       tshear = idleShear * (1 - m) + (-0.11 - 0.04 * bounce) * m;
       tsx    = idleSx * (1 - m) + (1 - 0.03 * bounce) * m;
       tsy    = idleSy * (1 - m) + (1 + 0.04 * bounce) * m;
@@ -20814,10 +20817,13 @@ function install(opts){
     if (_strideF){
       const _sgn = (frame | 0) === 4 ? 1 : -1;
       const _splitY = dy + drawH * 0.66;
+      const _cxL = dx + drawW * 0.5;
       ctx.save();ctx.beginPath();ctx.rect(dx - drawW, dy - 4, drawW * 3, _splitY - dy + 6);ctx.clip();
-      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx - _sgn * T * 0.018, dy, drawW, drawH);ctx.restore();
-      ctx.save();ctx.beginPath();ctx.rect(dx - drawW, _splitY - 2, drawW * 3, drawH);ctx.clip();
-      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx + _sgn * T * 0.070, dy, drawW, drawH);ctx.restore();
+      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, drawW, drawH);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(dx - drawW, _splitY - 2, drawW * 1.5, drawH);ctx.clip();
+      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx + _sgn * T * 0.085, dy - Math.max(0,_sgn) * T * 0.045, drawW, drawH);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(_cxL, _splitY - 2, drawW * 1.5, drawH);ctx.clip();
+      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx - _sgn * T * 0.085, dy - Math.max(0,-_sgn) * T * 0.045, drawW, drawH);ctx.restore();
     } else {
       ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, drawW, drawH);
     }
