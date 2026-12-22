@@ -455,7 +455,7 @@ button,input,select,textarea{font-family:inherit}
 • <b>Lính nâng cấp theo tướng:</b> chuyển chức lần 1 lính thành tinh nhuệ ★, lần 2 thành cấm vệ/thần binh ★★ — đổi tên, chỉ số, hình dáng cờ/viền và hiệu ứng đánh. Thống Soái lính Thủ cao, hồi máu tốt; Mãnh Tướng lính Công cao, đi nhanh, khắc chế đau hơn.<br>
 • <b>20 loại lính:</b> Phủ phá thuẫn/trọng giáp · Chùy đánh trúng gây <b>choáng −3 Công lượt sau</b> · Song Đao đi nhanh đánh <b>hai nhát</b> (Thủ cao chặn tốt) · Hỏa Tiễn bắn lửa 2 ô, địch trong rừng/làng/trại cháy đau hơn · Trống Binh <b>+3 Công cho đồng đội kề bên</b> · Thích Khách đi rất xa, qua rừng rẻ, săn Mưu/Y/tướng · Máy Bắn Đá bắn 2–3 ô <b>gây sát thương diện</b> cho địch kề mục tiêu, không leo núi · Trường Thương chống Kỵ cực mạnh nhưng sợ Bộ/Phủ.<br>
 • <b>Đi sai ô?</b> Sau khi di chuyển (kể cả đội hình) panel hiện nút lớn <b>↩ Hoàn lại</b>: bấm để về đúng ô cũ, chọn lại và đi hướng khác, hoàn được nhiều lần trong lượt. Đã đánh/dùng kỹ năng/hồi máu/kết thúc lượt thì không hoàn lại được nữa.<br>
-• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, Lv10/Lv20 chuyển chức thật rẽ nhánh (tối đa Lv30, lên 1 cấp +1 điểm Năng Khiếu trong mục !), MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 5 tướng ra trận, độ khó Dễ/Thường/Khó, lưu tiến trình tự động.</p>
+• Tướng gục thì toàn đội rút khỏi trận.<br>• <b>Bản đầy đủ:</b> 6 chương, tướng lên cấp nhận XP, Lv10/Lv20 chuyển chức thật rẽ nhánh (tối đa Lv30, lên 1 cấp +1 điểm Năng Khiếu trong mục !), MP dùng kỹ năng (3 MP) và phép class (4–5 MP), cửa hàng trang bị/vật phẩm giữa chương, chọn tối đa 6 tướng ra trận, độ khó Dễ/Thường/Khó, lưu tiến trình tự động.</p>
 <button class="btn primary" id="btnHelpClose" style="width:100%">Đã hiểu</button></div></div>
 
 </div>
@@ -3401,17 +3401,17 @@ function showPrep(){ensureRoster();
  if(G.chapter>=4)recruit('zhaoyun');
  if(G.chapter>=5){recruit('zhugeliang');recruit('chudu');}
  G.deploy=G.deploy.filter(k=>G.roster[k]&&G.roster[k].joined);
- for(const k in GENS)if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<5)G.deploy.push(k);
+ for(const k in GENS)if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<6)G.deploy.push(k);
  if(G.chapter>=5){for(const k of['zhugeliang','chudu'])if(G.roster[k].joined&&!G.deploy.includes(k)){
    const drop=G.deploy.findIndex(x=>x!=='liubei'&&x!=='guanyu'&&x!=='zhaoyun'&&x!=='zhugeliang'&&x!=='chudu');
    if(drop>=0)G.deploy[drop]=k;}}
  if(!G.deploy.includes('liubei'))G.deploy.unshift('liubei');
- G.deploy=G.deploy.slice(0,5);
+ G.deploy=G.deploy.slice(0,6);
  if(!G.deploy.includes(UI.selGen))UI.selGen=G.deploy[0];
  G.phase='prep';save();show('prep');renderPrep();}
 function renderPrep(){const ch=curChapter();ensureRoster();
  $('prepGold').textContent='Vàng '+(G.gold-hireCost());
- $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Độ khó ${DIFFS[G.difficulty].name} · Ra trận tối đa 5 tướng (chạm ⭐ để chọn/bỏ).`;
+ $('prepObj').innerHTML=`<b>${ch.title}</b> — ${ch.obj}. ${ch.sub}. Giới hạn ${ch.turns} lượt · Độ khó ${DIFFS[G.difficulty].name} · Ra trận tối đa 6 tướng (chạm ⭐ để chọn/bỏ).`;
  const joined=Object.keys(GENS).filter(k=>G.roster[k].joined);
  $('genTabs').innerHTML=joined.map(k=>{const g=GENS[k],cs=genClassStats(k),dep=G.deploy.includes(k);
   return `<button class="genTab ${UI.selGen===k?'sel':''}" data-gen="${k}" style="${dep?'':'opacity:.55'}">
@@ -3430,7 +3430,7 @@ function renderPrep(){const ch=curChapter();ensureRoster();
  $('btnDeploy').onclick=()=>{SFX.tap();
   if(UI.selGen==='liubei'){toastPrep('Lưu Bị là chủ công, bắt buộc ra trận');return;}
   if(dep)G.deploy=G.deploy.filter(k=>k!==UI.selGen);
-  else{if(G.deploy.length>=5){toastPrep('Tối đa 5 tướng ra trận');return;}G.deploy.push(UI.selGen);}
+  else{if(G.deploy.length>=6){toastPrep('Tối đa 6 tướng ra trận');return;}G.deploy.push(UI.selGen);}
   save();renderPrep();};
  const allowRows=dep?[...new Set([...cs.allow.filter(t=>TROOPS[t]),...G.hires[UI.selGen]])]:[];
  $('troopRows').innerHTML=dep?allowRows.map(t=>{const info=troopGradeInfo(t,troopGradeFor(UI.selGen,'player')),n=G.hires[UI.selGen].filter(x=>x===t).length;
@@ -3438,7 +3438,7 @@ function renderPrep(){const ch=curChapter();ensureRoster();
    <div class="tn">${TROOPS[t].icon} ${info.name} ${info.tier?gradeBadgeHtml(info):''} <small>${info.desc} · ${info.cost} vàng<br>Máu ${info.maxHp} · Công ${info.at} · Thủ ${info.df} · Đi ${info.move} · ${counterText(t)}</small></div>
    <button class="btn pm" data-dec="${t}">−</button><div class="tcount">${n}</div>
    <button class="btn pm" data-inc="${t}">+</button></div>`;}).join('')
-  :'<p style="text-align:center;color:#d9c49a">Tướng dự bị — bấm ☆ Dự bị để đưa ra trận (tối đa 5).</p>';
+  :'<p style="text-align:center;color:#d9c49a">Tướng dự bị — bấm ☆ Dự bị để đưa ra trận (tối đa 6).</p>';
  document.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>{const t=b.dataset.inc;
   if(G.hires[UI.selGen].length>=genClassStats(UI.selGen).cap){toastPrep('Tối đa '+genClassStats(UI.selGen).cap+' đội lính');return;}
   if(hireCost()+troopGradeInfo(t,troopGradeFor(UI.selGen,'player')).cost>G.gold){toastPrep('Không đủ vàng');return;}
@@ -4587,7 +4587,7 @@ const ROUTE_LORD={common:'liubei',shu:'liubei',wei:'caocao',wu:'sunquan'};
 function tdChapters(route){return TD_CHAPTERS.filter(c=>c.route===route);}
 function tdLord(){return ROUTE_LORD[(G&&G.route)||'common']||'liubei';}
 function tdProgress(){if(!G)return 1;return G.route==='common'?G.pos:8+G.pos;}
-function tdDeployMax(){const p=tdProgress();return p>=15?7:p>=10?6:5;}
+function tdDeployMax(){return 6;} // TINA 2026-12-22: mỗi trận tối đa 6 tướng ta
 curChapter=function(){const route=(G&&G.route)||'common',pos=(G&&G.pos)||1;
  return tdChapters(route).find(c=>c.pos===pos)||TD_CHAPTERS[0];};
 ensureRoster=function(){if(!G)return;G.roster=G.roster||{};G.classState=G.classState||{};
@@ -11048,7 +11048,7 @@ p5Bar.id='big5PrepBar';
 p5Bar.innerHTML=`<div class="row"><span class="ttl">⚑ Chuẩn bị</span>
  <span class="gold" id="p5Gold">💰 0</span>
  <button id="p5Undo" title="Hoàn lại thao tác chuẩn bị">↩ Hoàn lại</button>
- <button id="p5Gens">👥 Tướng</button></div>
+ <button id="p5Gens">👥 Đội hình 0/6</button></div>
  <div class="row" style="margin-top:5px">
  <div id="big5PrepHint" style="flex:1;margin-top:0"></div>
  <button id="p5Start">⚔ Bắt đầu trận</button></div>`;
@@ -11059,6 +11059,7 @@ $('scr-battle').appendChild(p5Sheet);
 function p5Hint(t){$('big5PrepHint').textContent=t;}
 function p5RefreshBar(){
  $('p5Gold').textContent='💰 '+p5Avail();
+ $('p5Gens').textContent='👥 Đội hình '+G.deploy.length+'/6';
  $('p5Undo').disabled=!P5.undo.length;
  $('p5Start').disabled=p5Avail()<0||!G.deploy.includes(p5Lord());
  $('p5Start').textContent=P5.warned?'⚔ Vẫn bắt đầu?':'⚔ Bắt đầu trận';
@@ -11157,7 +11158,7 @@ function p5RenderSheet(){
  }
  if(view==='gens'){
   const joined=Object.keys(GENS).filter(k=>G.roster[k]&&G.roster[k].joined);
-  const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():5;
+  const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():6;
   p5Sheet.innerHTML=`<div class="hd"><div>
    <div class="nm">👥 Đội hình ra trận ${G.deploy.length}/${max}</div>
    <div class="sub">Chạm để đưa tướng vào / rút về dự bị. Chủ công bắt buộc ra trận.</div></div>
@@ -11167,7 +11168,7 @@ function p5RenderSheet(){
     return `<div class="cell"><div class="ti"><b>${dep?'⭐':'☆'} ${GENS[k].name}</b>
      Lv${G.roster[k].level}${lord?' · chủ công':''}<br>
      <small>${dep?'Lính '+(G.hires[k]||[]).length+'/'+p6Spec(k).cap:'dự bị'}</small></div>
-     <button class="pm" data-p5dep="${k}" style="width:auto;padding:0 9px;font-size:12.5px"
+     <button class="pm" data-p5dep="${k}" style="width:auto;padding:0 9px;font-size:12.5px${lord?';opacity:.45':''}"
       ${lord?'disabled':''}>${dep?'Rút':'Vào'}</button></div>`;}).join('')}</div>`;
   $('p5Close').onclick=()=>{P5.view=P5.sel?'gen':null;p5RenderSheet();};
   p5Sheet.querySelectorAll('[data-p5dep]').forEach(b=>b.onclick=()=>{
@@ -11415,7 +11416,7 @@ showPrep=function(){
  if(G.roster[lord])G.roster[lord].joined=true;
  G.deploy=(G.deploy||[]).filter(k=>G.roster[k]&&G.roster[k].joined);
  if(!G.deploy.includes(lord))G.deploy.unshift(lord);
- const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():5;
+ const max=window.__TUYENDAI?window.__TUYENDAI.deployMax():6;
  for(const k in GENS)
   if(G.roster[k].joined&&!G.deploy.includes(k)&&G.deploy.length<max)G.deploy.push(k);
  G.deploy=G.deploy.slice(0,max);
@@ -27473,7 +27474,7 @@ var D={
 "Bùa gió lốc cuốn phăng một đội quân":"Wind talisman sweeps away one unit","hồi máu + Thủ cho quân trong vùng":"heals and boosts DEF in the aura",
 "Hồi thêm 1 MP mỗi lượt":"Regain +1 MP each turn",
 "thuê":"hire","Aura chỉ huy":"Command aura","trong vùng":"in the aura","cửa hàng":"shop","mục tiêu":"target","chỉ huy":"command","đồng đội":"allies","Quân tiếp ▶":"Next Unit ▶","Quân tiếp":"Next Unit",
-"👥 Tướng":"👥 Generals","Dẫn chuyện":"Narrator","Skip ⏭":"Skip ⏭","Bỏ qua ⏭":"Skip ⏭",
+"👥 Tướng":"👥 Generals","👥 Đội hình":"👥 Team","👥 Đội hình ra trận":"👥 Battle Team","Đội hình ra trận":"Battle Team","Tối đa 6 tướng ra trận":"Max 6 generals deployed","Ra trận tối đa 6 tướng":"Deploy up to 6 generals","Chạm để đưa tướng vào / rút về dự bị. Chủ công bắt buộc ra trận.":"Tap to deploy a general or return them to reserve. Your lord must deploy.","chủ công":"lord","Vào":"Deploy","Rút":"Reserve","Ra trận tối đa 6 tướng":"Deploy up to 6 generals","chọn tối đa 6 tướng ra trận":"deploy up to 6 generals","Dẫn chuyện":"Narrator","Skip ⏭":"Skip ⏭","Bỏ qua ⏭":"Skip ⏭",
 "Hoàng Trung":"Huang Zhong","Mã Siêu":"Ma Chao","Ngụy Diên":"Wei Yan","Bàng Thống":"Pang Tong","Pháp Chính":"Fa Zheng",
 "Khương Duy":"Jiang Wei","Liêu Hóa":"Liao Hua","Trương Bào":"Zhang Bao","Quan Hưng":"Guan Xing","Ngô Ý":"Wu Yi",
 "Nhân Đức Chủ":"Benevolent Lord","Thanh Long Tướng":"Azure Dragon General","Yến Nhân Mãnh Tướng":"Fierce General of Yan",
@@ -27708,7 +27709,7 @@ var D={
 var PH=[["🔒 mở chương ","🔒 unlocks in Chapter "],["mở chương ","unlocks in Chapter "],["Toàn tướng ","All generals "],["Toàn general ","All generals "],["Chương ","Chapter "],["Lượt ","Turn "],[" lượt"," turns"],["Toàn tướng +","All generals +"],[" vàng"," gold"],
 ["Vàng ","Gold "],[" ô"," tiles"],[" quân"," troops"],[" cấp "," level "],[" điểm"," points"],
 ["Không đủ MP cho ","Not enough MP for "],[" (cần "," (needs "],[" hồi chiêu còn "," cooldown "],
-["Mục tiêu: ","Objective: "],["Tối đa ","Max "],["⚠ Viện binh địch: ","⚠ Enemy reinforcements: "],
+["Mục tiêu: ","Objective: "],["Tối đa ","Max "],[" tướng ra trận"," generals deployed"],[" general ra trận"," generals deployed"],["Ra trận tối đa ","Deploy up to "],["⚠ Viện binh địch: ","⚠ Enemy reinforcements: "],
 [" gia nhập!"," joins!"],[" lên cấp "," levels up to "],["Đại thắng! ","Great Victory! "],
 ["Chạm địch để tung ","Tap an enemy to use "],["Không có địch trong tầm ","No enemy in range "],
 ["đang có ×","owned ×"],[" · Thủ "," · DEF "],[" · Đi "," · Move "],[" Vô Song"," Peerless"],
