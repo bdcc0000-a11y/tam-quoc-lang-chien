@@ -647,7 +647,13 @@ const TROOP_UPGRADES={
     2:{label:'Thần binh Vô Song',short:'★★ Thần binh',at:7,df:2,hpMul:1.4,move:1,costMul:1.8,heal:0,
       names:{bo:'Hổ Bí Cuồng Quân',thuong:'Liệt Trận Thần Thương',ky:'Truy Phong Phiêu Kỵ',cung:'Phần Thiên Liệt Cung',muu:'Cửu Thiên Lôi Sư',thuan:'Bất Phá Cuồng Thuẫn',no:'Phần Thiên Thần Nỏ',kyxa:'Truy Phong Thần Xạ',thuy:'Nộ Hải Long Quân',y:'Hồi Thiên Thần Y',congthanh:'Diệt Thành Thần Xa',tronggiap:'Vô Song Hổ Giáp',phu:'Khai Thiên Cuồng Phủ',chuy:'Diệt Giáp Thần Chùy',songdao:'Song Đao Vô Song',hoatien:'Phần Thiên Hỏa Tiễn',trong:'Thiên Lôi Chiến Cổ',thichkhach:'Vô Ảnh Đoạt Mệnh',maybanda:'Diệt Thành Thạch Xa',truongthuong:'Truy Phong Cự Thương'}}}};
 function troopGradeFor(genId,faction){
- if(faction&&faction!=='player')return{tier:0,branch:null};
+ if(faction&&faction!=='player'){
+  // Tướng địch chuyển chức thì lính đổi bậc theo nhánh (Lv10 ★, Lv20 ★★)
+  try{const lv=window.__TALENT?__TALENT.enemyLevel(genId):1;
+   if(lv<10)return{tier:0,branch:null};
+   const role=(GENS[genId]&&GENS[genId].role)||'war';
+   const command=['strat','str','support','mage','heal','cmd','lord'].includes(role);
+   return{tier:lv>=20?2:1,branch:command?'A':'B'};}catch(e){return{tier:0,branch:null};}}
  const st=typeof classStateOf==='function'?classStateOf(genId):null;
  if(!st||!st.branch)return{tier:0,branch:null};
  return{tier:st.tier2?2:1,branch:st.branch};}
@@ -12740,6 +12746,10 @@ function enemyLevel(gen){
  // tuyến phe) để địch tăng cây + chuyển chức Lv10 như người chơi,
  // không theo region bản đồ (region nhảy 4/6/5/3/2 làm cấp tụt)
  if(ch){const num=ch.route==='common'?ch.pos:ch.pos+5;
+  // Map 4 (TINA 2026-12-22): bốn tướng vây Từ Châu Lv12, chuyển
+  // chức lần 1, mở skill chuyển chức 1, lính bậc ★ theo nhánh.
+  if(ch.route==='common'&&ch.pos===4&&
+   ['lubu','vienthuat','taonhan','hahoudon'].includes(gen))return 12;
   // Chương 8-10 ba phe (TINA 2026-12-22): boss chạm Lv20 hiện dạng
   // chuyển chức lần 2, tướng địch phụ Lv15-18. Boss = tướng địch đầu
   // danh sách chương; phụ tăng dần theo chương + vị trí trong đội địch.
@@ -16576,7 +16586,7 @@ window.__BATTLE_FIX={newGens:Object.keys(NEW_GENS),fixOldRoster,
 function enemyClassOf(gen){
  const lv=(window.__TALENT&&__TALENT.enemyLevel)?__TALENT.enemyLevel(gen):1;
  const role=(GENS[gen]&&GENS[gen].role)||'war';
- const command=['strat','support','mage','heal','cmd'].includes(role);
+ const command=['strat','str','support','mage','heal','cmd','lord'].includes(role);
  const branch=command?'A':'B'; // A Thống Soái / B Mãnh Tướng
  const tier=lv>=20?2:lv>=10?1:0;
  const tier2=tier===2?branch:null; // A->Đại Thống Soái, B->Vô Song
@@ -16590,22 +16600,40 @@ function enemyClassOf(gen){
  return {level:lv,branch,tier,tier2,form,title};
 }
 function applyEnemyClass(u){
- if(!u||!u.general||u.faction!=='enemy'||u._enemyClassApplied)return;
- u._enemyClassApplied=1;
+ if(!u||!u.general||u.faction!=='enemy')return;
  const c=enemyClassOf(u.genId);
+ const prevTier=u._enemyClassApplied?(u.enemyTier||0):0;
+ u._enemyClassApplied=1;
  u.enemyLevel=c.level;u.enemyBranch=c.branch;u.enemyTier=c.tier;
- if(!c.form)return;
+ if(!c.form||c.tier<=prevTier)return;
  u.classForm=c.form;
  if(c.title)u.title=c.title;
  // cộng chỉ số vừa phải như chuyển chức người chơi, không buff ẩn quá đà:
  // lần 1 +1 Công/+1 Thủ (Thống +1 vùng), lần 2 thêm +1/+1 +2 MP.
- u.at+=1;u.df+=1;
- if(c.branch==='A'&&u.aura!==undefined)u.aura+=1;
- if(c.tier===2){u.at+=1;u.df+=1;
+ // Ván cũ đang dở: chỉ cộng phần chênh bậc mới, không cộng lặp.
+ if(prevTier<1){u.at+=1;u.df+=1;
+  if(c.branch==='A'&&u.aura!==undefined)u.aura+=1;}
+ if(c.tier===2&&prevTier<2){u.at+=1;u.df+=1;
   if(u.maxMp!==undefined){u.maxMp+=2;u.mp=Math.min(u.maxMp,(u.mp||0)+2);}}
 }
+function applyEnemyTroopGrade(u){
+ if(!u||u.general||u.faction!=='enemy')return;
+ try{
+  const c=enemyClassOf(u.genId);
+  if(!c.tier||(u.gradeTier||0)>=c.tier)return;
+  const oldInfo=troopGradeInfo(u.type,{tier:u.gradeTier||0,branch:u.gradeBranch||c.branch});
+  const info=troopGradeInfo(u.type,{tier:c.tier,branch:c.branch});
+  // cộng chênh bậc để giữ bonus cây kỹ năng đã áp trước đó
+  u.at+=(info.at-oldInfo.at);u.df+=(info.df-oldInfo.df);
+  u.move+=(info.move-oldInfo.move);
+  u.name=info.name;u.gradeTier=info.tier;u.gradeBranch=info.branch;
+  u.gradeLabel=info.label;u.gradeShort=info.short;u.gradeHeal=info.heal;
+  u.hireCost=info.cost;u.minR=info.minR;u.maxR=info.maxR;
+ }catch(e){}
+}
 function applyAllEnemyClass(){
- try{(typeof alive==='function'?alive():[]).forEach(applyEnemyClass);}catch(e){}
+ try{(typeof alive==='function'?alive():[]).forEach(u=>{
+  applyEnemyClass(u);applyEnemyTroopGrade(u);});}catch(e){}
 }
 if(typeof startBattle==='function'&&!startBattle._enemyClass){
  const _sb=startBattle;
@@ -23594,6 +23622,7 @@ const DUAL_CHAPTERS = {
       {id:'taonhan',   x:7,  y:48, troops:['bo','thuong']},
       {id:'hahoudon',  x:33, y:48, troops:['ky','bo']},
       {id:'taothuan',  x:20, y:59, troops:['ky','cung']},
+      {id:'lubu',      x:14, y:38, troops:['ky','truongthuong']},
       {id:'vienthuat', x:20, y:34, troops:['muu','bo','cung']},
     ],
     stage2Enemies: [
@@ -23668,7 +23697,7 @@ try {
 const DUAL_SCOUT_SIGNS = {
   2: 'Trinh sát: Trại gỗ Trương Bảo chắn bờ Bắc (có giếng & 2 rương cánh). Hạ Trương Bảo để mở Ải lên Thất Tinh Đàn Trương Giác!',
   3: 'Trinh sát: Hẻm đá đỏ Tỷ Thủy Quan có 2 đường vòng sườn hẹp. Chém Hoa Hùng mở Đại Môn Hổ Lao Quan quyết chiến Lữ Bố!',
-  4: 'Trinh sát: Địch vây 4 mặt Thành Từ Châu — phá vòng vây hạ Viên Thuật, vượt cầu đá sang đêm tập kích 3 Kho Lương Ô Sào!',
+  4: 'Trinh sát: Lữ Bố, Viên Thuật, Tào Nhân, Hạ Hầu Đôn đều Lv12 đã chuyển chức, lính tinh nhuệ ★ vây Thành Từ Châu — phá vòng vây hạ Viên Thuật, vượt cầu đá sang đêm tập kích 3 Kho Lương Ô Sào!',
   5: 'Trinh sát: Chiến thuyền Tào nối xích dày đặc giữa Trường Giang — lợi dụng hỏa thuyền hạ Thái Mạo rồi đổ bộ đánh Thành Kinh Châu!',
 };
 
@@ -27292,7 +27321,7 @@ var D={
 "Thành Từ Châu":"Xuzhou City","Đêm Ô Sào":"Wuchao Night","Xích Bích":"Red Cliffs","Kinh Châu":"Jingzhou",
 "Kỷ Linh":"Ji Ling","Đại Tướng Viên Thuật":"Yuan Shu's Grand General","Hàn Mãnh":"Han Meng","Viên Đàm":"Yuan Tan","Trưởng Tử Viên Thiệu":"Yuan Shao's Eldest Son",
 "Trình Dục":"Cheng Yu","Mưu Sĩ Tào Doanh":"Cao Cao's Strategist","Tào Hồng":"Cao Hong","Tướng Tào Doanh":"Cao Cao's General","Vu Cấm":"Yu Jin","Nhạc Tiến":"Yue Jin","Tiên Phong Tào Doanh":"Cao Cao's Vanguard",
-"Trinh sát: Địch vây 4 mặt Thành Từ Châu — phá vòng vây hạ Viên Thuật, vượt cầu đá sang đêm tập kích 3 Kho Lương Ô Sào!":"Scouting: Enemies besiege Xuzhou on four sides — break out, defeat Yuan Shu, cross the stone bridge and raid the 3 Wuchao depots at night!",
+"Trinh sát: Lữ Bố, Viên Thuật, Tào Nhân, Hạ Hầu Đôn đều Lv12 đã chuyển chức, lính tinh nhuệ ★ vây Thành Từ Châu — phá vòng vây hạ Viên Thuật, vượt cầu đá sang đêm tập kích 3 Kho Lương Ô Sào!":"Scouting: Lü Bu, Yuan Shu, Cao Ren and Xiahou Dun are all Lv12 class-changed generals with elite ★ troops besieging Xuzhou — break out, defeat Yuan Shu, cross the stone bridge and raid the 3 Wuchao depots at night!",
 "Trinh sát: Chiến thuyền Tào nối xích dày đặc giữa Trường Giang — lợi dụng hỏa thuyền hạ Thái Mạo rồi đổ bộ đánh Thành Kinh Châu!":"Scouting: Cao Cao's chained warships crowd the Yangtze — use fire ships to defeat Cai Mao, then land and assault Jingzhou!",
 "Kỷ Linh dẫn quân Viên Thuật vòng tây thành Từ Châu đánh úp sau lưng!":"Ji Ling leads Yuan Shu's troops around western Xuzhou to ambush your rear!",
 "Cao Thuận dẫn Hãm Trận Doanh ập vào cánh đông phá vòng vây!":"Cao Shun leads the Camp Breakers into your eastern flank!",
