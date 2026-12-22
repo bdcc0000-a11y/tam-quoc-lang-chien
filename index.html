@@ -4879,7 +4879,7 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  $('btnResultTestReplay').style.display='none';$('btnResultTestExit').style.display='none';
  ensureRoster();const hire=hireCost();let reward=0,xpLines='';
  if(win){G.clearedMaps=G.clearedMaps||{};G.clearedMaps[ch.route+':'+ch.pos]=1;
-  reward=Math.round(ch.reward*2.05*DIFFS[G.difficulty].reward)+b.goldEarned;
+  reward=Math.round(ch.reward*DIFFS[G.difficulty].reward)+b.goldEarned;
   G.gold=G.gold-hire+reward;
   /* qua ai khong thuong EXP */
   
@@ -5851,7 +5851,7 @@ const css=document.createElement('style');
 css.textContent=`
 #radial{position:absolute;inset:0;z-index:26;pointer-events:none;display:none}
 #radial.on{display:block}
-#radial{--rBtn:26px}
+#radial{--rBtn:32px}
 #radial .rBtn{position:absolute;width:var(--rBtn);height:var(--rBtn);
  margin:calc(var(--rBtn)/-2) 0 0 calc(var(--rBtn)/-2);
  border-radius:50%;pointer-events:auto;padding:0;cursor:pointer;
@@ -27155,7 +27155,7 @@ try{
    if(G&&G.phase!=='defeat'&&ch&&ch.route==='common'&&ch.pos>=3&&!(G.pendingClass&&G.pendingClass.length)){
     var t=document.getElementById('resultTitle'),x=document.getElementById('resultText'),btn=document.getElementById('btnResultNext');
     if(t)t.textContent='🔒 Map 4 đang làm lại';
-    if(x)x.textContent='Bản chơi trước mở tới Map 3. Map 4 trở đi đang làm lại, anh chờ bản sau nhé!';
+    if(x)x.textContent='Bản chơi trước mở tới Map 3. Các chương tiếp theo sẽ mở trong bản cập nhật sau.';
     if(btn){btn.textContent='Về màn hình đầu';btn.onclick=function(){try{show('title');}catch(e){location.reload();}};}
     try{show('result');}catch(e){}
     return;
@@ -27259,7 +27259,7 @@ var D={
 "↩ Tải lại điểm đã lưu":"↩ Load Saved Point","Tải lại điểm đã lưu":"Load Saved Point",
 "Về màn hình chính":"Main Menu","Màn hình chính":"Main Menu","🏠 Về đầu (ván đã lưu)":"🏠 Main Menu (saved)",
 "Chơi lại":"Play Again","Thắng":"Victory","Thua":"Defeat","Đại thắng!":"Great Victory!","Kết thúc ▶":"Finish ▶",
-"Chương tiếp theo ▶":"Next Chapter ▶","🔒 Map 4 đang làm lại":"🔒 Map 4 is being reworked","Map 4 đang làm lại":"Map 4 is being reworked",
+"Chương tiếp theo ▶":"Next Chapter ▶","🔒 Map 4 đang làm lại":"🔒 Map 4 is being reworked","Bản chơi trước mở tới Map 3. Các chương tiếp theo sẽ mở trong bản cập nhật sau.":"This preview opens through Map 3. Later chapters will open in a future update.","Map 4 đang làm lại":"Map 4 is being reworked",
 "Đang tải":"Loading","Đang tải chiến trường…":"Loading the battlefield…","TỰ ĐỘNG":"AUTO","BỎ QUA ▸▸":"SKIP ▸▸",
 "Bỏ qua ▸▸":"Skip ▸▸","Bỏ qua ≫":"Skip ≫","Xem lại":"Replay","↻ Xem lại":"↻ Replay","Tìm tướng":"Search generals",
 "Tất cả":"All","Chưa có":"None","chưa có":"none","⭐ Ra trận":"⭐ Deploy","Dự bị":"Reserve","☆ Dự bị":"☆ Reserve","dự bị":"reserve",
@@ -27794,4 +27794,4 @@ window.__I18N={get lang(){return lang;},tr:trText};
  }catch(e){}
 })();
 </script>
-</body></html>
+<style>#trapSigns{white-space:normal!important;word-break:break-word;max-height:84px;overflow-y:auto;line-height:1.4!important}</style></body></html>
