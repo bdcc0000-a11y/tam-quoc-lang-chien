@@ -12768,9 +12768,12 @@ function enemyTalent(gen){
  if(_enemyCache[key])return _enemyCache[key];
  const role=(GENS[gen]&&GENS[gen].role)||'war';
  const combatFirst=['war','cav','arc','navy'].includes(role);
+ // TINA 2026-12-22: địch chỉ cộng MỘT nhánh theo vai như tướng người chơi,
+ // ưu tiên đường tới ULT (đặt ULT ngay sau nút điều kiện) để boss Lv20
+ // chắc chắn mở ULT chuyển chức 2, không rải điểm sang nhánh kia.
  const prio=combatFirst
-  ?['atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','duelist','swiftstrike','undying','aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','discipline','xpGain','mpFlow','warlord','marshal']
-  :['aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','discipline','xpGain','mpFlow','atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','duelist','swiftstrike','undying','marshal','warlord'];
+  ?['atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','warlord','duelist','swiftstrike','undying']
+  :['aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','marshal','discipline','xpGain','mpFlow'];
  const talent={};let pts=lv-1,guard=0;
  while(pts>0&&guard++<200){
   let progressed=false;
