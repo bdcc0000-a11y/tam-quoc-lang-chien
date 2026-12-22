@@ -8624,8 +8624,8 @@ const COLS = 8, ROWS = 4;
 const ICONS = {"atk":[0,0],"blade_slash":[1,0],"crit":[2,0],"fire_vortex":[3,0],"counter":[0,1],"move":[1,1],"lightning_halberd":[2,1],"ult_dragon_halberd":[3,1],"aura":[0,2],"war_drum":[1,2],"radius":[2,2],"jade_seal":[3,2],"heal":[0,3],"troopMove":[1,3],"jade_dragon_shield":[2,3],"ult_imperial_crown":[3,3],"dragon_crescent":[4,0],"spear_charge":[5,0],"tiger_roar":[6,0],"execute_slash":[7,0],"arrow_volley":[4,1],"piercing_arrow":[5,1],"wind_fan":[6,1],"water_wave":[7,1],"yellow_talisman":[4,2],"earth_quake":[5,2],"dark_curse":[6,2],"wildfire_blaze":[7,2],"iron_shield":[4,3],"armor_break":[5,3],"summon_troops":[6,3],"cleanse_light":[7,3]};
 
 const PASSIVE_NODES = new Set(['atk','crit','counter','move','aura','radius','heal','troopMove']);
-const SLOT_BY_NODE = { sk2:'c2', sk3:'c3', sk4:'c4', warlord:'ultC', ck2:'k2', ck3:'k3', ck4:'k4', marshal:'ultK' };
-const ACTIVE_ORDER = ['warlord','marshal','sk2','ck2','sk3','ck3','sk4','ck4'];
+const SLOT_BY_NODE = { sk2:'c2', sk3:'c3', warlord:'ultC', ck2:'k2', ck3:'k3', marshal:'ultK' };
+const ACTIVE_ORDER = ['warlord','marshal','sk2','ck2','sk3','ck3'];
 
 function bgPosOf(key){
   const p = ICONS[key] || ICONS.blade_slash;
@@ -12367,37 +12367,33 @@ const NODES=[
  // Nút skill cấp 2-3 cường hóa chính skill đó (+sát thương/hồi, cấp 3 -1 hồi chiêu).
  {id:'atk',br:'combat',x:1,y:0,ic:'⚔',name:'Sức Mạnh',max:3,req:[],
   desc:r=>'Tướng +'+r+' Công.'},
- {id:'sk2',br:'combat',x:0,y:1,ic:'✦',name:'Kỹ Năng II · Chiến',max:3,req:[['atk',1]],skill:'c2',
-  desc:r=>'Mở kỹ năng chiến đấu thứ 2 của tướng (cấp '+r+'/3'+(r>1?', mạnh thêm':'')+').'},
+ {id:'sk2',br:'combat',x:0,y:1,ic:'✦',name:'Kỹ Năng Nhánh · Chiến',max:3,req:[['atk',1]],skill:'c2',
+  desc:r=>'Skill 2/4 · mở kỹ năng chiến đấu của nhánh (cấp '+r+'/3'+(r>1?', mạnh thêm':'')+').'},
  {id:'crit',br:'combat',x:2,y:1,ic:'🎯',name:'Nhãn Lực',max:2,req:[['atk',1]],
   desc:r=>'Tướng và lính của tướng +'+(r*4)+'% chí mạng.'},
- {id:'sk3',br:'combat',x:0,y:2,ic:'✦',name:'Kỹ Năng III · Chiến',max:3,req:[['sk2',1]],skill:'c3',
-  desc:r=>'Mở kỹ năng chiến đấu thứ 3 + bị động đặc trưng của tướng (cấp '+r+'/3).'},
+ {id:'sk3',br:'combat',x:0,y:2,ic:'✦',name:'Kỹ Năng Chuyển Chức 1 · Chiến',max:3,req:[['sk2',1]],skill:'c3',minLv:10,
+  desc:r=>'Skill 3/4 · cần Lv10/chuyển chức lần 1 · mở kỹ năng chiến đấu + bị động đặc trưng (cấp '+r+'/3).'},
  {id:'counter',br:'combat',x:2,y:2,ic:'♟',name:'Phá Thế',max:3,req:[['crit',1]],
   desc:r=>'Khắc chế mạnh thêm +'+(r*5)+'%; bị khắc nhẹ đi '+(r*2)+'% (tướng và lính).'},
  {id:'move',br:'combat',x:1,y:2,ic:'👣',name:'Thần Hành',max:1,req:[['atk',1]],
   desc:()=>'Tướng +1 ô di chuyển.'},
- {id:'sk4',br:'combat',x:0,y:3,ic:'✦',name:'Kỹ Năng IV · Chiến',max:3,req:[['sk3',1],['counter',1]],skill:'c4',minLv:7,
-  desc:r=>'Mở kỹ năng chiến đấu thứ 4 (cần Lv7, cấp '+r+'/3).'},
- {id:'warlord',br:'combat',x:1,y:4,ic:'🏆',name:'ULT · Vô Song',max:1,req:[['sk4',1]],gold:true,skill:'ultC',minLv:10,
-  desc:()=>'Mở ULT chiến đấu (cần Lv10/chuyển chức lần 1) · tướng +2 Công, +1 Thủ.'},
+ {id:'warlord',br:'combat',x:1,y:3,ic:'🏆',name:'ULT Chuyển Chức 2 · Vô Song',max:1,req:[['sk3',1]],gold:true,skill:'ultC',minLv:20,
+  desc:()=>'Skill 4/4 · ULT chiến đấu, cần Lv20/chuyển chức lần 2 · tướng +2 Công, +1 Thủ.'},
  // Chỉ Huy: bộ skill khác hẳn nhánh Chiến Đấu
  {id:'aura',br:'command',x:1,y:0,ic:'⚑',name:'Uy Nghiêm',max:3,req:[],
   desc:r=>'Lính trong vùng chỉ huy +'+(r>=3?2:r>=1?1:0)+' Công/Thủ, lính của tướng +'+r+' Thủ.'},
- {id:'ck2',br:'command',x:0,y:1,ic:'✦',name:'Kỹ Năng II · Huy',max:3,req:[['aura',1]],skill:'k2',
-  desc:r=>'Mở kỹ năng chỉ huy thứ 2 của tướng (cấp '+r+'/3)'+(r>=3?'; Linh Lực cấp 3: hồi thêm 1 MP mỗi lượt.':'.')},
+ {id:'ck2',br:'command',x:0,y:1,ic:'✦',name:'Kỹ Năng Nhánh · Huy',max:3,req:[['aura',1]],skill:'k2',
+  desc:r=>'Skill 2/4 · mở kỹ năng chỉ huy của nhánh (cấp '+r+'/3)'+(r>=3?'; Linh Lực cấp 3: hồi thêm 1 MP mỗi lượt.':'.')},
  {id:'radius',br:'command',x:2,y:1,ic:'◎',name:'Vùng Rộng',max:2,req:[['aura',1]],
   desc:r=>'Vùng chỉ huy +'+r+' ô.'},
- {id:'ck3',br:'command',x:0,y:2,ic:'✦',name:'Kỹ Năng III · Huy',max:3,req:[['ck2',1]],skill:'k3',
-  desc:r=>'Mở kỹ năng chỉ huy thứ 3 + bị động đặc trưng của tướng (cấp '+r+'/3).'},
+ {id:'ck3',br:'command',x:0,y:2,ic:'✦',name:'Kỹ Năng Chuyển Chức 1 · Huy',max:3,req:[['ck2',1]],skill:'k3',minLv:10,
+  desc:r=>'Skill 3/4 · cần Lv10/chuyển chức lần 1 · mở kỹ năng chỉ huy + bị động đặc trưng (cấp '+r+'/3).'},
  {id:'heal',br:'command',x:2,y:2,ic:'🌿',name:'Hồi Quân',max:3,req:[['radius',1]],
   desc:r=>'Đầu lượt, lính kề tướng hồi thêm '+r+' máu.'},
  {id:'troopMove',br:'command',x:1,y:2,ic:'🐎',name:'Hành Quân',max:2,req:[['aura',1]],
   desc:r=>'Lính +1 ô di chuyển'+(r>=2?'; lính +1 Thủ.':'; cấp 2 lính +1 Thủ.')},
- {id:'ck4',br:'command',x:0,y:3,ic:'✦',name:'Kỹ Năng IV · Huy',max:3,req:[['ck3',1],['heal',1]],skill:'k4',minLv:7,
-  desc:r=>'Mở kỹ năng chỉ huy thứ 4 (cần Lv7, cấp '+r+'/3).'},
- {id:'marshal',br:'command',x:1,y:4,ic:'👑',name:'ULT · Đại Thống Soái',max:1,req:[['ck4',1]],gold:true,skill:'ultK',minLv:10,
-  desc:()=>'Mở ULT chỉ huy (cần Lv10/chuyển chức lần 1) · vùng +1 ô, lính +1 Công/Thủ.'},
+ {id:'marshal',br:'command',x:1,y:3,ic:'👑',name:'ULT Chuyển Chức 2 · Đại Thống Soái',max:1,req:[['ck3',1]],gold:true,skill:'ultK',minLv:20,
+  desc:()=>'Skill 4/4 · ULT chỉ huy, cần Lv20/chuyển chức lần 2 · vùng +1 ô, lính +1 Công/Thủ.'},
 ];
 const NODE={};NODES.forEach(n=>NODE[n.id]=n);
 const BRANCHES=[{id:'combat',name:'⚔ Chiến Đấu'},{id:'command',name:'⚑ Chỉ Huy'}];
@@ -12714,8 +12710,8 @@ function enemyTalent(gen){
  const role=(GENS[gen]&&GENS[gen].role)||'war';
  const combatFirst=['war','cav','arc','navy'].includes(role);
  const prio=combatFirst
-  ?['atk','sk2','crit','sk3','counter','move','sk4','aura','ck2','radius','ck3','heal','troopMove','ck4','warlord','marshal']
-  :['aura','ck2','radius','ck3','heal','troopMove','ck4','atk','sk2','crit','sk3','counter','move','sk4','marshal','warlord'];
+  ?['atk','sk2','crit','sk3','counter','move','aura','ck2','radius','ck3','heal','troopMove','warlord','marshal']
+  :['aura','ck2','radius','ck3','heal','troopMove','atk','sk2','crit','sk3','counter','move','marshal','warlord'];
  const talent={};let pts=lv-1,guard=0;
  while(pts>0&&guard++<200){
   let progressed=false;
@@ -12746,10 +12742,13 @@ function canUpgrade(gen,id){
  const cur=r.talent[id]||0;
  if(cur>=n.max)return{ok:false,why:'Đã tối đa '+n.max+'/'+n.max};
  if(n.minLv&&r.level<n.minLv)
-  return{ok:false,why:'Cần Lv'+n.minLv+(n.minLv>=10?' (chuyển chức lần 1)':'')+' — tướng đang Lv'+r.level};
+  return{ok:false,why:'Cần Lv'+n.minLv+(n.minLv>=20?' (chuyển chức lần 2)':n.minLv>=10?' (chuyển chức lần 1)':'')+' — tướng đang Lv'+r.level};
  for(const[rid,rr]of n.req)
   if((r.talent[rid]||0)<rr)
    return{ok:false,why:'Cần '+NODE[rid].name+' cấp '+rr+' trước'};
+ const OPP={sk2:'ck2',ck2:'sk2',sk3:'ck3',ck3:'sk3',warlord:'marshal',marshal:'warlord'};
+ if(n.skill&&cur===0&&OPP[id]&&(r.talent[OPP[id]]||0)>=1)
+  return{ok:false,why:'Đã chọn nhánh skill kia — tẩy điểm để đổi nhánh (mỗi tướng 4 skill + 1 bị động)'};
  if(pointsOf(gen)<=0)
   return{ok:false,why:'Hết điểm — lên cấp để có thêm điểm (Lv'+r.level+', đã dùng '+spentOf(r.talent)+'/'+(r.level-1)+')'};
  return{ok:true};
@@ -14102,15 +14101,16 @@ function unlockedSkills(u){
  try{const info=skillInfoFor(u);baseName=info.name;baseDesc=info.desc;}catch(e){}
  out.push({slot:'base',name:baseName,desc:baseDesc,mp:3,
   cd:3,rank:1,unlocked:true,fx:'dragon'});
- for(const slot of['c2','c3','c4','ultC','k2','k3','k4','ultK']){
+ for(const slot of['c2','c3','ultC','k2','k3','ultK']){
   const d=skillDef(u.genId,slot),rank=t[d.node]||0;
-  out.push({...d,rank,unlocked:rank>=1,desc:descOf(d,Math.max(1,rank))});
+  const needLv=(slot==='c3'||slot==='k3')?10:(slot==='ultC'||slot==='ultK')?20:1;
+  out.push({...d,rank,needLv,unlocked:rank>=1&&levelOfUnit(u)>=needLv,desc:descOf(d,Math.max(1,rank))+(levelOfUnit(u)<needLv?' · cần Lv'+needLv+'/chuyển chức lần '+(needLv>=20?2:1):'')});
  }
  return out;
 }
 function passiveOf(u){
  const t=talentOfUnit(u);
- if(!((t.sk3||0)>=1||(t.ck3||0)>=1))return null;
+ if(levelOfUnit(u)<10||!((t.sk3||0)>=1||(t.ck3||0)>=1))return null;
  const p=genSkills(u.genId).pass;
  return{type:p[0],name:p[1],desc:p[2]};
 }
@@ -16175,7 +16175,7 @@ const GUIDE_HTML=
  '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng — trên đường về thấy kèo có lợi (khắc hệ, dứt điểm được, phản đòn thấp) sẽ tự đánh luôn, bị khắc thì không đánh bừa. Lính lệnh ⚔ Battle cũng chỉ tự đánh kèo có lợi.</p>'+
  '<p><b>6. Khắc chế:</b> Bộ ▶ Thương ▶ Kỵ ▶ Bộ, Cung ▶ Mưu, cận chiến áp sát ▶ Cung… Đánh đúng hệ mạnh hơn hẳn, bị khắc yếu đi rõ.</p>'+
  '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
- '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).</p>'+
+ '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (mỗi tướng 4 skill + 1 bị động: skill gốc, skill nhánh, skill chuyển chức lần 1 ở Lv10, ULT chuyển chức lần 2 ở Lv20).</p>'+
  '<p><b>9. Máu thang 10:</b> mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
  '<p><b>10. Lưu / tải giữa trận:</b> mở menu ☰ trong trận → <b>💾 Lưu giữa trận</b> để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì <b>↩ Tải lại điểm đã lưu</b>. Game cũng tự lưu liên tục — thoát ra vào lại bấm <b>Tiếp tục</b> ở màn đầu là về đúng chương/lượt đang đánh.</p>'+
  '<h4>🧭 Ký hiệu vòng menu</h4>'+
@@ -27325,7 +27325,7 @@ var D={
 "Ba quân tiến lên! Trận này quyết thắng!":"All troops, advance! This battle will be won!",
 "Ba đạo quân tiến lên! Trận này quyết thắng!":"Three units, advance! This battle will be won!","giải choáng":"removes stun","quân ta":"our troops","sẵn sàng":"ready","Hồi 3 HP":"Heal 3 HP","Đội hình":"Formation","Hồi phục":"Recover","Hồi Xuân":"Renewal","Xem lại chuẩn bị & trinh sát":"Review preparation & scouting","Năng Khiếu":"Talent","Chi tiết tướng/lính · EXP · Năng Khiếu":"General/troop details · EXP · Talent","Chạm địch viền đỏ để đánh — chạm ô trống/chính tướng để hủy":"Tap a red-outlined enemy to attack — tap empty ground or the general to cancel","chạm ô trống/chính tướng để hủy":"tap empty ground or the general to cancel","Kết thúc lượt":"End Turn","Lượt của bạn":"Your Turn","Lượt địch":"Enemy Turn",
 "đội chưa hành động. Chạm tướng để điều cả đạo quân, hoặc chạm lính để tách lẻ.":"units have not acted yet. Tap a general to command his whole unit, or tap troops to split them off.","⚔ Vẫn bắt đầu?":"⚔ Start anyway?","Vẫn bắt đầu?":"Start anyway?","Toàn cảnh / lấp màn hình":"Full view / fill screen","Đóng thẻ quân":"Close unit card","Hoàn lại thao tác chuẩn bị":"Undo preparation","Chi tiết lính":"Troop details","Chi tiết tướng":"General details","Chưa thuê lính cho tướng này":"This general has hired no troops yet","Tướng chưa có lính":"General has no troops yet",
-"đội chưa hành động. Chạm tướng để điều cả đạo lính, hoặc chạm lính để tách lẻ.":"units have not acted yet. Tap a general to command his whole unit, or tap troops to split them off.","👁 Trinh sát: bụi khói trong rừng sau lưng, chim bay trên cầu, đất nứt sau cầu giữa, mùi dầu ở bờ nam — làng giữa sông có dân chờ cứu.":"👁 Scouting: dust in the forest behind you, birds over the bridge, cracked earth past the middle bridge, oil on the south bank — villagers await rescue mid-river.","lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.":"during preparation — signs on the map warn of ambushes, rolling rocks and reinforcements. Hold bridges/high ground/oil points to counterattack.","Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng":"First class change at Lv10, second at Lv20, max Lv30. Each level gives +1 point for the","trong mục ! của tướng (2 nhánh, 5 skill + bị động mỗi nhánh).":"in the general’s ! panel (2 branches, 5 skills + a passive each).","mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.":"every unit caps at 10 HP. Equipment never raises HP above 10.","để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì":"to lock in a save point (position, HP, MP, turn, gold, formation); if the fight goes badly,","— số ô di chuyển và tầm ra đòn":"— move tiles and striking range","— giảm sát thương skill phải chịu":"— reduces skill damage taken","— đứng vào hồi máu, cứu dân được thưởng vàng":"— stand here to heal; rescuing villagers earns gold","ở Lv30":"at Lv30","points ở":"points at","Chiến Mã":"Warhorses",
+"đội chưa hành động. Chạm tướng để điều cả đạo lính, hoặc chạm lính để tách lẻ.":"units have not acted yet. Tap a general to command his whole unit, or tap troops to split them off.","👁 Trinh sát: bụi khói trong rừng sau lưng, chim bay trên cầu, đất nứt sau cầu giữa, mùi dầu ở bờ nam — làng giữa sông có dân chờ cứu.":"👁 Scouting: dust in the forest behind you, birds over the bridge, cracked earth past the middle bridge, oil on the south bank — villagers await rescue mid-river.","lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.":"during preparation — signs on the map warn of ambushes, rolling rocks and reinforcements. Hold bridges/high ground/oil points to counterattack.","Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng":"First class change at Lv10, second at Lv20, max Lv30. Each level gives +1 point for the","trong mục ! của tướng (mỗi tướng 4 skill + 1 bị động: skill gốc, skill nhánh, skill chuyển chức lần 1 ở Lv10, ULT chuyển chức lần 2 ở Lv20).":"in the general’s ! panel (each general has 4 skills + 1 passive: base skill, branch skill, first-class-change skill at Lv10, second-class-change ULT at Lv20).","mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.":"every unit caps at 10 HP. Equipment never raises HP above 10.","để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì":"to lock in a save point (position, HP, MP, turn, gold, formation); if the fight goes badly,","— số ô di chuyển và tầm ra đòn":"— move tiles and striking range","— giảm sát thương skill phải chịu":"— reduces skill damage taken","— đứng vào hồi máu, cứu dân được thưởng vàng":"— stand here to heal; rescuing villagers earns gold","ở Lv30":"at Lv30","points ở":"points at","Chiến Mã":"Warhorses",
 "Lưu Bị":"Liu Bei","Nhân Đức Chủ Công":"Benevolent Lord","Nhân Đức Hồi Xuân":"Benevolent Renewal","Nhân Đức":"Benevolence",
 "Quan Vũ":"Guan Yu","Thanh Long Tướng":"Azure Dragon General","Thanh Long Tuyệt Trảm":"Azure Dragon Slash","Thanh Long":"Azure Dragon",
 "Triệu Vân":"Zhao Yun","Thường Sơn Triệu Tử Long":"Zhao Zilong of Changshan","Thất Tiến Thất Xuất":"Seven Charges, Seven Escapes","Long Đảm":"Dragon Valor",
@@ -27457,9 +27457,9 @@ var D={
 "lượt":"turns","không bị phản đòn":"no counterattack","giảm Công":"−ATK","phá Thủ":"−DEF",
 "tăng Thủ":"DEF up","tăng Công":"ATK up","Kỹ Năng":"Skills","Sức Mạnh":"Strength",
 "Nhãn Lực":"Keen Eye","Phá Thế":"Break Formation","Thần Hành":"Godspeed","Uy Nghiêm":"Authority",
-"Vùng Rộng":"Wide Aura","Hồi Quân":"Restore Army","Hành Quân":"Forced March","Kỹ Năng II · Chiến":"Skill II · Combat",
-"Kỹ Năng III · Chiến":"Skill III · Combat","Kỹ Năng IV · Chiến":"Skill IV · Combat","Kỹ Năng II · Huy":"Skill II · Command","Kỹ Năng III · Huy":"Skill III · Command",
-"Kỹ Năng IV · Huy":"Skill IV · Command","ULT · Vô Song":"ULT · Peerless","ULT · Đại Thống Soái":"ULT · Grand Commander","Điểm Năng Khiếu:":"Talent Points:",
+"Vùng Rộng":"Wide Aura","Hồi Quân":"Restore Army","Hành Quân":"Forced March","Kỹ Năng Nhánh · Chiến":"Branch Skill · Combat",
+"Kỹ Năng Chuyển Chức 1 · Chiến":"Class Change 1 Skill · Combat","Kỹ Năng Nhánh · Huy":"Branch Skill · Command","Kỹ Năng Chuyển Chức 1 · Huy":"Class Change 1 Skill · Command",
+"ULT Chuyển Chức 2 · Vô Song":"Class Change 2 ULT · Peerless","ULT Chuyển Chức 2 · Đại Thống Soái":"Class Change 2 ULT · Grand Commander","Điểm Năng Khiếu:":"Talent Points:",
 "Điểm Năng Khiếu":"Talent Points","chưa dùng":"unused","đã dùng":"used","còn thiếu":"still needs",
 "tổng EXP đã nhận":"total EXP earned","lên 1 level +1 points":"each level +1 point","chuyển chức lần 1 ở Lv10 · lần 2 ở Lv20 · tối đa Lv30":"first class change at Lv10 · second at Lv20 · max Lv30","Chí mạng":"Critical",
 "Kháng":"Resistance","Né":"Dodge","Ô trống":"Empty slot","Unequip ra đồ về kho, vào Shop bấm Mặc để đeo lại/đổi món.":"Unequip returns the item to your bag; in the Shop, press Wear to equip or swap.",
@@ -27507,7 +27507,7 @@ var D={
 "Địch giữ chỗ cao, ta chia hai cánh vòng rừng. Đừng lao thẳng cho người ta bắn như bia tập.":"The enemy holds the heights; split both wings through the forest. Do not charge straight in as target practice.","Lữ Bố kia! Yến Nhân Trương Phi đây, đấu ba trăm hiệp, thua ta mời rượu!":"Lü Bu! Zhang Fei of Yan is here — three hundred rounds! Lose, and I buy the wine!","Ba tên vô danh cũng dám gọi tên ta? Kích của ta không chém kẻ yếu… mà thôi, ngoại lệ.":"Three nobodies dare call my name? My halberd does not cut the weak… but I will make an exception.","Tam đệ bớt nóng. Một mình hắn mạnh, ba huynh đệ ta… mạnh hơn.":"Cool down, third brother. Alone he is strong; the three of us… are stronger.",
 "Ba đánh một… Lữ Bố ta chưa từng thua như thế này!":"Three against one… I, Lü Bu, have never lost like this!","Hổ Lao Quan đã phá, thiên hạ vẫn chưa yên.":"Hulao Pass is broken, yet the realm is still not at peace.","7. Bẫy & viện binh:":"7. Traps & reinforcements:","8. Lên cấp:":"8. Leveling up:",
 "10. Lưu / tải giữa trận:":"10. Save / load mid-battle:","9. Trang bị:":"9. Equipment:","lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/oil point để phản đòn.":"during preparation — signs on the map warn of ambushes, rolling rocks and reinforcements. Hold bridges/high ground/oil points to counterattack.","Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi level +1 points nâng":"First class change at Lv10, second at Lv20, max Lv30. Each level gives +1 point for the",
-"cây skill":"skill tree","trong mục ! của general (2 nhánh, 5 skill + bị động mỗi nhánh).":"in the general’s ! panel (2 branches, 5 skills + a passive each).","mọi đội tối đa 10 HP. Equipment không tăng máu vượt 10.":"every unit caps at 10 HP. Equipment never raises HP above 10.","mở menu ☰ trong trận →":"open the ☰ menu in battle →",
+"cây skill":"skill tree","trong mục ! của general (mỗi tướng 4 skill + 1 bị động: skill gốc, skill nhánh, skill chuyển chức lần 1 ở Lv10, ULT chuyển chức lần 2 ở Lv20).":"in the general’s ! panel (each general has 4 skills + 1 passive: base skill, branch skill, first-class-change skill at Lv10, second-class-change ULT at Lv20).","mọi đội tối đa 10 HP. Equipment không tăng máu vượt 10.":"every unit caps at 10 HP. Equipment never raises HP above 10.","mở menu ☰ trong trận →":"open the ☰ menu in battle →",
 "để chốt một points (vị trí, máu, MP, turns, gold, đội hình); đánh tiếp không ưng thì":"to lock in a save point (position, HP, MP, turn, gold, formation); if the fight goes badly,",". Game cũng tự lưu liên tục — thoát ra vào lại bấm":". The game also autosaves constantly — leave and press","ở màn đầu là về đúng chương/lượt đang đánh.":"on the title screen to return to the exact chapter/turn.","— hiện các move tile được":"— shows the move tiles",
 "— enemy trong tầm red outline":"— enemies in range get a red outline","— chọn skill rồi chọn target, OK mới xuất":"— choose a skill, then a target; only OK unleashes it","Đội hình / lệnh troops":"Formation / troop orders","— dàn troops quanh general":"— array troops around the general",
 "— kết thúc hành động của troops này":"— end this unit’s action","Vật phẩm":"Items","— dùng đan/trống trận trong túi":"— use elixirs/war drums in your bag","— chỉ số, EXP, cây skill của general/troops":"— stats, EXP and skill tree of the general/troops",
