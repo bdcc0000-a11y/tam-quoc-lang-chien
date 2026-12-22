@@ -12793,6 +12793,18 @@ function enemyLevel(gen){
    ['hoangto','taothuan','xuhuang','thaimo','zhangliao','taonhan',
     'hahoudon','caocao','trinhduc2','taohong2','yujin2','yuejin2',
     'viendam','vienthuong','caolam','thuanvuquynh'].includes(gen))return 15;
+  // Map 6-7 ba phe (TINA 2026-12-22): địch Lv13-15 (map 6) /
+  // Lv15-17 (map 7), chuyển chức lần 1, cây một nhánh theo vai,
+  // liền mạch sau map 5 Lv15, trước boss Lv20 chương 8-10.
+  if(ch.route!=='common'&&(num===6||num===7)){
+   const cfg=ch._triCfg;
+   const foes=cfg?[...(cfg.s1Enemies||[]),...(cfg.s2Enemies||[]),
+     ...(cfg.s3Enemies||[]),...(cfg.s3Wave||[])]:[];
+   const hit=foes.find(e=>e.id===gen);
+   const lo=num===6?13:15,hi=num===6?15:17;
+   if(hit&&hit.lv)return Math.max(lo,Math.min(hi,hit.lv));
+   return lo;
+  }
   // Chương 8-10 ba phe (TINA 2026-12-22): boss chạm Lv20 hiện dạng
   // chuyển chức lần 2, tướng địch phụ Lv15-18. Boss = tướng địch đầu
   // danh sách chương; phụ tăng dần theo chương + vị trí trong đội địch.
@@ -24612,23 +24624,23 @@ const TRI_CONFIGS = [
     s1Boss:'zhanghe', s2Boss:'xiahouyuan', s3Boss:'caocao',
     thirdName:'Đông Ngô Tập Kích',
     s1Enemies:[
-      mkEnemy('taonhan', 13, 74, ['bo','thuong'], 2, 18),
-      mkEnemy('yujin',   27, 74, ['thuong','cung'], 2, 18),
-      mkEnemy('zhanghe', 20, 66, ['ky','bo','cung'], 3, 20),
+      mkEnemy('taonhan', 13, 74, ['bo','thuong'], 1, 13),
+      mkEnemy('yujin',   27, 74, ['thuong','cung'], 1, 13),
+      mkEnemy('zhanghe', 20, 66, ['ky','bo','cung'], 1, 14),
     ],
     s2Enemies:[
-      mkEnemy('xuhuang',    20, 36, ['bo','thuong','cung'], 4, 21),
-      mkEnemy('xiahouyuan', 20, 44, ['ky','cung','bo'], 4, 22),
+      mkEnemy('xuhuang',    20, 36, ['bo','thuong','cung'], 1, 14),
+      mkEnemy('xiahouyuan', 20, 44, ['ky','cung','bo'], 1, 15),
       // 3rd Faction (Eastern Wu raiding from East & West flanks!)
-      mkEnemy('ganning',    8,  47, ['ky','bo'], 3, 20, 'third'),
-      mkEnemy('lumeng',     32, 47, ['thuong','cung'], 3, 20, 'third'),
+      mkEnemy('ganning',    8,  47, ['ky','bo'], 1, 13, 'third'),
+      mkEnemy('lumeng',     32, 47, ['thuong','cung'], 1, 13, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('zhangliao', 13, 12, ['ky','thuong'], 5, 24),
-      mkEnemy('hahoudon',  27, 12, ['ky','bo'], 5, 24),
-      mkEnemy('caocao',    20, 7,  ['bo','ky','muu'], 6, 25),
+      mkEnemy('zhangliao', 13, 12, ['ky','thuong'], 1, 14),
+      mkEnemy('hahoudon',  27, 12, ['ky','bo'], 1, 14),
+      mkEnemy('caocao',    20, 7,  ['bo','ky','muu'], 1, 15),
     ],
-    s3Wave:[mkEnemy('taothuan', 10, 26, ['ky','bo'], 4, 22), mkEnemy('yuejin', 30, 26, ['bo','cung'], 4, 22)],
+    s3Wave:[mkEnemy('taothuan', 10, 26, ['ky','bo'], 1, 14), mkEnemy('yuejin', 30, 26, ['bo','cung'], 1, 14)],
   },
   {
     route:'shu', pos:2, mapNo:7, biome:'fire_river',
@@ -24639,22 +24651,22 @@ const TRI_CONFIGS = [
     s1Boss:'yujin', s2Boss:'lumeng', s3Boss:'luxun',
     thirdName:'Tào Ngụy Đục Nước Béo Cò',
     s1Enemies:[
-      mkEnemy('taonhan', 13, 74, ['bo','thuan'], 3, 21),
-      mkEnemy('xuhuang', 27, 74, ['bo','thuong'], 3, 21),
-      mkEnemy('yujin',   20, 66, ['thuong','cung','bo'], 4, 22),
+      mkEnemy('taonhan', 13, 74, ['bo','thuan'], 1, 15),
+      mkEnemy('xuhuang', 27, 74, ['bo','thuong'], 1, 15),
+      mkEnemy('yujin',   20, 66, ['thuong','cung','bo'], 1, 16),
     ],
     s2Enemies:[
-      mkEnemy('ganning', 20, 36, ['ky','bo'], 4, 23),
-      mkEnemy('lumeng',  20, 44, ['bo','cung','muu'], 5, 24),
-      mkEnemy('zhangliao', 8, 47, ['ky','bo'], 4, 23, 'third'),
-      mkEnemy('hahoudon', 32, 47, ['ky','thuong'], 4, 23, 'third'),
+      mkEnemy('ganning', 20, 36, ['ky','bo'], 1, 16),
+      mkEnemy('lumeng',  20, 44, ['bo','cung','muu'], 1, 17),
+      mkEnemy('zhangliao', 8, 47, ['ky','bo'], 1, 15, 'third'),
+      mkEnemy('hahoudon', 32, 47, ['ky','thuong'], 1, 15, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('chudu',   13, 12, ['muu','cung'], 5, 25),
-      mkEnemy('sunce',   27, 12, ['ky','thuong'], 5, 25),
-      mkEnemy('luxun',   20, 7,  ['muu','cung','bo'], 6, 26),
+      mkEnemy('chudu',   13, 12, ['muu','cung'], 1, 16),
+      mkEnemy('sunce',   27, 12, ['ky','thuong'], 1, 16),
+      mkEnemy('luxun',   20, 7,  ['muu','cung','bo'], 1, 17),
     ],
-    s3Wave:[mkEnemy('zhoutai', 10, 26, ['bo','thuong'], 5, 24), mkEnemy('lingtong', 30, 26, ['ky','bo'], 5, 24)],
+    s3Wave:[mkEnemy('zhoutai', 10, 26, ['bo','thuong'], 1, 16), mkEnemy('lingtong', 30, 26, ['ky','bo'], 1, 16)],
   },
   {
     route:'shu', pos:3, mapNo:8, biome:'jungle_snow',
@@ -24743,22 +24755,22 @@ const TRI_CONFIGS = [
     s1Boss:'machao', s2Boss:'zhangfei', s3Boss:'guanyu',
     thirdName:'Đông Ngô Đánh Úp Kinh Châu',
     s1Enemies:[
-      mkEnemy('weiyan',     13, 74, ['bo','thuong'], 2, 18),
-      mkEnemy('huangzhong', 27, 74, ['cung','bo'], 2, 18),
-      mkEnemy('machao',     20, 66, ['ky','thuong','bo'], 3, 20),
+      mkEnemy('weiyan',     13, 74, ['bo','thuong'], 1, 13),
+      mkEnemy('huangzhong', 27, 74, ['cung','bo'], 1, 13),
+      mkEnemy('machao',     20, 66, ['ky','thuong','bo'], 1, 14),
     ],
     s2Enemies:[
-      mkEnemy('zhaoyun',  20, 36, ['ky','thuong'], 4, 21),
-      mkEnemy('zhangfei', 20, 44, ['thuong','bo','phu'], 4, 22),
-      mkEnemy('lumeng',   8,  47, ['bo','cung'], 3, 20, 'third'),
-      mkEnemy('ganning',  32, 47, ['ky','bo'], 3, 20, 'third'),
+      mkEnemy('zhaoyun',  20, 36, ['ky','thuong'], 1, 14),
+      mkEnemy('zhangfei', 20, 44, ['thuong','bo','phu'], 1, 15),
+      mkEnemy('lumeng',   8,  47, ['bo','cung'], 1, 13, 'third'),
+      mkEnemy('ganning',  32, 47, ['ky','bo'], 1, 13, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('guanxing', 13, 12, ['thuong','bo'], 5, 24),
-      mkEnemy('chuthuong',27, 12, ['bo','thuong'], 5, 24),
-      mkEnemy('guanyu',   20, 7,  ['thuong','bo','ky'], 6, 25),
+      mkEnemy('guanxing', 13, 12, ['thuong','bo'], 1, 14),
+      mkEnemy('chuthuong',27, 12, ['bo','thuong'], 1, 14),
+      mkEnemy('guanyu',   20, 7,  ['thuong','bo','ky'], 1, 15),
     ],
-    s3Wave:[mkEnemy('liaohua', 10, 26, ['bo','cung'], 4, 22), mkEnemy('zhangbao_son', 30, 26, ['thuong','bo'], 4, 22)],
+    s3Wave:[mkEnemy('liaohua', 10, 26, ['bo','cung'], 1, 14), mkEnemy('zhangbao_son', 30, 26, ['thuong','bo'], 1, 14)],
   },
   {
     route:'wei', pos:2, mapNo:7, biome:'fire_river',
@@ -24769,22 +24781,22 @@ const TRI_CONFIGS = [
     s1Boss:'taishici', s2Boss:'ganning', s3Boss:'chudu',
     thirdName:'Thục Hán Đánh Bọc Hậu',
     s1Enemies:[
-      mkEnemy('chengpu',  13, 74, ['thuong','bo'], 3, 21),
-      mkEnemy('huanggai', 27, 74, ['bo','cung'], 3, 21),
-      mkEnemy('taishici', 20, 66, ['cung','bo','thuong'], 4, 22),
+      mkEnemy('chengpu',  13, 74, ['thuong','bo'], 1, 15),
+      mkEnemy('huanggai', 27, 74, ['bo','cung'], 1, 15),
+      mkEnemy('taishici', 20, 66, ['cung','bo','thuong'], 1, 16),
     ],
     s2Enemies:[
-      mkEnemy('lingtong', 20, 36, ['ky','bo'], 4, 23),
-      mkEnemy('ganning',  20, 44, ['ky','bo','cung'], 5, 24),
-      mkEnemy('zhaoyun',  8,  47, ['ky','thuong'], 4, 23, 'third'),
-      mkEnemy('machao',   32, 47, ['ky','bo'], 4, 23, 'third'),
+      mkEnemy('lingtong', 20, 36, ['ky','bo'], 1, 16),
+      mkEnemy('ganning',  20, 44, ['ky','bo','cung'], 1, 17),
+      mkEnemy('zhaoyun',  8,  47, ['ky','thuong'], 1, 15, 'third'),
+      mkEnemy('machao',   32, 47, ['ky','bo'], 1, 15, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('luxun',    13, 12, ['muu','cung'], 5, 25),
-      mkEnemy('sunce',    27, 12, ['ky','thuong'], 5, 25),
-      mkEnemy('chudu',    20, 7,  ['muu','cung','bo'], 6, 26),
+      mkEnemy('luxun',    13, 12, ['muu','cung'], 1, 16),
+      mkEnemy('sunce',    27, 12, ['ky','thuong'], 1, 16),
+      mkEnemy('chudu',    20, 7,  ['muu','cung','bo'], 1, 17),
     ],
-    s3Wave:[mkEnemy('zhoutai', 10, 26, ['bo','thuan'], 5, 24), mkEnemy('sunshangxiang', 30, 26, ['cung','ky'], 5, 24)],
+    s3Wave:[mkEnemy('zhoutai', 10, 26, ['bo','thuan'], 1, 16), mkEnemy('sunshangxiang', 30, 26, ['cung','ky'], 1, 16)],
   },
   {
     route:'wei', pos:3, mapNo:8, biome:'jungle_snow',
@@ -24873,22 +24885,22 @@ const TRI_CONFIGS = [
     s1Boss:'guanyu', s2Boss:'zhangfei', s3Boss:'liubei',
     thirdName:'Tào Ngụy Kỵ Binh Đánh Sườn',
     s1Enemies:[
-      mkEnemy('chuthuong', 13, 74, ['bo','thuong'], 2, 18),
-      mkEnemy('liaohua',   27, 74, ['bo','cung'], 2, 18),
-      mkEnemy('guanyu',    20, 66, ['thuong','bo','ky'], 3, 20),
+      mkEnemy('chuthuong', 13, 74, ['bo','thuong'], 1, 13),
+      mkEnemy('liaohua',   27, 74, ['bo','cung'], 1, 13),
+      mkEnemy('guanyu',    20, 66, ['thuong','bo','ky'], 1, 14),
     ],
     s2Enemies:[
-      mkEnemy('huangzhong', 20, 36, ['cung','bo'], 4, 21),
-      mkEnemy('zhangfei',   20, 44, ['thuong','bo','phu'], 4, 22),
-      mkEnemy('taonhan',    8,  47, ['bo','thuan'], 3, 20, 'third'),
-      mkEnemy('xuhuang',    32, 47, ['bo','thuong'], 3, 20, 'third'),
+      mkEnemy('huangzhong', 20, 36, ['cung','bo'], 1, 14),
+      mkEnemy('zhangfei',   20, 44, ['thuong','bo','phu'], 1, 15),
+      mkEnemy('taonhan',    8,  47, ['bo','thuan'], 1, 13, 'third'),
+      mkEnemy('xuhuang',    32, 47, ['bo','thuong'], 1, 13, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('zhaoyun', 13, 12, ['ky','thuong'], 5, 24),
-      mkEnemy('machao',  27, 12, ['ky','bo'], 5, 24),
-      mkEnemy('liubei',  20, 7,  ['bo','cung','muu'], 6, 25),
+      mkEnemy('zhaoyun', 13, 12, ['ky','thuong'], 1, 14),
+      mkEnemy('machao',  27, 12, ['ky','bo'], 1, 14),
+      mkEnemy('liubei',  20, 7,  ['bo','cung','muu'], 1, 15),
     ],
-    s3Wave:[mkEnemy('weiyan', 10, 26, ['bo','thuong'], 4, 22), mkEnemy('fazheng', 30, 26, ['muu','cung'], 4, 22)],
+    s3Wave:[mkEnemy('weiyan', 10, 26, ['bo','thuong'], 1, 14), mkEnemy('fazheng', 30, 26, ['muu','cung'], 1, 14)],
   },
   {
     route:'wu', pos:2, mapNo:7, biome:'imperial_finale',
@@ -24899,22 +24911,22 @@ const TRI_CONFIGS = [
     s1Boss:'yuejin', s2Boss:'hahoudon', s3Boss:'zhangliao',
     thirdName:'Thục Hán Phản Công Kinh Châu',
     s1Enemies:[
-      mkEnemy('yujin',   13, 74, ['thuong','thuan'], 3, 21),
-      mkEnemy('taothuan',27, 74, ['ky','bo'], 3, 21),
-      mkEnemy('yuejin',  20, 66, ['bo','ky','cung'], 4, 22),
+      mkEnemy('yujin',   13, 74, ['thuong','thuan'], 1, 15),
+      mkEnemy('taothuan',27, 74, ['ky','bo'], 1, 15),
+      mkEnemy('yuejin',  20, 66, ['bo','ky','cung'], 1, 16),
     ],
     s2Enemies:[
-      mkEnemy('xiahouyuan', 20, 36, ['ky','cung'], 4, 23),
-      mkEnemy('hahoudon',   20, 44, ['ky','bo','thuong'], 5, 24),
-      mkEnemy('machao',     8,  47, ['ky','thuong'], 4, 23, 'third'),
-      mkEnemy('weiyan',     32, 47, ['bo','thuong'], 4, 23, 'third'),
+      mkEnemy('xiahouyuan', 20, 36, ['ky','cung'], 1, 16),
+      mkEnemy('hahoudon',   20, 44, ['ky','bo','thuong'], 1, 17),
+      mkEnemy('machao',     8,  47, ['ky','thuong'], 1, 15, 'third'),
+      mkEnemy('weiyan',     32, 47, ['bo','thuong'], 1, 15, 'third'),
     ],
     s3Enemies:[
-      mkEnemy('xuhuang',   13, 12, ['bo','thuong'], 5, 25),
-      mkEnemy('zhanghe',   27, 12, ['ky','bo'], 5, 25),
-      mkEnemy('zhangliao', 20, 7,  ['ky','thuong','bo'], 6, 26),
+      mkEnemy('xuhuang',   13, 12, ['bo','thuong'], 1, 16),
+      mkEnemy('zhanghe',   27, 12, ['ky','bo'], 1, 16),
+      mkEnemy('zhangliao', 20, 7,  ['ky','thuong','bo'], 1, 17),
     ],
-    s3Wave:[mkEnemy('xuchu', 10, 26, ['bo','thuan'], 5, 24), mkEnemy('dianwei', 30, 26, ['bo','thuong'], 5, 24)],
+    s3Wave:[mkEnemy('xuchu', 10, 26, ['bo','thuan'], 1, 16), mkEnemy('dianwei', 30, 26, ['bo','thuong'], 1, 16)],
   },
   {
     route:'wu', pos:3, mapNo:8, biome:'naval_siege',
@@ -25065,13 +25077,22 @@ function applyAllTriChapters(){
 // Spawn an evolved enemy OR 3rd-faction general + troops with promoted classForm (F1..F7 Vo Song)!
 function spawnEvolvedSquad(b, e, stageTag){
   ensureAllEnemyDefs();
-  const u = enemyUnit(e, 1 + ((e.lv || 20) - 15) * 0.025);
+  // Map 6-7: cấp/dạng theo cân bằng Lv13-17 chuyển chức lần 1,
+  // không dùng lv/form cuối tuyến của dữ liệu gốc.
+  const _cfg67 = (typeof getTriCfg === 'function') ? getTriCfg() : null;
+  const _bal67 = _cfg67 && _cfg67.mapNo <= 7;
+  const _lv = _bal67 && window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 22);
+  const _role = (GENS[e.id] && GENS[e.id].role) || 'war';
+  const _cmd = ['strat','str','support','mage','heal','cmd','lord'].includes(_role);
+  const _form = _bal67 ? (_cmd ? 1 : 2) : (e.form || 3);
+  const u = enemyUnit(e, 1 + ((_lv) - 15) * 0.025);
   u.faction = e.faction || 'enemy';
-  u.level = e.lv || 22;
-  u.classForm = e.form || 3; // 1=F1, 2=F2, 3=F4, 4=F5, 5=F6, 6=F7 Vo Song!
+  u.level = _lv;
+  u.enemyLevel = _lv;
+  u.classForm = _form; // 1=F1, 2=F2, 3=F4, 4=F5, 5=F6, 6=F7 Vo Song!
   u.maxHp = 10; u.hp = 10;
-  u.at = Math.min(26, (u.at || 13) + Math.floor((e.form || 3) * 1.1));
-  u.df = Math.min(20, (u.df || 10) + Math.floor((e.form || 3) * 0.8));
+  u.at = Math.min(26, (u.at || 13) + Math.floor(_form * 1.1));
+  u.df = Math.min(20, (u.df || 10) + Math.floor(_form * 0.8));
   u.maxMp = 12; u.mp = 12;
   u.cd = 1;
   u._active = (stageTag === 3); // Stage 3 elites push aggressively!
@@ -25085,7 +25106,7 @@ function spawnEvolvedSquad(b, e, stageTag){
     const t = b.units[i];
     t.faction = u.faction;
     t.maxHp = 10; t.hp = 10;
-    t.at = Math.min(20, (t.at || 9) + Math.floor((e.form || 3) * 0.7));
+    t.at = Math.min(20, (t.at || 9) + Math.floor(_form * 0.7));
     t._active = u._active;
     t._home = {x: t.x, y: t.y};
     t._triStageTag = stageTag;
@@ -25463,10 +25484,17 @@ function installTriHooks(){
           for (const e of cfg.s1Enemies) {
             const gen = b.units.find(u => u.faction === 'enemy' && u.general && u.genId === e.id);
             if (gen) {
-              gen.classForm = e.form || 3;
-              gen.level = e.lv || 20;
-              gen.at = Math.min(24, (gen.at || 13) + Math.floor((e.form || 3) * 0.9));
-              gen.df = Math.min(18, (gen.df || 10) + Math.floor((e.form || 3) * 0.7));
+              const bal67 = cfg.mapNo <= 7;
+              const lv67 = bal67 && window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 20);
+              const role67 = (GENS[e.id] && GENS[e.id].role) || 'war';
+              const form67 = bal67
+                ? (['strat','str','support','mage','heal','cmd','lord'].includes(role67) ? 1 : 2)
+                : (e.form || 3);
+              gen.classForm = form67;
+              gen.level = lv67;
+              gen.enemyLevel = lv67;
+              gen.at = Math.min(24, (gen.at || 13) + Math.floor(form67 * 0.9));
+              gen.df = Math.min(18, (gen.df || 10) + Math.floor(form67 * 0.7));
             }
           }
           try { updateTop(); } catch (e) {}
