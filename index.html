@@ -4584,6 +4584,16 @@ CH({route:'wu',pos:5,era:'TRƯỜNG GIANG · NĂM 245',title:'Ngô 5 — Thủy 
  end:[{who:'sunquan',text:'Thủy chiến đại thắng! Giờ là lúc bắc phạt Trung Nguyên.'}]});
 
 const ROUTE_LORD={common:'liubei',shu:'liubei',wei:'caocao',wu:'sunquan'};
+const ROUTE_NAME={common:'Giai đoạn chung',shu:'Thục Hán',wei:'Tào Ngụy',wu:'Đông Ngô'};
+const ROUTE_CORE={shu:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang'],
+ wei:['caocao','taonhan','hahoudon','taothuan','xunyu'],
+ wu:['sunquan','chudu','ganning','lusu','huanggai']};
+// TINA 2026-12-22: qua map 6 chọn Ngô/Ngụy -> tướng phe mới Lv10,
+// CHƯA chuyển chức, điểm cây chưa cộng (9 điểm) để người chơi tự chọn.
+window.__resetFactionLv10=function(k){if(!G||!G.roster||!G.roster[k])return;
+ const r=G.roster[k];r.level=10;r.xp=0;r.talent={};r.branch=null;r.tier2=null;
+ if(window.__TALENT&&window.__TALENT.cumXp)r.totalXp=window.__TALENT.cumXp(10);
+ if(G.classState)delete G.classState[k];};
 function tdChapters(route){return TD_CHAPTERS.filter(c=>c.route===route);}
 function tdLord(){return ROUTE_LORD[(G&&G.route)||'common']||'liubei';}
 function tdProgress(){if(!G)return 1;return G.route==='common'?G.pos:8+G.pos;}
@@ -4648,9 +4658,15 @@ initTitle=function(){_initTitle();
 setMapMode=function(test){if(test){MAP=TEST_MAP;}else{MAP=curChapter().map;}
  W=MAP[0].length;H=MAP.length;};
 showPrep=function(){ensureRoster();const ch=curChapter();
- for(const k of ch.join)recruit(k);
+ let queuedNew=false;
+ const recruitMap6=k=>{const was=G.roster[k]&&G.roster[k].joined;recruit(k);
+  if(!was&&(G.route==='wei'||G.route==='wu')&&G.pos===1&&FACTION_OF[k]===G.route){
+   window.__resetFactionLv10(k);G.pendingClass=G.pendingClass||[];
+   if(!G.pendingClass.some(x=>x.gen===k)){G.pendingClass.push({gen:k,tier:1});queuedNew=true;}}};
+ for(const k of ch.join)recruitMap6(k);
  // tướng cốt lõi của phe luôn có mặt sau rẽ phe
- if(G.route!=='common')for(const k of ROUTE_CORE[G.route])if(!G.roster[k].joined)recruit(k);
+ if(G.route!=='common')for(const k of ROUTE_CORE[G.route])if(!G.roster[k].joined)recruitMap6(k);
+ if(queuedNew&&G.pendingClass.length){G._branchClassPending='prep';G.phase='result';save();showRealClass();return;}
  const lord=tdLord();if(!G.roster[lord].joined)G.roster[lord].joined=true;
  G.deploy=G.deploy.filter(k=>G.roster[k]&&G.roster[k].joined);
  if(!G.deploy.includes(lord))G.deploy.unshift(lord);
@@ -4909,6 +4925,8 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
 nextAfterResult=function(){ensureRoster();
  if(G.phase==='defeat'){showPrep();return;}
  if(G.pendingClass&&G.pendingClass.length){showRealClass();return;}
+ if(G._branchClassPending){const dest=G._branchClassPending;G._branchClassPending=false;save();
+  if(dest==='prep')showPrep();else showStory();return;}
  const ch=curChapter();
  if(ch.route==='common'&&ch.pos>=5){showBranch();return;}
  if(ch.route!=='common'&&ch.pos>=5){showEnd();return;}
@@ -4928,8 +4946,8 @@ function tdBranchDom(){if($('scr-branch'))return;
 function showBranch(){ensureRoster();tdBranchDom();G.phase='branch';save();show('branch');
  const cards=[
   {route:'shu',lord:'liubei',name:'THỤC HÁN',color:'#2e9e5b',desc:'Theo Lưu Bị phục hưng Hán thất: Ích Châu → Hán Trung → Nam Man → Kỳ Sơn → diệt Ngô, diệt Ngụy.'},
-  {route:'wei',lord:'caocao',name:'TÀO NGỤY',color:'#3a6fd8',desc:'5 Đại Chiến 3 Chặng (Map 6–10): Hán Trung → Phàn Thành → Kỳ Sơn/Hợp Phì → Thành Đô → Kiến Nghiệp Thống Nhất.'},
-  {route:'wu',lord:'sunquan',name:'ĐÔNG NGÔ',color:'#d84a3a',desc:'5 Đại Chiến 3 Chặng (Map 6–10): Bạch Y Độ Giang → Hợp Phì → Trường Giang → Thành Đô → Lạc Dương Thống Nhất.'}];
+  {route:'wei',lord:'caocao',name:'TÀO NGỤY',color:'#3a6fd8',desc:'5 Đại Chiến 3 Chặng (Map 6–10): Hán Trung → Phàn Thành → Kỳ Sơn/Hợp Phì → Thành Đô → Kiến Nghiệp Thống Nhất. Tướng Ngụy Lv10, chưa chuyển chức, 9 điểm cây tự cộng.'},
+  {route:'wu',lord:'sunquan',name:'ĐÔNG NGÔ',color:'#d84a3a',desc:'5 Đại Chiến 3 Chặng (Map 6–10): Bạch Y Độ Giang → Hợp Phì → Trường Giang → Thành Đô → Lạc Dương Thống Nhất. Tướng Ngô Lv10, chưa chuyển chức, 9 điểm cây tự cộng.'}];
  $('branchCards').innerHTML=cards.map(c=>`
   <button class="classCard" data-route="${c.route}" style="border-color:${c.color};text-align:left">
    <div style="${portraitStyle(c.lord,84)};width:84px;height:84px;float:left;margin-right:12px;border:2px solid #c9a44e;border-radius:8px"></div>
@@ -4944,7 +4962,10 @@ function chooseFaction(route){ensureRoster();
  // roster phe mới: tướng phe khác rời đội (thành địch), quần hùng đi theo
  const prevJoined=Object.keys(GENS).filter(k=>G.roster[k].joined&&FACTION_OF[k]===route);
  for(const k in GENS)G.roster[k].joined=prevJoined.includes(k)||warlordsJoined.includes(k)||ROUTE_CORE[route].includes(k);
- for(const k of ROUTE_CORE[route]){G.roster[k].joined=true;
+ const newFactionGens=(route==='wei'||route==='wu')
+  ?Object.keys(GENS).filter(k=>FACTION_OF[k]===route&&G.roster[k].joined):[];
+ if(newFactionGens.length)for(const k of newFactionGens)window.__resetFactionLv10(k);
+ else for(const k of ROUTE_CORE[route]){G.roster[k].joined=true;
   G.roster[k].level=Math.max(G.roster[k].level,avgLv);}
  for(const k of warlordsJoined)G.roster[k].level=Math.max(G.roster[k].level,avgLv);
  G.deploy=[...ROUTE_CORE[route]];
@@ -4954,7 +4975,15 @@ function chooseFaction(route){ensureRoster();
   while(G.roster[k].equip.length<3&&ei<equipPool.length)G.roster[k].equip.push(equipPool[ei++]);}
  for(const k of G.deploy)if(!G.hires[k].length)
   G.hires[k]=tdDefaultHires(k);
- UI.selGen=G.deploy[0];G.phase='story';save();
+ UI.selGen=G.deploy[0];
+ if(newFactionGens.length){
+  G.pendingClass=newFactionGens.map(k=>({gen:k,tier:1}));
+  G._branchClassPending='story';G.phase='result';save();
+  toast(document.documentElement.lang==='en'
+   ?'⚜ '+ROUTE_NAME[route]+' generals are Lv10, not yet class-changed — choose each branch yourself, 9 talent points unspent.'
+   :'⚜ Tướng '+ROUTE_NAME[route]+' Lv10, chưa chuyển chức — tự chọn nhánh từng tướng, 9 điểm cây chưa cộng.');
+  showRealClass();return;}
+ G.phase='story';save();
  toast('⚖ Đã theo '+ROUTE_NAME[route]+' — '+GENS[tdLord()].name+' là chủ công!');
  showStory();}
 showEnd=function(){ensureRoster();G.phase='end';save();show('end');
@@ -11411,7 +11440,12 @@ showPrep=function(){
  const ch=curChapter();
  if(!ch||!ch._big5){_showPrepP5();return;}
  ensureRoster();
- for(const k of ch.join||[])recruit(k);
+ let queuedNew=false;
+ for(const k of ch.join||[]){const was=G.roster[k]&&G.roster[k].joined;recruit(k);
+  if(!was&&(G.route==='wei'||G.route==='wu')&&G.pos===1&&window.__TUYENDAI&&window.__TUYENDAI.factionOf[k]===G.route){
+   window.__resetFactionLv10(k);G.pendingClass=G.pendingClass||[];
+   if(!G.pendingClass.some(x=>x.gen===k)){G.pendingClass.push({gen:k,tier:1});queuedNew=true;}}}
+ if(queuedNew&&G.pendingClass.length){G._branchClassPending='prep';G.phase='result';save();showRealClass();return;}
  const lord=p5Lord();
  if(G.roster[lord])G.roster[lord].joined=true;
  G.deploy=(G.deploy||[]).filter(k=>G.roster[k]&&G.roster[k].joined);
@@ -27352,7 +27386,9 @@ var D={
 "Bỏ qua ▸▸":"Skip ▸▸","Bỏ qua ≫":"Skip ≫","Xem lại":"Replay","↻ Xem lại":"↻ Replay","Tìm tướng":"Search generals",
 "Tất cả":"All","Chưa có":"None","chưa có":"none","⭐ Ra trận":"⭐ Deploy","Dự bị":"Reserve","☆ Dự bị":"☆ Reserve","dự bị":"reserve",
 "🟢 THỤC HÁN":"🟢 SHU HAN","🔵 TÀO NGỤY":"🔵 CAO WEI","🔴 ĐÔNG NGÔ":"🔴 EASTERN WU","🟡 QUẦN HÙNG":"🟡 WARLORDS",
-"THỤC HÁN":"SHU HAN","TÀO NGỤY":"CAO WEI","ĐÔNG NGÔ":"EASTERN WU","QUẦN HÙNG":"WARLORDS","📜 DANH TƯỚNG LỤC — 60 TƯỚNG":"📜 HALL OF GENERALS — 60 GENERALS",
+"THỤC HÁN":"SHU HAN","TÀO NGỤY":"CAO WEI","ĐÔNG NGÔ":"EASTERN WU","QUẦN HÙNG":"WARLORDS",
+"5 Đại Chiến 3 Chặng (Map 6–10): Hán Trung → Phàn Thành → Kỳ Sơn/Hợp Phì → Thành Đô → Kiến Nghiệp Thống Nhất. Tướng Ngụy Lv10, chưa chuyển chức, 9 điểm cây tự cộng.":"5 great battles in 3 stages (Maps 6–10): Hanzhong → Fancheng → Qishan/Hefei → Chengdu → unify at Jianye. Wei generals start at Lv10, not yet class-changed, with 9 talent points for you to spend.",
+"5 Đại Chiến 3 Chặng (Map 6–10): Bạch Y Độ Giang → Hợp Phì → Trường Giang → Thành Đô → Lạc Dương Thống Nhất. Tướng Ngô Lv10, chưa chuyển chức, 9 điểm cây tự cộng.":"5 great battles in 3 stages (Maps 6–10): White Robes Crossing → Hefei → Yangtze → Chengdu → unify at Luoyang. Wu generals start at Lv10, not yet class-changed, with 9 talent points for you to spend.","📜 DANH TƯỚNG LỤC — 60 TƯỚNG":"📜 HALL OF GENERALS — 60 GENERALS",
 "Thục":"Shu","Ngụy":"Wei","Ngô":"Wu","Quần hùng":"Warlords","Danh Tướng":"Famed General",
 "Tướng Khăn Vàng":"Yellow Turban General","Mãnh Tướng Khăn Vàng":"Yellow Turban Warlord","Tướng Tây Lương":"Xiliang General","Thái Thủ Khăn Vàng":"Yellow Turban Prefect",
 "Chuyển chức":"Class Change","⚜ Chuyển chức":"⚜ Class Change","⚜ Chuyển chức ▶":"⚜ Class Change ▶",
