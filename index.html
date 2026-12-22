@@ -736,7 +736,7 @@ let MAP=NORMAL_MAP,W=11,H=13;
 function setMapMode(test){MAP=test?TEST_MAP:NORMAL_MAP;W=MAP[0].length;H=MAP.length;}
 const TER={'.':{name:'Đồng bằng',def:5,cost:1,tile:'grass'},r:{name:'Đường đất',def:0,cost:1,tile:'road'},
  f:{name:'Rừng',def:20,cost:2,tile:'forest'},m:{name:'Núi',def:25,cost:3,tile:'mountain'},
- '~':{name:'Sông',def:0,cost:99,tile:'river'},'=':{name:'Cầu gỗ',def:5,cost:1,tile:'bridge'},
+ '~':{name:'Sông',def:-25,cost:3,tile:'river'},'=':{name:'Cầu gỗ',def:5,cost:1,tile:'bridge'},
  v:{name:'Làng',def:15,cost:1,tile:'village'},c:{name:'Trại địch',def:20,cost:1,tile:'camp'}};
 const DIALOGUE=[
  {who:'liubei',text:'Năm Trung Bình thứ nhất, giặc Khăn Vàng nổi dậy khắp nơi. Ta tuy là dòng dõi Hán thất mà nay chỉ có hai bàn tay trắng.'},
@@ -905,7 +905,13 @@ function skillInfoFor(u){const name=u.skillName||GENS[u.genId]?.skill||
   ((typeof ENEMY_DEFS!=='undefined'&&ENEMY_DEFS[u.genId])?.skillDesc||'');
  return{kind:skillKindOf(u),name,desc,cd:u.cd||0};}
 function auraBonusOf(u){if(u.general||!inAura(u))return 0;const c=commanderOf(u);return c&&c.auraBonus!==undefined?c.auraBonus:2;}
-function onRiver(u){return !!(MAP[u.y]&&MAP[u.y][u.x]==='~');}
+function onRiver(u){return !!(u&&MAP[u.y]&&MAP[u.y][u.x]==='~');}
+function terDefFor(u,x,y){
+ const tx=x!==undefined?x:(u?u.x:0),ty=y!==undefined?y:(u?u.y:0);
+ const t=terrainAt(tx,ty);
+ if(MAP[ty]&&MAP[ty][tx]==='~')return(u&&u.type==='thuy')?20:-25;
+ return t.def;}
+function fmtTerDef(d){return(d>=0?'+'+d:'−'+Math.abs(d))+'%';}
 function drumBonusOf(u){ // Trống binh: đồng đội kề bên +3 Công, không cộng dồn
  if(!u||u.type==='trong'||!G||!G.battle)return 0;
  return alive().some(t=>t.type==='trong'&&t.faction===u.faction&&t.uid!==u.uid
@@ -915,12 +921,13 @@ function effAt(u,foe){let v=u.at+auraBonusOf(u)+drumBonusOf(u)-(u.atkDown>0?3:0)
  if(u.type==='congthanh'&&foe&&['Làng','Trại địch'].includes(terrainAt(foe.x,foe.y).name))v+=4;
  if(u.type==='hoatien'&&foe&&['f','v','c'].includes((MAP[foe.y]||'')[foe.x]))v+=4; // tên lửa cháy rừng/làng/trại
  if(u.type==='thichkhach'&&foe&&foe.general)v+=4; // thích khách săn tướng
+ if(onRiver(u)&&u.type!=='thuy')v=Math.max(1,v*0.75); // lội nước yếu hơn −25% Công
  return v;}
 function effDf(u,foe){let base=u.df+auraBonusOf(u)+(u.defUp||0);
  if(u.type==='thuan'&&foe&&RANGED_TYPES.includes(foe.type))base+=4; // khiên lớn giảm tên/nỏ
  if(u.type==='tronggiap'&&foe&&!RANGED_TYPES.includes(foe.type))base+=2;
  if(u.type==='thuy')base+=onRiver(u)?3:-1;
- let v=base*(1+terrainAt(u.x,u.y).def/100);
+ let v=base*(1+terDefFor(u)/100);
  if(foe&&foe.type==='no')v*=0.78; // nỏ xuyên giáp
  return v;}
 function strikeSpeed(u){return ['ky','kyxa','songdao','thichkhach'].includes(u.type)?3:
@@ -992,7 +999,7 @@ function forecast(att,def){
    noCounterReason:null,attRanged:false,archerRetreat:false,counterAt:0,
    hits:1,counterHits:1,stun:false,counterStun:false,drumAt:0,drumDef:0,
    fireTerrain:false,assassinBonus:false,splash:[],splashDmg:0,counterSplash:[],counterSplashDmg:0,
-   rel:'neutral',relPct:0,counterRel:'neutral',terDef:terrainAt(def.x,def.y).def};}
+   rel:'neutral',relPct:0,counterRel:'neutral',terDef:terDefFor(def)};}
  const r=dmgRange(att,def);
  const d=dist(att,def);
  // Luật tầm xa: cung/mưu đánh từ xa thì cận chiến không với tới để
@@ -1030,7 +1037,7 @@ function forecast(att,def){
   defFirst:!!(defFirst&&counter.mid>0),dist:d,
   canCounter,counterKind,noCounterReason,attRanged,archerRetreat,
   counterAt:counterPct(att,def).at,rel:r.rel,relPct:r.relPct,
-  counterRel:counterRelation(def,att).kind,terDef:terrainAt(def.x,def.y).def};}
+  counterRel:counterRelation(def,att).kind,terDef:terDefFor(def)};}
 function rollForecast(f){
  // V29: mỗi bên quay độc lập hệ số 0,70-1,30 (trung bình 1,0 nên
  // cân bằng trung bình giữ nguyên), chí mạng x1,5 có thể vượt khoảng
@@ -1050,7 +1057,12 @@ function rollForecast(f){
   f.counter=r.dmg;f.counterCrit=r.crit;f.counterWeak=r.weak;f.counterFactor=r.factor;}
  return f;}
 function terrainCost(u,x,y){const t=terrainAt(x,y);
- if(MAP[y][x]==='~')return u.type==='thuy'?1:99; // chỉ thủy binh xuống sông
+ if(MAP[y][x]==='~'){
+  if(u.type==='thuy')return 1; // thủy binh lướt nước nhanh
+  if(u.type==='congthanh'||u.type==='maybanda')return 99; // xe công thành & máy bắn đá quá nặng, không lội sông
+  if(u.type==='ky'||u.type==='kyxa')return 4; // kỵ binh lội nước rất chậm
+  return 3; // tướng & quân thường lội nước chậm (tốn 3 bước/ô)
+ }
  if((u.type==='congthanh'||u.type==='maybanda')&&MAP[y][x]==='m')return 99; // xe/máy bắn đá không leo núi
  if(u.type==='thichkhach'&&MAP[y][x]==='f')return 1; // thích khách luồn rừng
  if((u.type==='ky'||u.type==='kyxa')&&MAP[y][x]==='f')return 3;
@@ -1099,13 +1111,18 @@ function ensureUnitVisible(u){if(!TESTMAP||camView==='all'||!u)return;
  if(px<camX+tile)camX=px-tile*1.6;if(px>camX+wrap.clientWidth-tile)camX=px-wrap.clientWidth+tile*1.6;
  if(py<camY+tile)camY=py-tile*1.6;if(py>camY+wrap.clientHeight-tile)camY=py-wrap.clientHeight+tile*1.6;
  clampCam();}
-function resizeMap(){const wrap=$('mapWrap'),c=$('map');
+function mapDpr(){
+ const d=window.devicePixelRatio||1;
+ return d<=1.15?1:Math.min(1.45,d);
+}
+try{const _mc=$('map');if(_mc)_mc.getContext('2d',{alpha:false});}catch(e){}
+function resizeMap(){const wrap=$('mapWrap'),c=$('map'),dpr=mapDpr();
  if(TESTMAP&&camView!=='all'){
   tile=Math.max(32,Math.floor(wrap.clientWidth/W));
-  c.width=wrap.clientWidth*2;c.height=wrap.clientHeight*2;
+  c.width=Math.round(wrap.clientWidth*dpr);c.height=Math.round(wrap.clientHeight*dpr);
   c.style.width=wrap.clientWidth+'px';c.style.height=wrap.clientHeight+'px';clampCam();}
  else{tile=Math.floor(Math.min(wrap.clientWidth/W,wrap.clientHeight/H));
-  c.width=tile*W*2;c.height=tile*H*2;c.style.width=tile*W+'px';c.style.height=tile*H+'px';
+  c.width=Math.round(tile*W*dpr);c.height=Math.round(tile*H*dpr);c.style.width=tile*W+'px';c.style.height=tile*H+'px';
   if(!TESTMAP){camX=0;camY=0;}}
  updateCamBtn();}
 function startLoop(){stopLoop();const step=()=>{if(UI.screen!=='battle')return;drawMap();rafId=requestAnimationFrame(step);};rafId=requestAnimationFrame(step);}
@@ -1256,8 +1273,8 @@ function drawSprite(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,fact
   drawCellGraded(ctx,IMG.sprites,frame*SPW,r*SPH,SPW,SPH,cx-size/2,cy-size*0.58,size,size*SPH/SPW,grade?grade.tier:0,faction,grade,troopType);}
  ctx.restore();
  if(grade&&grade.tier)drawGradeMark(ctx,cx,cy,size,grade,genId);}
-function drawMap(){const c=$('map');if(!c||!B())return;const ctx=c.getContext('2d');
- ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
+function drawMap(){const c=$('map');if(!c||!B())return;const ctx=c.getContext('2d'),_d=mapDpr();
+ ctx.setTransform(_d,0,0,_d,0,0);ctx.imageSmoothingEnabled=false;
  ctx.fillStyle='#101408';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);
  ctx.translate(-camX,-camY);
  const now=performance.now();
@@ -1408,16 +1425,18 @@ function panelUnit(u){const cmd=commanderOf(u);
  $('panelName').textContent=u.general?`${u.name} — ${u.title}`:`${u.name} của ${commanderOf(u)?.name||''}`;
  $('hpFill').style.width=(u.hp/u.maxHp*100)+'%';
  $('hpFill').style.background=u.hp/u.maxHp>0.35?'linear-gradient(#7ed957,#3f9c2e)':'linear-gradient(#ff9a5a,#d94f2e)';
- const ter=terrainAt(u.x,u.y);
+ const ter=terrainAt(u.x,u.y),tDef=terDefFor(u);
  const sk=u.general?skillInfoFor(u):null;
  const gradeLine=u.general?(u.faction==='player'?
    `<br>Đội lính: ${gradeBadgeHtml(troopGradeInfo('bo',troopGradeFor(u.genId,'player')))||'<b>Lính thường</b>'} <span style="color:#d9c49a">${troopNamesForGrade(troopGradeFor(u.genId,'player'),[...new Set(alive().filter(t=>!t.general&&t.faction==='player'&&t.genId===u.genId).map(t=>t.type))])}</span>`:'')
   :(u.gradeTier?`<br>${gradeBadgeHtml(unitGrade(u))} <span style="color:#d9c49a">${u.gradeBranch==='A'?'Giáp sáng, cờ lệnh, hồi máu kề tướng +'+(5+(u.gradeHeal||0)):'Giáp nặng, vũ khí sáng, khắc chế đau hơn'} · Đi ${u.move}</span>`:'');
- $('panelInfo').innerHTML=`Máu <b>${u.hp}/${u.maxHp}</b> (${hp10(u)}/10) · Công ${Math.round(effAt(u))} · Thủ ${Math.round(effDf(u))} · ${ter.name} (+${ter.def}% Thủ)`+gradeLine+
+ $('panelInfo').innerHTML=`Máu <b>${u.hp}/${u.maxHp}</b> (${hp10(u)}/10) · Công ${Math.round(effAt(u))} · Thủ ${Math.round(effDf(u))} · ${ter.name} (${fmtTerDef(tDef)} Thủ)`+gradeLine+
   (u.general?`<br>Vùng chỉ huy ${u.aura} ô (+${u.auraBonus??2} Công/Thủ) · MP <b>${u.mp??'—'}/${u.maxMp??'—'}</b><br>✦ <b>${sk.name}</b> — ${sk.desc} · ${sk.cd>0?'hồi chiêu còn '+sk.cd+' lượt':'sẵn sàng (3 MP)'}`:
     `<br>${TROOPS[u.type].icon} ${TROOPS[u.type].desc}<br>${counterText(u.type)} · Tầm đánh <b>${u.minR}–${u.maxR} ô</b><br>${inAura(u)?'<span style="color:#8fe388">Trong vùng chỉ huy +'+auraBonusOf(u)+' Công/Thủ</span>':'<span style="color:#ff9a7a">Ngoài vùng chỉ huy!</span>'} · Lệnh: ${{battle:'⚔ Battle',defend:'🛡 Phòng thủ',manual:'✋ Thủ công'}[u.stance||'manual']}`);
  $('panelInfo').innerHTML+=
-  (u.atkDown>0?`<br><span style="color:#ffe9a8">💫 Đang choáng/giảm Công −3 (còn ${u.atkDown} lượt)</span>`:'')
+  (onRiver(u)&&u.type!=='thuy'?'<br><span style="color:#ff9a7a">🌊 Đang lội nước: đi chậm & yếu hơn (−25% Công, −25% Thủ)</span>':'')
+  +(onRiver(u)&&u.type==='thuy'?'<br><span style="color:#7fe0ff">🌊 Thủy binh trên sông: lướt nhanh & mạnh (+3 Công/Thủ, +20% Thủ)</span>':'')
+  +(u.atkDown>0?`<br><span style="color:#ffe9a8">💫 Đang choáng/giảm Công −3 (còn ${u.atkDown} lượt)</span>`:'')
   +(drumBonusOf(u)?'<br><span style="color:#8fe388">鼓 Trống trận kề bên: +3 Công</span>':'')
   +(u.type==='trong'?`<br><span style="color:#8fe388">鼓 Đồng đội kề bên +3 Công (đang buff ${alive().filter(t=>t.faction===u.faction&&t!==u&&dist(t,u)<=1).length} đội)</span>`:'')
   +(u.faction==='player'&&u.moved&&u.acted?'<br><span style="color:#cbb98a">Đã hành động — không hoàn lại nước đi được nữa</span>':'');
@@ -1568,8 +1587,10 @@ function panelForecast(att,def){UI.forecast={att,def};const f=forecast(att,def);
   `<br>Đánh trả cùng lúc: <b>${f.counter?f.counterLo+'–'+f.counterHi+' (mất ~'+lostRange(att,f.counterLo,f.counterHi)+' '+(att.general?'thang 10':'quân')+')'+
    (f.archerRetreat?' (cung bắn trả khi rút lui)':
     f.counterKind==='ranged'?' (tầm xa bắn trả)':''):
-   (f.noCounterReason||'không')}</b> · ${terrainAt(def.x,def.y).name} +${f.terDef}% Thủ`+
+   (f.noCounterReason||'không')}</b> · ${terrainAt(def.x,def.y).name} ${fmtTerDef(f.terDef)} Thủ`+
   (()=>{const notes=[];
+   if(onRiver(att)&&att.type!=='thuy')notes.push('🌊 Quân ta đang đứng dưới nước: yếu hơn −25% Công & Thủ');
+   if(onRiver(def)&&def.type!=='thuy')notes.push('🌊 Địch đang đứng dưới nước: yếu hơn −25% Công & Thủ!');
    if(f.hits===2)notes.push(`⚔⚔ Hai nhát song đao: mỗi nhát ~${Math.max(1,Math.round(f.dmg/2))}, tổng như trên`);
    if(f.stun)notes.push('💫 Chùy choáng: địch −3 Công lượt sau');
    if(f.counterStun)notes.push('💫 Địch chùy đánh trả sẽ choáng mình −3 Công lượt sau');
@@ -1794,11 +1815,11 @@ async function aiAct(u){
    s+=allies.filter(t=>Math.abs(t.x-n.x)+Math.abs(t.y-n.y)<=1).length*7
     -Math.min(...allies.map(t=>Math.abs(n.x-t.x)+Math.abs(n.y-t.y)))*3;}
   if(drumBonusOf({...u,x:n.x,y:n.y}))s+=6; // đứng kề trống trận +3 Công
-  if(u.type==='thuy'&&MAP[n.y][n.x]==='~')s+=10;
+  if(MAP[n.y][n.x]==='~')s+=u.type==='thuy'?10:-14;
   if(u.type==='y'){const hurt=alive().filter(t=>t.faction===u.faction&&t.hp<t.maxHp);
    if(hurt.length)s-=Math.min(...hurt.map(t=>Math.abs(n.x-t.x)+Math.abs(n.y-t.y)))*2;}
   if(!u.general&&c&&Math.abs(n.x-c.x)+Math.abs(n.y-c.y)<=c.aura)s+=8;
-  s+=terrainAt(n.x,n.y).def*0.15;
+  s+=terDefFor(u,n.x,n.y)*0.15;
   if(s>bs){bs=s;dest=n;}}
  if(dest&&(dest.x!==u.x||dest.y!==u.y))await animateMove(u,dest.path);
  u.acted=true;}
@@ -1991,7 +2012,8 @@ async function playDuel(att,def,f,skillName,skillOpts){
   $('duelVS').innerHTML=`${lc}<span class="vs">vs</span>${rc}`;const _hl=document.getElementById('duelHpNumL'),_hr=document.getElementById('duelHpNumR');if(_hl)_hl.textContent='HP '+Math.max(0,Math.round(hpLF*left.maxHp))+'/'+left.maxHp;if(_hr)_hr.textContent='HP '+Math.max(0,Math.round(hpRF*right.maxHp))+'/'+right.maxHp;
   $('duelAT').innerHTML=`<span class="vL">${left.at}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">CÔNG</span><span class="vR">${right.at}<span class="plus">+${auraBonus(right)}</span></span>`;
   $('duelDF').innerHTML=`<span class="vL">${left.df}<span class="plus">+${auraBonus(left)}</span></span><span class="lab">THỦ</span><span class="vR">${right.df}<span class="plus">+${auraBonus(right)}</span></span>`;
-  $('duelTer').innerHTML=`<span class="vL">+${terrainAt(left.x,left.y).def}%</span><span class="lab">ĐỊA HÌNH</span><span class="vR">+${ter.def}%</span>`;};
+  const _tdL=terDefFor(left),_tdR=terDefFor(right);
+  $('duelTer').innerHTML=`<span class="vL"${_tdL<0?' style="color:#ff8a6b"':''}>${fmtTerDef(_tdL)}</span><span class="lab">ĐỊA HÌNH</span><span class="vR"${_tdR<0?' style="color:#ff8a6b"':''}>${fmtTerDef(_tdR)}</span>`;};
  updPanel();
  const cv=$('duelCanvas'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
  const Wd=cv.width,Hd=cv.height,VX=Wd/2;
@@ -2123,7 +2145,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   const size=genVisibleH(s.y),top=s.y-size*1.08;
   ctx.save();
   for(const sgn of[-1,1]){
-   const bx=s.x+sgn*size*0.42;
+   const bx=s.x+sgn*size*0.48;
    ctx.strokeStyle='#4a2f16';ctx.lineWidth=2.4;
    ctx.beginPath();ctx.moveTo(bx,s.y);ctx.lineTo(bx,top);ctx.stroke();
    const wave=Math.sin(performance.now()/(bannerAmp>1.5?85:180)+s.seed+sgn)*1.6*bannerAmp;
@@ -2157,9 +2179,11 @@ async function playDuel(att,def,f,skillName,skillOpts){
    ctx.beginPath();ctx.ellipse(s.x,s.y-genVisibleH(s.y)*0.42,w*0.42,genVisibleH(s.y)*0.5,0,0,7);ctx.stroke();ctx.restore();}
   ctx.translate(s.x,s.y);
   if(side==='R')ctx.scale(-1,1);
+  const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;
+  const _useNorm=!!(_fc&&window.SpriteNormalizer&&window.SpriteNormalizer.drawDuelHero);
   if(fallen)ctx.rotate(['thuan','no','kyxa','thuy','y','congthanh','tronggiap','phu','chuy','songdao','hoatien','trong','thichkhach','maybanda','truongthuong'].includes(s.type)?-0.10*Math.min(1,s.fall*1.7):-1.25*Math.min(1,s.fall*1.7));
-  else if(s.tilt)ctx.rotate(s.tilt);
-  let _oilHandled=false;{const _fc=(s.gen&&s.form>0&&window.__classSpriteCell)?window.__classSpriteCell(s.genId,s.form):null;if(_fc&&window.SpriteNormalizer&&window.SpriteNormalizer.drawDuelHero&&window.SpriteNormalizer.drawDuelHero(ctx,_fc,s.genId,s.form,genVisibleH(s.y),fallen,frame,s)){_oilHandled=true;}else if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=!!_fc.isOil;if(_fc.isOil)ctx.imageSmoothingQuality='high';ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction,fallen?null:s.grade,s.type);}
+  else if(s.tilt&&!_useNorm)ctx.rotate(s.tilt);
+  let _oilHandled=false;{if(_useNorm&&window.SpriteNormalizer.drawDuelHero(ctx,_fc,s.genId,s.form,genVisibleH(s.y),fallen,frame,s)){_oilHandled=true;}else if(_fc){const _fh=h*1.20,_fw=_fh*_fc.sw/_fc.sh;ctx.save();if(!fallen&&frame===2)ctx.rotate(0.09);ctx.imageSmoothingEnabled=!!_fc.isOil;if(_fc.isOil)ctx.imageSmoothingQuality='high';ctx.drawImage(_fc.img,_fc.sx,_fc.sy,_fc.sw,_fc.sh,-_fw/2,-_fh,_fw,_fh);ctx.restore();}else drawCellGraded(ctx,img,frame*(s.cls?CBW:BSW)+sx0,r*ch,cw,ch,-w/2,-h,w,h,(s.grade&&!fallen)?s.grade.tier:0,s.faction,fallen?null:s.grade,s.type);}
   
   if(!_oilHandled&&s.flash>performance.now()&&!fallen){
    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.75;
@@ -2345,11 +2369,12 @@ async function playDuel(att,def,f,skillName,skillOpts){
   shake*=0.86;};
  const runFrame=(t,seed)=>[1,1,0,1][Math.floor(t*11+seed*3)%4];
  const spd=(B().phase==='enemy'?0.58:1)/duelSpeed;
+ const nextFrame=()=>document.hidden?sleep(16):new Promise(res=>{let done=false;const go=()=>{if(!done){done=true;res();}};requestAnimationFrame(go);setTimeout(go,34);});
  const animate=async(dur0,fn)=>{const dur=dur0*spd;let t0=performance.now();
   while(!duelSkip){const el=performance.now()-t0;
    if(el>=dur)break;fn(Math.min(1,el/dur),(el/spd)/1000);draw();
    if(duelHitstop>0){const hs=duelHitstop;duelHitstop=0;draw();await sleep(hs);t0+=hs;}
-   await sleep(16);}
+   await nextFrame();}
   fn(1,dur0/1000);draw();};
  const hasCounter=f.counter>0;
  // Armies march in from both wings and dress ranks: even mirrored grid.
@@ -2485,7 +2510,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
     else if(mageFx==='hail')spawnFx('hail',target.x,target.y-ts*0.8,8,{spread:48,spreadY:20,vy:52,life:600});
     else if(mageFx==='whirl')spawnFx('whirl',target.x,target.y,2,{spread:28,spreadY:10,vy:-18,life:720,r:9});
     else spawnFlame(target.x,target.y-4,3);}
-   else if(!aRanged&&!dRanged||attacker.general)
+   else if((!aRanged&&!dRanged||attacker.general)&&!(attacker.general&&attacker.classForm>0))
     parts.push({kind:'slash',x:target.x-dir*4,y:target.y-ts*0.55,dir,
      rad:ts*(attacker.general?0.5:0.34),width:attacker.general?4:2.6,t0:nowP,life:190});};
   const moveSide=(squad,sign,shoots,melee,p,t)=>{
@@ -2495,7 +2520,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
      const q=p<0.25?easeOut(Math.min(1,p/0.25)):p<0.75?1:1-easeOut(Math.min(1,(p-0.75)/0.25));
      s.x=s.hx+(s.mx-s.hx)*q;s.y=s.hy-Math.abs(Math.sin(t*7+s.seed*3))*1;
      s.frame=p<0.1?0:(Math.sin(t*7.5+s.seed*2.7)>-0.25?2:0);
-     s.tilt=sign*0.03*Math.sin(t*7.5+s.seed*2.7);
+     s.tilt=0.035*Math.sin(t*7.5+s.seed*2.7);
      const cd=Math.abs(s.x-VX);
      if(s.archer&&p>=0.3&&p<0.72&&(lastDuelInfo.archerMinCenterDist===null||cd<lastDuelInfo.archerMinCenterDist))
       lastDuelInfo.archerMinCenterDist=Math.round(cd);
@@ -2503,18 +2528,19 @@ async function playDuel(att,def,f,skillName,skillOpts){
     if(!melee){ // giữ đội hình, lùi nhẹ khi trúng đòn
      const recoil=p<0.3?easeOut(p/0.3)*6:(p<0.75?6+Math.sin(t*9+s.seed)*1.6:6*(1-easeOut(Math.min(1,(p-0.75)/0.25))));
      s.x=s.hx+sign*recoil;s.y=s.hy-Math.abs(Math.sin(t*8+s.seed));
-     s.frame=0;s.tilt=sign*0.04*Math.sin(t*8+s.seed);continue;}
+     s.frame=0;s.tilt=-0.045*Math.sin(t*8+s.seed);continue;}
     if(p<0.25){const q=easeIn(Math.min(1,p/0.25));
      s.x=s.hx+(s.mx-s.hx)*q;
      s.y=s.hy+(s.my-s.hy)*q-Math.abs(Math.sin(t*16+s.seed))*2.4;
-     s.frame=runFrame(t,s.seed);s.tilt=Math.sin(t*16+s.seed)*0.06*sign;
-     if(q>0.05&&q<0.95&&Math.random()<0.3)spawnDust(s.x-sign*10,s.y,1,9);
+     s.frame=runFrame(t,s.seed);s.tilt=0.055+Math.sin(t*16+s.seed)*0.04;
+     if(q>0.05&&q<0.95&&Math.random()<0.3)spawnDust(s.x+sign*10,s.y,1,9);
     }else if(p<0.75){const ph=t*6.8+s.seed*2.7;
-     const lunge=Math.pow(Math.max(0,Math.sin(ph)),3)*(s.gen?11:8);
-     s.x=s.mx+sign*lunge+Math.sin(t*3.1+s.seed*5)*2;
+     // sign=-1 for Left (faces +X), sign=+1 for Right (faces -X) => -sign is FORWARD into enemy!
+     const lunge=Math.pow(Math.max(0,Math.sin(ph)),3)*(s.gen?12:9);
+     s.x=s.mx-sign*lunge+Math.sin(t*3.1+s.seed*5)*2;
      s.y=s.my-Math.abs(Math.sin(t*10+s.seed))*2;
      s.frame=Math.sin(ph)>0.12?2:(Math.sin(ph)>-0.55?1:0);
-     s.tilt=sign*0.08*Math.sin(ph);
+     s.tilt=0.09*Math.sin(ph);
     }else{const q=easeOut(Math.min(1,(p-0.75)/0.25));
      s.x=s.mx+(s.hx-s.mx)*q;s.y=s.my+(s.hy-s.my)*q-Math.abs(Math.sin(t*15+s.seed))*1.8*(q<1?1:0);
      s.frame=q>=1?0:runFrame(t,s.seed);s.tilt=0;}}};
@@ -4068,14 +4094,17 @@ function drawLivingFx(ctx,T,now){
 }
 function drawTopDown(){
  const c=$('map');if(!c||!B())return;
- const ctx=c.getContext('2d');
- ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=true;
+ const ctx=c.getContext('2d'),_d=mapDpr();
+ ctx.setTransform(_d,0,0,_d,0,0);ctx.imageSmoothingEnabled=true;
  const T=tile,now=performance.now();
- ctx.fillStyle='#79c95e';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);
+ if(camX<0||camY<0||camX+c.clientWidth>W*T||camY+c.clientHeight>H*T){
+  ctx.fillStyle='#79c95e';ctx.fillRect(0,0,c.clientWidth,c.clientHeight);
+ }
  ctx.save();ctx.translate(-camX,-camY);
  ctx.drawImage(buildCache(T),0,0,W*T,H*T);
  if(W<20)drawLivingFx(ctx,T,HP_REDUCED?0:now);
- if(UI.selected||UI.moveTiles){
+ const _mpActive=!!(window.__MAP_PACK&&window.__MAP_PACK.isActive&&window.__MAP_PACK.isActive());
+ if((UI.selected||UI.moveTiles)&&!_mpActive){
   ctx.strokeStyle='rgba(255,250,230,.055)';ctx.lineWidth=1;ctx.beginPath();
   for(let x=0;x<=W;x++){ctx.moveTo(x*T+.5,0);ctx.lineTo(x*T+.5,H*T);}
   for(let y=0;y<=H;y++){ctx.moveTo(0,y*T+.5);ctx.lineTo(W*T,y*T+.5);}
@@ -4086,12 +4115,15 @@ function drawTopDown(){
   ctx.stroke();}
  const sel=UI.selected;
  if(sel&&sel.general){
-  const inA=(x,y)=>Math.abs(x-sel.x)+Math.abs(y-sel.y)<=sel.aura;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+  const ar=sel.aura||0;
+  const ax0=Math.max(0,sel.x-ar),ax1=Math.min(W-1,sel.x+ar);
+  const ay0=Math.max(0,sel.y-ar),ay1=Math.min(H-1,sel.y+ar);
+  const inA=(x,y)=>Math.abs(x-sel.x)+Math.abs(y-sel.y)<=ar;
+  for(let y=ay0;y<=ay1;y++)for(let x=ax0;x<=ax1;x++)
    if(inA(x,y))cellRect(ctx,x,y,T,'rgba(255,214,90,.18)',null,0,0);
   ctx.strokeStyle='rgba(255,190,40,.95)';ctx.lineWidth=2;ctx.setLineDash([6,4]);
   ctx.beginPath();
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inA(x,y))continue;
+  for(let y=ay0;y<=ay1;y++)for(let x=ax0;x<=ax1;x++){if(!inA(x,y))continue;
    if(y===0||!inA(x,y-1)){ctx.moveTo(x*T,y*T);ctx.lineTo((x+1)*T,y*T);}
    if(y===H-1||!inA(x,y+1)){ctx.moveTo(x*T,(y+1)*T);ctx.lineTo((x+1)*T,(y+1)*T);}
    if(x===0||!inA(x-1,y)){ctx.moveTo(x*T,y*T);ctx.lineTo(x*T,(y+1)*T);}
@@ -4101,11 +4133,13 @@ function drawTopDown(){
   cellRect(ctx,n.x,n.y,T,
    UI.mode==='formation'?'rgba(255,196,48,.34)':'rgba(56,178,255,.34)',
    'rgba(255,255,255,.97)',1.8);}
- if(sel&&sel.faction==='player'&&sel.maxR>1&&!sel.acted)
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ if(sel&&sel.faction==='player'&&sel.maxR>1&&!sel.acted){
+  const rx0=Math.max(0,sel.x-sel.maxR),rx1=Math.min(W-1,sel.x+sel.maxR);
+  const ry0=Math.max(0,sel.y-sel.maxR),ry1=Math.min(H-1,sel.y+sel.maxR);
+  for(let y=ry0;y<=ry1;y++)for(let x=rx0;x<=rx1;x++){
    const d=Math.abs(x-sel.x)+Math.abs(y-sel.y);
    if(d>=sel.minR&&d<=sel.maxR)
-    cellRect(ctx,x,y,T,'rgba(255,52,36,.34)','rgba(255,220,205,.97)',1.6);}
+    cellRect(ctx,x,y,T,'rgba(255,52,36,.34)','rgba(255,220,205,.97)',1.6);}}
  if(UI.targets)for(const e of UI.targets){
   const rel=sel&&e.faction===sel.faction?'heal':sel?counterRelation(sel,e).kind:'neutral';
   const col=rel==='heal'||rel==='counter'?'#2ee66b':rel==='countered'?'#ff4a34':'#ffb02e';
@@ -4117,7 +4151,10 @@ function drawTopDown(){
   ctx.strokeStyle='#ffe9a8';ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 11px TLSerif';ctx.textAlign='center';
   ctx.fillText(rel==='heal'?'✚':rel==='counter'?'▲':rel==='countered'?'▼':'⚔',bx,by+4);}
- const units=[...alive()].sort((a,b)=>a.ry-b.ry);const overlays=[];
+ const _vw=c.clientWidth||412,_vh=c.clientHeight||860,_cullM=T*2.2;
+ const _vMinX=camX-_cullM,_vMaxX=camX+_vw+_cullM,_vMinY=camY-_cullM,_vMaxY=camY+_vh+_cullM;
+ const units=alive().filter(u=>{const ux=(u.rx+0.5)*T,uy=(u.ry+0.5)*T;return ux>=_vMinX&&ux<=_vMaxX&&uy>=_vMinY&&uy<=_vMaxY;}).sort((a,b)=>a.ry-b.ry);
+ const overlays=[];
  for(const u of units){const cx=(u.rx+0.5)*T;
   const isClassGen=u.general&&u.classForm!==undefined;
   const bob=isClassGen&&!u.moving?(W>=20?0:Math.sin(now/420+u.uid)*1.1):0;
@@ -4125,8 +4162,6 @@ function drawTopDown(){
   const frame=isClassGen?(u.moving?(Math.floor(now/150)%2?1:0):0)
    :(u.moving?Math.floor(now/140)%3:(W>=20?0:(Math.floor(now/600+u.uid)%2===0?0:1)));
   const size=isClassGen?T*1.84:(u.general?T*1.24:T*0.80);
-  // Neo chung map rộng: chân/đế ở tâm ô +0.08 ô, bóng/vòng cùng tâm
-  // (trước bóng xoay lệch phải, vòng ở tâm ô, đế tướng thấp 0.40 ô).
   const baseY=cy+T*0.08;
   ctx.save();ctx.globalAlpha=u.acted&&u.faction==='player'?0.5:0.9;
   ctx.fillStyle='rgba(34,24,8,.20)';ctx.beginPath();
@@ -4917,11 +4952,12 @@ showEnd=function(){ensureRoster();G.phase='end';save();show('end');
 const _drawMapTD=drawMap;
 drawMap=function(){_drawMapTD();
  if(TESTMAP||!B()||B().test)return;
- const c=$('map');if(!c)return;const ctx=c.getContext('2d');
+ const c=$('map');if(!c)return;const ctx=c.getContext('2d'),_d=mapDpr();
  const ch=curChapter();
- ctx.save();ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
- // không vẽ icon nhà/cây đè tranh nền (TINA chê kỳ) — địa hình đọc từ tranh
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=MAP[y][x];
+ ctx.save();ctx.setTransform(_d,0,0,_d,0,0);ctx.translate(-camX,-camY);
+ const _x0=Math.max(0,Math.floor(camX/tile)),_x1=Math.min(W-1,Math.ceil((camX+(c.clientWidth||412))/tile));
+ const _y0=Math.max(0,Math.floor(camY/tile)),_y1=Math.min(H-1,Math.ceil((camY+(c.clientHeight||860))/tile));
+ for(let y=_y0;y<=_y1;y++)for(let x=_x0;x<=_x1;x++){const t=MAP[y][x];
   if(t==='~'){ctx.fillStyle='rgba(30,110,190,.34)';ctx.fillRect(x*tile,y*tile,tile,tile);}
   else if(t==='s'){ctx.fillStyle='rgba(240,248,255,.20)';ctx.fillRect(x*tile,y*tile,tile,tile);}
   else if(t==='d'){ctx.fillStyle='rgba(232,190,110,.34)';ctx.fillRect(x*tile,y*tile,tile,tile);}
@@ -5707,7 +5743,8 @@ resizeMap=function(){
  const baseTile=Math.max(48,Math.min(72,Math.round(vw/6.4)));
  tile=fsFill?Math.max(30,Math.min(100,Math.round(baseTile*zoomF)))
             :Math.max(18,Math.floor(Math.min(vw/W,vh/H)));
- if(c.width!==vw*2||c.height!==vh*2){c.width=vw*2;c.height=vh*2;}
+ const _dpr=mapDpr(),_cw=Math.round(vw*_dpr),_ch=Math.round(vh*_dpr);
+ if(c.width!==_cw||c.height!==_ch){c.width=_cw;c.height=_ch;}
  c.style.width=vw+'px';c.style.height=vh+'px';
  preserveCam=true;clampCam();preserveCam=false;
  if(typeof updateCamBtn==='function')updateCamBtn();
@@ -6094,18 +6131,21 @@ function backdropTiny(){
 const _drawMap=drawMap;
 drawMap=function(){_drawMap();
  const c=$('map');if(!c||!B())return;
- const ctx=c.getContext('2d'),vw=c.clientWidth,vh=c.clientHeight;
+ const ctx=c.getContext('2d'),vw=c.clientWidth,vh=c.clientHeight,_d=mapDpr();
  const mx=-camX,my=-camY,mw=tile*W,mh=tile*H;
- ctx.setTransform(2,0,0,2,0,0);
- // lưới ô rất nhẹ cho khoảng cách ô rõ như mẫu (ô sáng quanh quân)
- ctx.strokeStyle='rgba(20,16,6,.025)';ctx.lineWidth=1;ctx.beginPath();
- for(let x=0;x<=W;x++){ctx.moveTo(mx+x*tile,my);ctx.lineTo(mx+x*tile,my+mh);}
- for(let y=0;y<=H;y++){ctx.moveTo(mx,my+y*tile);ctx.lineTo(mx+mw,my+y*tile);}
- ctx.stroke();
- ctx.strokeStyle='rgba(255,240,200,.015)';ctx.beginPath();
- for(let x=0;x<=W;x++){ctx.moveTo(mx+x*tile+1,my);ctx.lineTo(mx+x*tile+1,my+mh);}
- for(let y=0;y<=H;y++){ctx.moveTo(mx,my+y*tile+1);ctx.lineTo(mx+mw,my+y*tile+1);}
- ctx.stroke();
+ ctx.setTransform(_d,0,0,_d,0,0);
+ const _mpOn=!!(window.__MAP_PACK&&window.__MAP_PACK.isActive&&window.__MAP_PACK.isActive());
+ if(!_mpOn){
+  // lưới ô rất nhẹ cho khoảng cách ô rõ như mẫu (ô sáng quanh quân)
+  ctx.strokeStyle='rgba(20,16,6,.025)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=W;x++){ctx.moveTo(mx+x*tile,my);ctx.lineTo(mx+x*tile,my+mh);}
+  for(let y=0;y<=H;y++){ctx.moveTo(mx,my+y*tile);ctx.lineTo(mx+mw,my+y*tile);}
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,200,.015)';ctx.beginPath();
+  for(let x=0;x<=W;x++){ctx.moveTo(mx+x*tile+1,my);ctx.lineTo(mx+x*tile+1,my+mh);}
+  for(let y=0;y<=H;y++){ctx.moveTo(mx,my+y*tile+1);ctx.lineTo(mx+mw,my+y*tile+1);}
+  ctx.stroke();
+ }
  // Dải dư trên/dưới/trái/phải: CHỈ tranh địa hình mờ tối, tuyệt đối không
  // sao chép canvas bản đồ (đã vẽ quân/huy hiệu/thanh máu). Bản cũ kéo dài
  // mép canvas + ctx.filter blur: Safari iPhone không hỗ trợ ctx.filter nên
@@ -7840,6 +7880,21 @@ class MapChunkRenderer {
 
   _normalizeProp(p) {
     const T = this.tileSize;
+    if (p.type === 'iron_chain') {
+      const x1 = ((p.x1 !== undefined ? p.x1 : p.tx || 0) + 0.5) * T;
+      const y1 = ((p.y1 !== undefined ? p.y1 : p.ty || 0) + 0.5) * T;
+      const x2 = ((p.x2 !== undefined ? p.x2 : p.tx || 0) + 0.5) * T;
+      const y2 = ((p.y2 !== undefined ? p.y2 : p.ty || 0) + 0.5) * T;
+      return {
+        type: 'iron_chain',
+        x1, y1, x2, y2,
+        wx: (x1 + x2) * 0.5,
+        wy: (y1 + y2) * 0.5,
+        strands: p.strands || 2,
+        sag: p.sag !== undefined ? p.sag : 0.055,
+        zBias: p.zBias !== undefined ? p.zBias : -240,
+      };
+    }
     const spec = (this._propSpecs && this._propSpecs[p.type]) || { zBias: 0 };
     const isFloorish = (
       p.type === 'bridge' || p.type === 'stone_bridge' || p.type === 'stone_bridge_v' ||
@@ -7872,7 +7927,9 @@ class MapChunkRenderer {
     const deduped = [];
     for (const raw of props) {
       const p = this._normalizeProp(raw);
-      const k = `${p.type}:${Math.round(p.wx / 8)},${Math.round(p.wy / 8)}`;
+      const k = p.type === 'iron_chain'
+        ? `iron_chain:${Math.round(p.x1 / 8)},${Math.round(p.y1 / 8)}->${Math.round(p.x2 / 8)},${Math.round(p.y2 / 8)}`
+        : `${p.type}:${Math.round(p.wx / 8)},${Math.round(p.wy / 8)}`;
       if (seen.has(k)) continue;
       seen.add(k);
       deduped.push(p);
@@ -8221,19 +8278,56 @@ class MapChunkRenderer {
   drawPropsAndUnits(ctx, camLeft, camTop, camRight, camBottom, units = [], drawUnitFn = null, timeSec = 0, opts = {}) {
     if (!this.ready) return;
     const margin = 190;
-    const list = [];
-    const lightSources = [];
+    const hasUnits = !!(drawUnitFn && units && units.length);
+    const needLights = opts.autoAtmosphere !== false;
+    const lightSources = needLights ? [] : null;
 
-    for (let i = 0; i < this.props.length; i++) {
-      const p = this.props[i];
-      if (p.wx < camLeft - margin || p.wx > camRight + margin || p.wy < camTop - margin || p.wy > camBottom + margin) continue;
-      list.push({ kind: 'prop', y: p.wy + p.zBias, obj: p });
-      const spec = this._propSpecs[p.type];
-      if (spec && spec.lightRadius) {
-        lightSources.push({ x: p.wx, y: p.wy - (p.type === 'torch_post' ? 46 : 24), r: spec.lightRadius * p.scale, seed: i });
-      }
+    // Pre-sort static props once whenever props array changes (zero per-frame sort when units=[])
+    if (this._sortedPropsRef !== this.props) {
+      this.props.sort((a, b) => (a.wy + a.zBias) - (b.wy + b.zBias));
+      this._sortedPropsRef = this.props;
     }
-    if (drawUnitFn) {
+
+    if (!hasUnits) {
+      // Fast path: props already sorted by (wy + zBias)
+      for (let i = 0; i < this.props.length; i++) {
+        const p = this.props[i];
+        if (p.type === 'iron_chain') {
+          const minX = p.x1 < p.x2 ? p.x1 : p.x2, maxX = p.x1 > p.x2 ? p.x1 : p.x2;
+          const minY = p.y1 < p.y2 ? p.y1 : p.y2, maxY = p.y1 > p.y2 ? p.y1 : p.y2;
+          if (maxX < camLeft - margin || minX > camRight + margin || maxY < camTop - margin || minY > camBottom + margin) continue;
+          this._drawIronChain(ctx, p, timeSec);
+          continue;
+        }
+        if (p.wx < camLeft - margin || p.wx > camRight + margin || p.wy < camTop - margin || p.wy > camBottom + margin) continue;
+        const spr = this.images[p.type];
+        if (!spr) continue;
+        const spec = this._propSpecs[p.type] || { baseScale: 0.72, scaleY: 1.0, shadow: 0.35, anchorY: 0.90 };
+        if (needLights && spec.lightRadius) {
+          lightSources.push({ x: p.wx, y: p.wy - (p.type === 'torch_post' ? 46 : 24), r: spec.lightRadius * p.scale, seed: i });
+        }
+        this._drawSingleProp(ctx, p, spr, spec, timeSec);
+      }
+    } else {
+      const list = [];
+      for (let i = 0; i < this.props.length; i++) {
+        const p = this.props[i];
+        if (p.type === 'iron_chain') {
+          const minX = p.x1 < p.x2 ? p.x1 : p.x2, maxX = p.x1 > p.x2 ? p.x1 : p.x2;
+          const minY = p.y1 < p.y2 ? p.y1 : p.y2, maxY = p.y1 > p.y2 ? p.y1 : p.y2;
+          if (maxX < camLeft - margin || minX > camRight + margin || maxY < camTop - margin || minY > camBottom + margin) continue;
+          list.push({ kind: 'prop', y: p.wy + p.zBias, obj: p });
+          continue;
+        }
+        if (p.wx < camLeft - margin || p.wx > camRight + margin || p.wy < camTop - margin || p.wy > camBottom + margin) continue;
+        list.push({ kind: 'prop', y: p.wy + p.zBias, obj: p });
+        if (needLights) {
+          const spec = this._propSpecs[p.type];
+          if (spec && spec.lightRadius) {
+            lightSources.push({ x: p.wx, y: p.wy - (p.type === 'torch_post' ? 46 : 24), r: spec.lightRadius * p.scale, seed: i });
+          }
+        }
+      }
       for (let i = 0; i < units.length; i++) {
         const u = units[i];
         const uy = u.wy !== undefined ? u.wy : ((u.ty || 0) + 0.7) * this.tileSize;
@@ -8241,50 +8335,210 @@ class MapChunkRenderer {
         if (ux < camLeft - 80 || ux > camRight + 80 || uy < camTop - 80 || uy > camBottom + 80) continue;
         list.push({ kind: 'unit', y: uy, obj: u });
       }
-    }
-
-    list.sort((a, b) => a.y - b.y);
-
-    for (let i = 0; i < list.length; i++) {
-      const item = list[i];
-      if (item.kind === 'prop') {
-        const p = item.obj;
-        const spr = this.images[p.type];
-        if (!spr) continue;
-        const spec = this._propSpecs[p.type] || { baseScale: 0.72, scaleY: 1.0, shadow: 0.35, anchorY: 0.90 };
-        let dw = spr.width * spec.baseScale * p.scale;
-        let dh = spr.height * spec.baseScale * spec.scaleY * p.scale * (p.scaleY || 1.0);
-
-        // Live flame flicker for brazier_fire!
-        let sway = 0;
-        if (spec.flicker && p.type === 'brazier_fire') {
-          const fl = Math.sin(timeSec * 12 + p.wx * 0.1) * 0.06 + Math.cos(timeSec * 19 + p.wy) * 0.04;
-          dh *= (1 + fl);
-          dw *= (1 - fl * 0.4);
-          sway = Math.sin(timeSec * 9 + p.wx) * 1.6;
+      list.sort((a, b) => a.y - b.y);
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item.kind === 'prop') {
+          const p = item.obj;
+          if (p.type === 'iron_chain') {
+            this._drawIronChain(ctx, p, timeSec);
+            continue;
+          }
+          const spr = this.images[p.type];
+          if (!spr) continue;
+          const spec = this._propSpecs[p.type] || { baseScale: 0.72, scaleY: 1.0, shadow: 0.35, anchorY: 0.90 };
+          this._drawSingleProp(ctx, p, spr, spec, timeSec);
+        } else {
+          drawUnitFn(ctx, item.obj);
         }
-
-        if (spec.shadow > 0) {
-          ctx.fillStyle = `rgba(18, 15, 8, ${spec.shadow})`;
-          ctx.beginPath();
-          ctx.ellipse(p.wx + dw * 0.07, p.wy - dh * 0.06, dw * 0.44, dh * 0.15, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.save();
-        ctx.translate(p.wx + sway, p.wy);
-        if (p.flipX) ctx.scale(-1, 1);
-        ctx.drawImage(spr, -dw * 0.5, -dh * spec.anchorY, dw, dh);
-        ctx.restore();
-      } else {
-        drawUnitFn(ctx, item.obj);
       }
     }
 
     // Automatic Atmospheric Lighting Pass (Night Raid moonlight + flickering torch/fire halos, Siege embers!)
-    if (opts.autoAtmosphere !== false) {
+    if (needLights) {
       this.drawAtmosphere(ctx, camLeft, camTop, camRight, camBottom, timeSec, lightSources);
     }
+  }
+
+  _drawSingleProp(ctx, p, spr, spec, timeSec) {
+    let dw = spr.width * spec.baseScale * p.scale;
+    let dh = spr.height * spec.baseScale * spec.scaleY * p.scale * (p.scaleY || 1.0);
+
+    // Live flame flicker for brazier_fire!
+    let sway = 0;
+    if (spec.flicker && p.type === 'brazier_fire') {
+      const fl = Math.sin(timeSec * 12 + p.wx * 0.1) * 0.06 + Math.cos(timeSec * 19 + p.wy) * 0.04;
+      dh *= (1 + fl);
+      dw *= (1 - fl * 0.4);
+      sway = Math.sin(timeSec * 9 + p.wx) * 1.6;
+    }
+
+    if (spec.shadow > 0) {
+      ctx.fillStyle = `rgba(18, 15, 8, ${spec.shadow})`;
+      ctx.beginPath();
+      ctx.ellipse(p.wx + dw * 0.07, p.wy - dh * 0.06, dw * 0.44, dh * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (p.flipX) {
+      ctx.save();
+      ctx.translate(p.wx + sway, p.wy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(spr, -dw * 0.5, -dh * spec.anchorY, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.drawImage(spr, p.wx + sway - dw * 0.5, p.wy - dh * spec.anchorY, dw, dh);
+    }
+  }
+
+  _getChainSprite(p) {
+    if (!this._chainCache) this._chainCache = new Map();
+    const dx = p.x2 - p.x1;
+    const dy = p.y2 - p.y1;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) return null;
+    const strands = p.strands || 2;
+    const sag = p.sag || 0.05;
+    const isNight = this.theme === 'night_raid';
+    const key = `${Math.round(dx)}_${Math.round(dy)}_${strands}_${Math.round(sag * 100)}_${isNight ? 1 : 0}`;
+    const cached = this._chainCache.get(key);
+    if (cached) return cached;
+
+    const ux = dx / dist, uy = dy / dist;
+    const nx = -uy, ny = ux;
+    const spacing = strands > 1 ? 11 : 0;
+    const sagPx = dist * sag;
+    const linkStep = 10.5;
+    const count = Math.max(4, Math.floor(dist / linkStep));
+
+    const pad = 22 + Math.ceil(Math.abs(sagPx)) + Math.ceil(spacing);
+    const minX = Math.min(0, dx) - pad;
+    const maxX = Math.max(0, dx) + pad;
+    const minY = Math.min(0, dy) - pad;
+    const maxY = Math.max(0, dy) + pad;
+    const cw = Math.max(8, Math.ceil(maxX - minX));
+    const ch = Math.max(8, Math.ceil(maxY - minY));
+
+    const cv = document.createElement('canvas');
+    cv.width = cw;
+    cv.height = ch;
+    const ctx = cv.getContext('2d');
+    ctx.translate(-minX, -minY);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let s = 0; s < strands; s++) {
+      const off = strands > 1 ? (s - (strands - 1) * 0.5) * spacing : 0;
+      const sx1 = nx * off, sy1 = ny * off;
+      const sx2 = dx + nx * off, sy2 = dy + ny * off;
+      const sagX = Math.abs(ux) < 0.35 ? sagPx * (s % 2 === 0 ? -0.45 : 0.45) : 0;
+      const sagY = Math.abs(ux) >= 0.35 ? sagPx : 0;
+      const cx = (sx1 + sx2) * 0.5 + sagX;
+      const cy = (sy1 + sy2) * 0.5 + sagY;
+
+      // 1. Dark reflection shadow on the Yangtze water surface
+      ctx.strokeStyle = 'rgba(4, 10, 22, 0.52)';
+      ctx.lineWidth = 5.6;
+      ctx.beginPath();
+      ctx.moveTo(sx1, sy1 + 4);
+      ctx.quadraticCurveTo(cx, cy + 5, sx2, sy2 + 4);
+      ctx.stroke();
+
+      // 2. Forged interlocking oval iron links along the catenary curve
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        const omt = 1 - t;
+        const lx = omt * omt * sx1 + 2 * omt * t * cx + t * t * sx2;
+        const ly = omt * omt * sy1 + 2 * omt * t * cy + t * t * sy2;
+        const tx = 2 * omt * (cx - sx1) + 2 * t * (sx2 - cx);
+        const ty = 2 * omt * (cy - sy1) + 2 * t * (sy2 - cy);
+        const ang = Math.atan2(ty, tx);
+
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        if (i % 2 === 0) {
+          ctx.strokeStyle = '#151311';
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.8, 3.0, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = isNight ? '#6e737c' : '#585c63';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.8, 3.0, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = isNight ? 'rgba(245, 206, 134, 0.82)' : 'rgba(218, 224, 232, 0.72)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.ellipse(0, -0.5, 4.6, 1.9, 0, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#12100e';
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(-4.8, 0); ctx.lineTo(4.8, 0);
+          ctx.stroke();
+
+          ctx.strokeStyle = isNight ? '#8c9099' : '#737882';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(-4.2, 0); ctx.lineTo(4.2, 0);
+          ctx.stroke();
+
+          ctx.strokeStyle = isNight ? 'rgba(255, 218, 148, 0.75)' : 'rgba(232, 236, 242, 0.65)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(-3.2, -0.6); ctx.lineTo(3.2, -0.6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Heavy iron hull mooring shackles at both ends
+      for (const [ex, ey] of [[sx1, sy1], [sx2, sy2]]) {
+        ctx.fillStyle = '#1a1612';
+        ctx.beginPath(); ctx.arc(ex, ey, 4.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = isNight ? '#d8b474' : '#9aa0aa';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(ex, ey, 3.4, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    const entry = { cv, ox: minX, oy: minY };
+    this._chainCache.set(key, entry);
+    return entry;
+  }
+
+  _drawIronChain(ctx, p, timeSec = 0) {
+    const entry = this._getChainSprite(p);
+    if (!entry) return;
+    const bob = Math.sin(timeSec * 1.6 + p.wx * 0.02 + p.wy * 0.02) * 0.7;
+    ctx.drawImage(entry.cv, p.x1 + entry.ox, p.y1 + entry.oy + bob);
+  }
+
+  _getGlowSprite(kind) {
+    if (!this._glowCache) this._glowCache = {};
+    if (this._glowCache[kind]) return this._glowCache[kind];
+    const sz = 128, half = sz / 2;
+    const cv = document.createElement('canvas');
+    cv.width = sz; cv.height = sz;
+    const g = cv.getContext('2d');
+    const rg = g.createRadialGradient(half, half, half * 0.06, half, half, half);
+    if (kind === 'night_raid') {
+      rg.addColorStop(0, 'rgba(255, 196, 86, 0.48)');
+      rg.addColorStop(0.45, 'rgba(255, 118, 34, 0.24)');
+      rg.addColorStop(1, 'rgba(255, 80, 10, 0)');
+    } else {
+      rg.addColorStop(0, 'rgba(255, 180, 72, 0.34)');
+      rg.addColorStop(1, 'rgba(255, 80, 10, 0)');
+    }
+    g.fillStyle = rg;
+    g.fillRect(0, 0, sz, sz);
+    this._glowCache[kind] = cv;
+    return cv;
   }
 
   drawAtmosphere(ctx, camLeft, camTop, camRight, camBottom, timeSec = 0, lightSources = []) {
@@ -8297,20 +8551,17 @@ class MapChunkRenderer {
       ctx.fillStyle = 'rgba(10, 18, 42, 0.46)';
       ctx.fillRect(camLeft, camTop, w, h);
 
-      // Flickering warm firelight pools around every torch_post and brazier_fire!
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < lightSources.length; i++) {
-        const ls = lightSources[i];
-        const pulse = 1 + Math.sin(timeSec * 11 + ls.seed * 2.3) * 0.07;
-        const r = ls.r * pulse;
-        const rg = ctx.createRadialGradient(ls.x, ls.y, r * 0.08, ls.x, ls.y, r);
-        rg.addColorStop(0, 'rgba(255, 196, 86, 0.48)');
-        rg.addColorStop(0.45, 'rgba(255, 118, 34, 0.24)');
-        rg.addColorStop(1, 'rgba(255, 80, 10, 0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.arc(ls.x, ls.y, r, 0, Math.PI * 2);
-        ctx.fill();
+      // Flickering warm firelight pools around visible torch_post and brazier_fire (pre-baked glow sprite!)
+      if (lightSources.length) {
+        const glow = this._getGlowSprite('night_raid');
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < lightSources.length; i++) {
+          const ls = lightSources[i];
+          const pulse = 1 + Math.sin(timeSec * 11 + ls.seed * 2.3) * 0.07;
+          const r = ls.r * pulse;
+          if (ls.x + r < camLeft || ls.x - r > camRight || ls.y + r < camTop || ls.y - r > camBottom) continue;
+          ctx.drawImage(glow, ls.x - r, ls.y - r, r * 2, r * 2);
+        }
       }
       ctx.restore();
     } else if (this.theme === 'city_siege') {
@@ -8319,18 +8570,16 @@ class MapChunkRenderer {
       ctx.fillRect(camLeft, camTop, w, h);
       // Warm glow on fires + drifting floating war embers!
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < lightSources.length; i++) {
-        const ls = lightSources[i];
-        const r = ls.r * (0.95 + Math.sin(timeSec * 10 + ls.seed) * 0.08);
-        const rg = ctx.createRadialGradient(ls.x, ls.y, r * 0.05, ls.x, ls.y, r);
-        rg.addColorStop(0, 'rgba(255, 180, 72, 0.34)');
-        rg.addColorStop(1, 'rgba(255, 80, 10, 0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath();
-        ctx.arc(ls.x, ls.y, r, 0, Math.PI * 2);
-        ctx.fill();
+      if (lightSources.length) {
+        const glow = this._getGlowSprite('city_siege');
+        for (let i = 0; i < lightSources.length; i++) {
+          const ls = lightSources[i];
+          const r = ls.r * (0.95 + Math.sin(timeSec * 10 + ls.seed) * 0.08);
+          if (ls.x + r < camLeft || ls.x - r > camRight || ls.y + r < camTop || ls.y - r > camBottom) continue;
+          ctx.drawImage(glow, ls.x - r, ls.y - r, r * 2, r * 2);
+        }
       }
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 20; i++) {
         const ex = camLeft + ((this._hash(i, 1, 901) * w + timeSec * (28 + (i % 5) * 9)) % w);
         const ey = camTop + ((this._hash(i, 2, 902) * h - timeSec * (22 + (i % 4) * 11) + 99999) % h);
         ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 215, 95, 0.72)' : 'rgba(255, 110, 35, 0.65)';
@@ -10397,8 +10646,8 @@ gradedCell=function(img,sx,sy,sw,sh,tier,faction){
   GRADE_CACHE[key]=c;}
  return c;};
 drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
- const sil=silhouetteCell(img,sx,sy,sw,sh),o=Math.max(0.8,dw*0.02);
- if(!sil){ // sprite chưa nạp: lính dự phòng sáng màu phe, không đế trống
+ const gc=gradedCell(img,sx,sy,sw,sh,tier,faction);
+ if(!gc){ // sprite chưa nạp: lính dự phòng sáng màu phe, không đế trống
   ctx.save();const cx=dx+dw/2,by=dy+dh;
   ctx.fillStyle='rgba(8,10,4,.45)';ctx.beginPath();
   ctx.ellipse(cx,by-dh*0.03,dw*0.34,dh*0.06,0,0,7);ctx.fill();
@@ -10417,11 +10666,30 @@ drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,t
   ctx.beginPath();ctx.moveTo(cx+dw*0.24,by-dh*0.1);
   ctx.lineTo(cx+dw*0.4,by-dh*0.72);ctx.stroke();
   ctx.restore();return;}
- ctx.save();ctx.globalAlpha*=0.55;
- for(const[ox,oy]of[[-o,0],[o,0],[0,-o],[0,o]])
-  ctx.drawImage(sil,dx+ox,dy+oy,dw,dh);
- ctx.restore();
- ctx.drawImage(gradedCell(img,sx,sy,sw,sh,tier,faction),dx,dy,dw,dh);
+ const okey='v4o'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+  +sx+'_'+sy+'_'+sw+'x'+sh+'_'+(tier||0)+'_'+(faction||'');
+ let oc=GRADE_CACHE[okey];
+ if(!oc){
+  const sil=silhouetteCell(img,sx,sy,sw,sh);
+  if(sil){
+   const pad=2;
+   oc=document.createElement('canvas');oc.width=sw+pad*2;oc.height=sh+pad*2;
+   const og=oc.getContext('2d');
+   og.globalAlpha=0.55;
+   og.drawImage(sil,pad-1,pad);og.drawImage(sil,pad+1,pad);
+   og.drawImage(sil,pad,pad-1);og.drawImage(sil,pad,pad+1);
+   og.globalAlpha=1;
+   og.drawImage(gc,pad,pad);
+   oc._pad=pad;
+   GRADE_CACHE[okey]=oc;
+  }
+ }
+ if(oc){
+  const px=oc._pad*(dw/sw),py=oc._pad*(dh/sh);
+  ctx.drawImage(oc,dx-px,dy-py,dw+px*2,dh+py*2);
+ }else{
+  ctx.drawImage(gc,dx,dy,dw,dh);
+ }
  if(tier&&gradeInfo&&window.__drawTroopGradeGear)window.__drawTroopGradeGear(ctx,dx,dy,dw,dh,gradeInfo,troopType,faction);};
 
 // ---------- v7: TÂM ĐẾ/CHÂN SPRITE TRÙNG TÂM Ô LOGIC ----------
@@ -10481,26 +10749,29 @@ mm.addEventListener('pointerdown',e=>{
   camX=gx*tile-wrap.clientWidth/2;camY=gy*tile-wrap.clientHeight/2;
   clampCam();SFX.tap();
  }catch(err){}});
-let _mmSig='';
+let _mmSig='',_mmBg=null,_mmBgMap=null,_mmBgW=0,_mmBgH=0;
 function drawMinimap(){
  const scr=$('scr-battle');
  const on=scr.classList.contains('on')&&W>=20&&B()&&!B().test;
  const disp=on?'block':'none';
  if(mm.style.display!==disp)mm.style.display=disp;
  if(!on)return;
- // chỉ vẽ lại khi camera/quân thật sự đổi (trước: 5 lần/giây vô điều
- // kiện, góp phần làm phone chớp/giật)
  const sig=Math.round(camX)+','+Math.round(camY)+','+tile+','+
   alive().map(u=>u.uid+':'+u.x+','+u.y).join(';');
  if(sig===_mmSig)return;
  _mmSig=sig;
  const ctx=mm.getContext('2d'),sx=mm.width/W,sy=mm.height/H;
- ctx.clearRect(0,0,mm.width,mm.height);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const t=MAP[y][x];
-  ctx.fillStyle=t==='~'?'#3d8fa8':t==='f'?'#2f662e':t==='m'?'#8a7f6e':
-   t==='r'||t==='='?'#c9b078':t==='v'?'#e8dcc0':t==='c'?'#e8b93c':'#5d8a44';
-  ctx.fillRect(x*sx,y*sy,sx+0.6,sy+0.6);}
+ if(!_mmBg||_mmBgMap!==MAP||_mmBgW!==mm.width||_mmBgH!==mm.height){
+  _mmBg=document.createElement('canvas');_mmBg.width=mm.width;_mmBg.height=mm.height;
+  const bgc=_mmBg.getContext('2d');
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+   const t=MAP[y][x];
+   bgc.fillStyle=t==='~'?'#3d8fa8':t==='f'?'#2f662e':t==='m'?'#8a7f6e':
+    t==='r'||t==='='?'#c9b078':t==='v'?'#e8dcc0':t==='c'?'#e8b93c':'#5d8a44';
+   bgc.fillRect(x*sx,y*sy,sx+0.6,sy+0.6);}
+  _mmBgMap=MAP;_mmBgW=mm.width;_mmBgH=mm.height;
+ }
+ ctx.drawImage(_mmBg,0,0);
  for(const u of alive()){
   ctx.fillStyle=u.faction==='player'?'#37e08a':'#ff5a3c';
   const r=u.general?4.4:2.6;
@@ -10559,7 +10830,7 @@ drawMap=function(){
  _drawMapBig();
  if(_debugGrid){ // lưới ô + dấu tâm để chụp chứng minh sprite trùng ô
   try{const c=$('map'),ctx=c.getContext('2d');
-   ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+   const _d=mapDpr();ctx.setTransform(_d,0,0,_d,0,0);ctx.translate(-camX,-camY);
    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
    for(let gx=0;gx<=W;gx++){ctx.beginPath();ctx.moveTo(gx*tile,0);ctx.lineTo(gx*tile,H*tile);ctx.stroke();}
    for(let gy=0;gy<=H;gy++){ctx.beginPath();ctx.moveTo(0,gy*tile);ctx.lineTo(W*tile,gy*tile);ctx.stroke();}
@@ -10575,7 +10846,7 @@ drawMap=function(){
  try{
   if(B()&&B().prep){ // vùng xuất phát sáng nhẹ lúc chuẩn bị trên map
    const c=$('map'),ctx=c.getContext('2d');
-   ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+   const _d=mapDpr();ctx.setTransform(_d,0,0,_d,0,0);ctx.translate(-camX,-camY);
    const _z=(curChapter()&&curChapter()._zone)||[6,21,18,28];
    for(let zy=_z[1];zy<=_z[3];zy++)for(let zx=_z[0];zx<=_z[2];zx++){
     const t=MAP[zy]&&MAP[zy][zx];if(t==='~'||t==='m')continue;
@@ -10586,7 +10857,7 @@ drawMap=function(){
   const sel=UI.selected;
   if(sel&&!sel.dead&&B().phase==='player'){
    const c=$('map'),ctx=c.getContext('2d');
-   ctx.setTransform(2,0,0,2,0,0);ctx.translate(-camX,-camY);
+   const _d=mapDpr();ctx.setTransform(_d,0,0,_d,0,0);ctx.translate(-camX,-camY);
    ctx.strokeStyle='rgba(255,225,77,.98)';ctx.lineWidth=3;
    ctx.strokeRect(sel.x*tile+2,sel.y*tile+2,tile-4,tile-4);
    ctx.beginPath();
@@ -13256,7 +13527,7 @@ setInterval(()=>{
   if(document.hidden)return;
   const prep=inBig()&&B().prep;
   signBar.style.display=prep?'block':'none';
-  if(prep)signBar.textContent='👁 '+EV[chId()].signs;
+  if(prep){const _ch=curChapter();const _sc=(_ch&&_ch._scoutSign)||((EV[chId()]&&EV[chId()].signs)||'');signBar.textContent='👁 '+_sc;}
   if(inBig()&&B().units)for(const u of B().units){
    if(u.maxHp!==10)u.maxHp=10;
    if(u.hp>10)u.hp=10;
@@ -15649,7 +15920,7 @@ document.head.appendChild(st);
 
 const GUIDE_HTML=
  '<h4>⚔ Cách chơi</h4>'+
- '<p><b>1. Chuẩn bị trên bản đồ:</b> đầu trận chỉ có tướng. Chạm tướng để <b>thuê lính</b> đứng sát bên (mỗi tướng 2–3 loại lính riêng, đem 2–3 đội), mở <b>cửa hàng</b> mua trang bị, xong bấm <b>Bắt đầu trận</b>.</p>'+
+ '<p><b>1. Chuẩn bị trên bản đồ:</b> đầu trận chỉ có tướng. Chạm tướng để <b>thuê lính</b> đứng sát bên (mỗi tướng 2–3 loại lính riêng, đem 2–3 đội), mở <b>cửa hàng</b> mua trang bị, xong bấm <b>⚔ XUẤT QUÂN ▶</b>.</p>'+
  '<p><b>2. Điều quân:</b> chạm quân của mình → <b>vòng menu icon</b> hiện quanh quân. Ấn 👣 mới hiện ô đi; đi xong vòng menu hiện lại để đánh/dùng skill/chờ.</p>'+
  '<p><b>3. Đánh:</b> ấn ⚔, địch trong tầm hiện <b>viền đỏ</b>, chạm địch xem dự báo rồi xác nhận. Chạm ô trống để hủy.</p>'+
  '<p><b>4. Skill:</b> ấn ✦ chọn kỹ năng → chạm <b>mục tiêu</b> → hộp <b>OK/Hủy</b> hiện dự báo, bấm OK mới xuất chiêu (hủy không tốn MP).</p>'+
@@ -15686,6 +15957,7 @@ const GUIDE_HTML=
  '<div class="gRow"><span class="gIco">🔥</span><div><b>Điểm dầu / kho lương</b> — chạm để đốt, gây sát thương vùng</div></div>'+
  '<div class="gRow"><span class="gIco">🏘</span><div><b>Làng / trại</b> — đứng vào hồi máu, cứu dân được thưởng vàng</div></div>'+
  '<div class="gRow"><span class="gIco">🌉 ⛰ 🌲</span><div><b>Cầu / núi / rừng</b> — địa hình cộng Thủ, giữ cầu và điểm cao rất lợi</div></div>'+
+ '<div class="gRow"><span class="gIco">🌊</span><div><b>Sông / nước</b> — quân thường lội nước bị <b>chậm (tốn 3–4 bước) và yếu hơn (−25% Công & Thủ)</b>; chỉ <b>Thủy binh</b> đi nhanh và mạnh trên sông!</div></div>'+
  '<p style="margin-top:10px">Chúc anh đánh đâu thắng đó — nhớ cứu dân trước, rượu kết nghĩa tính sau! 🍶</p>';
 
 const ov=document.createElement('div');
@@ -16651,10 +16923,11 @@ function themeFor(info){
  if(info.route==='wei')return info.pos===1?'mountain':'city_siege';
  if(info.route==='wu')return info.pos===1?'night_raid':'city_siege';
  return'autumn';}
-let renderer=null,dataKey='',gridOn=true,loadStarted=false,baseProps=[];
+let renderer=null,dataKey='',_dataMapRef=null,gridOn=true,loadStarted=false,baseProps=[];
 function buildData(){
- const key=chapterKey()+'_'+((curChapter()&&curChapter()._activeTheme)||'')+'_'+W+'x'+H+'_'+MAP.join('/');
- if(renderer&&dataKey===key)return renderer;
+ const key=chapterKey()+'_'+((curChapter()&&curChapter()._activeTheme)||'')+'_'+W+'x'+H;
+ if(renderer&&dataKey===key&&_dataMapRef===MAP)return renderer;
+ _dataMapRef=MAP;
  seedBase=[...chapterKey()].reduce((a,c)=>a+c.charCodeAt(0)*131,7);
  const info=chapterInfo(),theme=(curChapter()&&curChapter()._activeTheme)||themeFor(info);
  const terrainGrid=new Uint8Array(W*H),props=[];
@@ -16669,64 +16942,82 @@ function buildData(){
  const wallV=hasProp('castle_wall_v')?'castle_wall_v':'castle_wall';
  const wallCorner=hasProp('castle_corner')?'castle_corner':'watchtower';
  window.__MAP_PACK_WALLS={wallV,wallCorner,hasV:hasProp('castle_wall_v'),hasCorner:hasProp('castle_corner')};
+ const bespokeList=(curChapter()&&curChapter()._customProps)||[];
+ const slotSet=new Set(((curChapter()&&curChapter().slots)||[]).map(s=>s[0]+','+s[1]));
+ const BESPOKE_OCC=new Set(['palace_hall','dragon_throne_hall','imperial_seal_shrine','command_tent',
+  'flagship_tower','medic_tent','stone_well','inn_tavern','blacksmith','shrine_altar',
+  'warship','fire_ship','fortress_gate','imperial_arch','palisade_gate','war_drum','stone_pagoda','beacon_tower']);
+ const hasBespokeNear=(x,y,rad)=>{
+  for(let i=0;i<bespokeList.length;i++){
+   const bp=bespokeList[i];
+   if(!BESPOKE_OCC.has(bp.type))continue;
+   if(Math.hypot((bp.tx||0)-x,(bp.ty||0)-y)<=rad)return true;
+  }
+  return false;
+ };
+ const nearSpecialTile=(x,y)=>{
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const ny=y+dy,nx=x+dx;
+   if(ny<0||ny>=H||nx<0||nx>=W)continue;
+   const nt=MAP[ny][nx];
+   if(nt==='~'||nt==='='||nt==='r'||nt==='v'||nt==='c'||nt==='p'||nt==='w'||nt==='g')return true;
+  }
+  return false;
+ };
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const t=(MAP[y]&&MAP[y][x])||'.';
   terrainGrid[y*W+x]=(t in T)?T[t]:0;
   if(t==='j'){
-   // Di Lang nen j day dac: 1 cay thua/o de tong props ~450, may yeu muot
    if(!denseForest||hash(x,y,41)>.38)
     props.push({type:hash(x,y,41)>.82?'maple':'pine',tx:x-.1,ty:y+.06,scale:denseForest?.72+hash(x,y,42)*.2:.48+hash(x,y,42)*.16,flipX:hash(x,y,43)>.5});
    if(!denseForest&&hash(x,y,44)>.35)props.push({type:'pine',tx:x+.24,ty:y+.18,scale:.42+hash(x,y,45)*.14,flipX:hash(x,y,46)>.5});
   }else if(t==='f'){
+   const nearWater=(y>0&&MAP[y-1][x]==='~')||(y<H-1&&MAP[y+1][x]==='~');
+   if(nearWater)continue; // tranh cay rung/hoa dao moc ngap xuong song
    const peach=(info.route==='common'&&info.pos===1&&y>=18)||
     (info.route==='shu'&&info.pos===1);
    if(peach){
-    props.push({type:'peach_tree',tx:x,ty:y+.04,scale:.95+hash(x,y,12)*.15,flipX:hash(x,y,16)>.5});
+    props.push({type:'peach_tree',tx:x,ty:y+.04,scale:.92+hash(x,y,12)*.14,flipX:hash(x,y,16)>.5});
    }else{
-    // rung f toi da 1-2 cay/o (may yeu 60FPS, Di Lang giam props manh)
     props.push({type:hash(x,y,11)>.6?'maple':'pine',tx:x-.18,ty:y+.04,scale:.78+hash(x,y,12)*.2,flipX:hash(x,y,16)>.5});
-    if(hash(x,y,13)>.45)props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.26,ty:y+.18,scale:.62+hash(x,y,14)*.18,flipX:hash(x,y,17)>.5});
+    if(hash(x,y,13)>.48)props.push({type:hash(x,y,13)>.68?'maple':'pine',tx:x+.26,ty:y+.18,scale:.62+hash(x,y,14)*.18,flipX:hash(x,y,17)>.5});
    }
-  }else if(t==='.'&&hash(x,y,21)>.92){
+  }else if(t==='.'&&hash(x,y,21)>.93&&!nearSpecialTile(x,y)&&!hasBespokeNear(x,y,2.2)&&!slotSet.has(x+','+y)){
    const peach=info.route==='common'&&info.pos===1&&y>=20&&hash(x,y,22)>.35;
    props.push({type:peach?'peach_tree':(hash(x,y,22)>.55?'maple':'pine'),tx:x,ty:y+.08,
-    scale:peach?.95+hash(x,y,23)*.15:.66+hash(x,y,23)*.2,flipX:hash(x,y,19)>.5});
+    scale:peach?.90+hash(x,y,23)*.12:.64+hash(x,y,23)*.18,flipX:hash(x,y,19)>.5});
   }else if(t==='m'){
    props.push({type:'mountain',tx:x,ty:y+.12,scale:.82+hash(x,y,24)*.2,flipX:hash(x,y,20)>.5});
    if(boulderTiles.has(x+','+y))
     props.push({type:'boulder_trap',tx:x,ty:y+.16,scale:.95+hash(x,y,47)*.1,flipX:hash(x,y,48)>.5});
-  }else if(t==='.'&&hash(x,y,25)>.94){
-   props.push({type:'rocks',tx:x,ty:y+.18,scale:.5+hash(x,y,26)*.18,flipX:hash(x,y,27)>.5});
+  }else if(t==='.'&&hash(x,y,25)>.965&&!nearSpecialTile(x,y)&&!hasBespokeNear(x,y,2.2)&&!slotSet.has(x+','+y)){
+   props.push({type:'rocks',tx:x,ty:y+.18,scale:.48+hash(x,y,26)*.16,flipX:hash(x,y,27)>.5});
   }else if(t==='v'){
    if(palaceAt&&x===palaceAt[0]&&y===palaceAt[1]){
-    // phu duong dich len phia bac, o muc tieu la san truoc bac them
     props.push({type:'palace_hall',tx:x,ty:y-.62,scale:1.15,flipX:false});
-    if(info.route==='shu'){ // dao san thanh chi Thanh Do
+    if(info.route==='shu'){
      props.push({type:'peach_tree',tx:x-1.15,ty:y-.18,scale:.95,flipX:false});
      props.push({type:'peach_tree',tx:x+1.15,ty:y-.18,scale:1.0,flipX:true});}
-   }else{
-    // o lang dung duoc: thu nho .68 + dich len mep tren wy-=tile*0.22
+   }else if(!slotSet.has(x+','+y)&&!hasBespokeNear(x,y,1.9)){
     props.push({type:'cottage',tx:x-.1,ty:y-.12,scale:.68,flipX:hash(x,y,28)>.5});
     props.push({type:'pine',tx:x+.44,ty:y-.36,scale:.52,flipX:false});
    }
   }else if(t==='c'){
-   props.push({type:'tent',tx:x-.12,ty:y+.06,scale:.74,flipX:hash(x,y,29)>.5});
-   props.push({type:'banner_camp',tx:x+.36,ty:y-.02,scale:.95,flipX:false});
-   if(theme==='night_raid'||theme==='city_siege')
-    props.push({type:'torch_post',tx:x+.28,ty:y+.28,scale:.95,flipX:false});
+   if(!hasBespokeNear(x,y,1.9)){
+    props.push({type:'tent',tx:x-.12,ty:y+.06,scale:.74,flipX:hash(x,y,29)>.5});
+    props.push({type:'banner_camp',tx:x+.36,ty:y-.02,scale:.95,flipX:false});
+    if(theme==='night_raid'||theme==='city_siege')
+     props.push({type:'torch_post',tx:x+.28,ty:y+.28,scale:.95,flipX:false});
+   }
   }else if(t==='='){
    const stone=(info.route==='common'&&info.pos===6&&x===12)||
     (info.route==='common'&&info.pos===8)||(info.route==='wei'&&info.pos===2);
-   const chain=false; // van xich chi noi ngang giua day thuyen (block Pack3)
-   // cau da 1 prop span ca 2 hang song, khong lap 2 nhip chong nhau
+   const chain=false;
    if(isTri||(info.route==='common'&&(info.pos===7||(info.pos===5&&curChapter()&&curChapter()._dualStage40x64&&y>=33)))){/* bespoke bridges/pontoons/warships */}
    else if(!(stone&&MAP[y-1]&&MAP[y-1][x]==='='))
     props.push({type:stone?'stone_bridge':(chain?'chain_plank':'bridge'),
      tx:x,ty:stone?y+.9:y+.41,scale:stone?1.05:(chain?1.0:.725),flipX:false});
   }else if(t==='w'){
-   // Thanh 4 mat: goc giao ngang/doc = castle_corner, tuong doc =
-   // castle_wall_v moi 2 o truc y, tuong ngang = castle_wall moi 2 o x.
-   // Bundle hien tai chua co v2.1 thi du phong watchtower/castle_wall.
    const up=MAP[y-1]&&MAP[y-1][x]==='w',dn=MAP[y+1]&&MAP[y+1][x]==='w';
    const lf=MAP[y][x-1]==='w',rt=MAP[y][x+1]==='w';
    const corner=(up||dn)&&(lf||rt);
@@ -16737,16 +17028,11 @@ function buildData(){
    if(info.route==='common'&&info.pos===7){
     props.push({type:'warship',tx:x,ty:y+.1,scale:1.1,flipX:hash(x,y,31)>.5});
    }else{
-    // kho luong muc tieu: dich len bac, quan cham o kho dung san truoc
     props.push({type:'granary',tx:x,ty:y-.42,scale:1.05,flipX:hash(x,y,31)>.5});
     props.push({type:'torch_post',tx:x+.42,ty:y+.24,scale:.95,flipX:false});
    }
-  }else if(t==='p'&&hash(x,y,33)>.82){
-   // san da thanh co: trang tri thua, thu nho dich len cho quan dung san
-   const isCot=hash(x,y,34)>.55;
-   props.push({type:isCot?'cottage':'rocks',tx:x,ty:isCot?y-.10:y+.12,
-    scale:isCot?.45+hash(x,y,35)*.14:.5+hash(x,y,35)*.16,flipX:hash(x,y,36)>.5});
   }
+  // Khong rai nha tranh / da rac len san da hoang cung (t === 'p')!
  }
  const P3=(type,tx,ty,scale,flipX)=>props.push({type,tx,ty,scale,flipX:!!flipX});
  if(isCh1()){
@@ -16777,29 +17063,32 @@ function buildData(){
  else if(window.__mapPackImages){renderer.images=window.__mapPackImages;renderer.ready=true;}
  return renderer;
 }
+let _dynFireKey='';
 function syncDynamicFire(r){
  // lua dong theo trang thai tran: kho/trại/thuyen da dot + ten lua
  // Tu Chau. Chi them prop brazier_fire, khong doi logic chien dau.
  try{
-  const info=chapterInfo(),ch=curChapter(),b=B(),dyn=[];let ruinedPts=[];
+  const info=chapterInfo(),ch=curChapter(),b=B();
   const cap=(b&&b.captured)||[];
+  const fired=(window.__TRAPS&&window.__TRAPS.state&&window.__TRAPS.state().fired)||{};
+  const dkey=dataKey+'|'+cap.join(',')+'|'+(fired.c4_fire_arrows?1:0)+'|'+(fired.c5_store_trap?1:0);
+  if(r._dynFireKey===dkey)return r._dynFireCount||0;
+  r._dynFireKey=dkey;
+  const dyn=[];let ruinedPts=[];
   if(ch&&ch.points&&cap.length){
    const burnObj=(info.route==='common'&&(info.pos===5||info.pos===7))||
     (info.route==='wu'&&info.pos===2);
    if(burnObj)for(const i of cap){const p=ch.points[i];if(!p)continue;
     if(info.route==='common'&&info.pos===7){
-     // dot day thuyen nao lua bung day do (giu warship duoi lua)
      dyn.push({type:'brazier_fire',tx:p[0]-.22,ty:p[1]-.28,scale:1.05,flipX:false});
      dyn.push({type:'brazier_fire',tx:p[0]+.28,ty:p[1]+1.2,scale:.95,flipX:true});
      dyn.push({type:'brazier_fire',tx:p[0],ty:p[1]+3.2,scale:.85,flipX:false});
     }else{
-     // kho/trai dot xong: thay cong trinh bang tro tan + lua am i .55
      ruinedPts.push(p);
      dyn.push({type:'ruined_char',tx:p[0],ty:p[1]-.1,scale:1.0,flipX:false});
      dyn.push({type:'brazier_fire',tx:p[0]+.18,ty:p[1]-.3,scale:.55,flipX:false});
     }}
   }
-  const fired=(window.__TRAPS&&window.__TRAPS.state&&window.__TRAPS.state().fired)||{};
   if(info.route==='common'&&info.pos===4&&fired.c4_fire_arrows){
    dyn.push({type:'brazier_fire',tx:10.7,ty:12.9,scale:1.0,flipX:false});
    dyn.push({type:'brazier_fire',tx:13.3,ty:12.9,scale:.9,flipX:true});
@@ -16810,7 +17099,9 @@ function syncDynamicFire(r){
    !((p.type==='granary'||p.type==='tent')&&
      ruinedPts.some(q=>Math.abs(p.wx/48-.5-q[0])<.8&&
       Math.abs(p.wy/48-.85-q[1])<1.2))):baseProps;
-  r.props=kept.concat(dyn.map(p=>r._normalizeProp(p)));
+  r.props=dyn.length||ruinedPts.length?kept.concat(dyn.map(p=>r._normalizeProp(p))):baseProps;
+  r._cachedLights=null;
+  r._dynFireCount=dyn.length;
   return dyn.length;
  }catch(e){return 0;}
 }
@@ -16822,25 +17113,24 @@ function camBounds(wrap){
 // sanitizeStagePlacement: chay khi khoi tao moi chuong + quan moi xuat
 // hien (vien binh). Don vi dat trung o vat can thi dich o trong gan
 // nhat ban kinh 1-3. O walkable (cau/thuyen/tro/cong/lang) giu nguyen.
-// Chi xu ly luc dat quan: nguoi choi tu di vao o muc tieu/rung sau do
-// khong bi day ra.
 const BLOCK_PROPS=new Set(['mountain','rocks','castle_wall','castle_wall_v','castle_corner','palace_hall',
  'granary','watchtower','spike_barricade','siege_tower','boulder_trap',
  'pine','maple','peach_tree']);
 const WALK_PROPS=new Set(['bridge','stone_bridge','warship','chain_plank',
  'small_boat','ruined_char','fortress_gate','cottage']);
-let _sanSeen=new Set(),_sanKey='';
+let _sanSeen=new Set(),_sanKey='',_sanUnitLen=-1;
 function sanitizeStagePlacement(r){
  try{
   const b=B();if(!b||!r)return 0;
   const key=chapterKey();
+  const uLen=(b.units&&b.units.length)||0;
+  if(key===_sanKey&&uLen===_sanUnitLen)return 0;
   if(key!==_sanKey){_sanKey=key;_sanSeen=new Set();}
+  _sanUnitLen=uLen;
   const blocked=new Set(),walk=new Set();
   for(const pr of r.props){
    const tx=Math.round(pr.wx/48-.5),ty=Math.round(pr.wy/48-.85);
    if(BLOCK_PROPS.has(pr.type)){blocked.add(tx+','+ty);
-    // cong trinh cao dich len bac: o san/muc tieu ngay duoi neo ve
-    // cung la o trong cong trinh, quan dat san phai dich ra
     if(pr.type==='palace_hall'||pr.type==='fortress_gate'||
        pr.type==='castle_wall'||pr.type==='castle_wall_v'||pr.type==='castle_corner'||pr.type==='granary')
      blocked.add(tx+','+(ty+1));}
@@ -16872,11 +17162,13 @@ function sanitizeStagePlacement(r){
  }catch(e){return 0;}
 }
 function lightSourcesOf(r){
+ if(r._cachedLights)return r._cachedLights;
  const out=[];
  r.props.forEach((pr,i)=>{
   if(pr.type==='torch_post')out.push({x:pr.wx,y:pr.wy-46,r:105*pr.scale,seed:i});
   else if(pr.type==='brazier_fire')out.push({x:pr.wx,y:pr.wy-24,r:125*pr.scale,seed:i});
  });
+ r._cachedLights=out;
  return out;
 }
 function unitList(){
@@ -16894,7 +17186,7 @@ drawMap=function(){
  if(!isMapPack()){_prevDrawMap();return;}
  const c=$('map');if(!c)return;
  const ctx=c.getContext('2d'),wrap=$('mapWrap');
- const r=buildData(),bounds=camBounds(wrap);sanitizeStagePlacement(r);const units=unitList();
+ const r=buildData(),bounds=camBounds(wrap);sanitizeStagePlacement(r);
  const origDrawImage=ctx.drawImage;let replaced=false;
  ctx.drawImage=function(src,...rest){
   if(src&&src.__mapPackDummy&&!replaced){
@@ -17065,12 +17357,12 @@ css.textContent=`
 :root{--lacquer1:#261B12;--lacquer2:#1B140E;--inner:#120D09;--bronze:#C89B4B;
 --paper:#F3E7CE;--paper2:#B5A082;--gold:#F6C967;--son1:#A83226;--son2:#6E1B14;
 --btn2:#241A12;--line:rgba(205,162,86,.28)}
-#talentDetail{background:rgba(10,6,3,.68);backdrop-filter:blur(4px)}
+#talentDetail{background:rgba(10,6,3,.76)}
 #talentCard,#big5PrepSheet,#big5PrepBar,#guideCard,#fsSheet,#itemCard,#big5DetailCard{
- background:linear-gradient(180deg,rgba(38,27,18,.94),rgba(27,20,14,.96))!important;
+ background:linear-gradient(180deg,rgba(38,27,18,.96),rgba(27,20,14,.98))!important;
  border:1.5px solid var(--bronze)!important;border-radius:6px!important;
- box-shadow:inset 0 0 0 2px rgba(200,155,75,.22),0 12px 36px rgba(0,0,0,.75)!important;
- color:var(--paper)!important;backdrop-filter:blur(4px);
+ box-shadow:inset 0 0 0 2px rgba(200,155,75,.22),0 12px 32px rgba(0,0,0,.75)!important;
+ color:var(--paper)!important;
  font-family:'Be Vietnam Pro','TLSans',system-ui,sans-serif!important}
 #talentCard{position:absolute}
 #talentCard .corner{position:absolute;width:18px;height:18px;pointer-events:none;z-index:2}
@@ -17287,9 +17579,9 @@ css.textContent=`
 #duel:not(.on){display:none!important}
 #duel:not(.on) #duelSpeed,#duel:not(.on) #duelSkip{display:none!important}
 #duelSpeed,#duelSkip{display:block!important;top:8px!important;bottom:auto!important;min-height:44px!important;
- background:rgba(36,26,18,.88)!important;color:#FFF5DC!important;border:1.5px solid #C89B4B!important;
+ background:rgba(36,26,18,.92)!important;color:#FFF5DC!important;border:1.5px solid #C89B4B!important;
  border-radius:4px!important;font-family:'Noto Serif','TLSerif',serif!important;
- box-shadow:0 4px 14px rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+ box-shadow:0 4px 12px rgba(0,0,0,.45)}
 #duelSkip{right:8px!important;min-width:78px!important;padding:8px 8px!important;font-size:12.5px!important}
 #duelSpeed{right:92px!important;min-width:48px!important;padding:8px 6px!important;font-size:13px!important}
 #duelSkill{top:58px!important;background:rgba(27,20,14,.92)!important;border-color:#C89B4B!important;
@@ -19825,7 +20117,7 @@ const STRATEGISTS = new Set([
 const ARCHERS = new Set(['huangzhong', 'xiahouyuan', 'taishici', 'sunshangxiang']);
 const POLEARMS = new Set([
   'guanyu', 'zhangfei', 'zhaoyun', 'machao', 'jiangwei', 'zhangbao_son', 'guanxing',
-  'lubu', 'zhangliao', 'xuhuang', 'zhanghe', 'taothuan', 'yujin', 'yuejin',
+  'lubu', 'zhangliao', 'xuhuang', 'zhanghe', 'taothuan', 'yujin', 'yuejin', 'hahoudon',
   'sunce', 'lumeng', 'chengpu', 'gongsunzan', 'madeng', 'huaxiong'
 ]);
 
@@ -19846,7 +20138,11 @@ function hashSeed(str){
   return ((h >>> 0) % 1000) / 1000 * Math.PI * 2;
 }
 
-// Form-tiered elemental palette for slash arcs, afterimages, and strategist Bagua seals
+function damp(cur, target, lambda, dt){
+  return cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+}
+
+// Form-tiered elemental palette for slash arcs and strategist Bagua seals
 function formPalette(genId, form, faction){
   if (form >= 6) return { main: '#ffe078', glow: '#ff9a2e', core: '#ffffff', trail: 'rgba(255,216,105,0.42)' }; // F7 Vo Song
   if (form === 5) return { main: '#ff5e3a', glow: '#ff9e44', core: '#fff2cc', trail: 'rgba(255,96,58,0.38)' }; // F6 Manh->Dai
@@ -19874,93 +20170,171 @@ function getWhiteSilhouette(cacheKey, meta){
   return cv;
 }
 
-// Track smooth attack phase (0..1 over ~320ms) whenever a hero enters frame===2
-function stepAnimState(key, frame, now){
+// v3.0 Smooth 60 FPS State Machine:
+// - Non-interruptible 340ms strike cycle + 180ms cooldown (100% immune to mid-swing frame flicker!)
+// - Velocity-based walk energy in #duel (100% immune to 11Hz runFrame [1,1,0,1] stutter!)
+// - Frame-rate independent exponential spring damping on ox, oy, rot, sx, sy
+const ATK_DUR_MS = 340;
+const ATK_COOLDOWN_MS = 180;
+
+function stepSmoothMotion(key, frame, now, seed, refH, isHit, isDuel, posX){
   let st = ANIM_STATE.get(key);
   if (!st){
-    st = { lastFrame: frame, atkStart: -9999, lastSeen: now };
+    st = {
+      lastNow: now,
+      lastX: typeof posX === 'number' ? posX : null,
+      moveSmooth: 0,
+      atkActive: false,
+      atkStart: -9999,
+      nextAtkAt: -9999,
+      ox: 0, oy: 0, rot: 0, shear: 0, sx: 1, sy: 1,
+      lastSeen: now
+    };
     ANIM_STATE.set(key, st);
   }
-  // Trigger a fresh strike pulse when entering frame===2 or repeating a long melee exchange
-  if (frame === 2){
-    if (st.lastFrame !== 2 || (now - st.atkStart) > 420){
-      st.atkStart = now;
-    }
+
+  const rawDt = (now - st.lastNow) / 1000;
+  // Reset cleanly if this entity hasn't been drawn for >0.6s (new duel / screen change)
+  const reset = rawDt > 0.6 || rawDt < 0;
+  const dt = reset ? 0.016 : Math.min(0.05, Math.max(0.001, rawDt));
+  if (reset){
+    st.ox = 0; st.oy = 0; st.rot = 0; st.shear = 0; st.sx = 1; st.sy = 1;
+    st.moveSmooth = 0; st.atkActive = false; st.nextAtkAt = now - 1;
+    st.lastX = typeof posX === 'number' ? posX : null;
   }
-  st.lastFrame = frame;
+  st.lastNow = now;
   st.lastSeen = now;
-  // Opportunistic cleanup so ANIM_STATE stays tiny
+
+  // Opportunistic cleanup so ANIM_STATE stays compact
   if (ANIM_STATE.size > 160){
     for (const [k, v] of ANIM_STATE){
       if (now - v.lastSeen > 8000) ANIM_STATE.delete(k);
     }
   }
-  const atkAge = now - st.atkStart;
-  return (atkAge >= 0 && atkAge <= 340) ? (atkAge / 340) : -1;
-}
 
-// Compute 60 FPS procedural transform (offset, squash/stretch, rotation, afterimages)
-function computeMotion(frame, atkT, now, seed, refH, isHit){
-  let ox = 0, oy = 0, rot = 0, sx = 1, sy = 1;
-  let afterimages = 0;
+  // 1. Velocity-based walk detection in #duel (ignores choppy 11Hz runFrame 1<->0 flicker!)
+  let moveTarget = 0;
+  if (isDuel && typeof posX === 'number'){
+    if (st.lastX !== null){
+      const speedPx = Math.abs(posX - st.lastX) / dt;
+      moveTarget = (speedPx > 26 && !st.atkActive) ? Math.min(1, (speedPx - 20) / 90) : 0;
+    }
+    st.lastX = posX;
+  } else {
+    moveTarget = (frame === 1 && !st.atkActive) ? 1 : 0;
+  }
+  st.moveSmooth = damp(st.moveSmooth, moveTarget, 14, dt);
+
+  // 2. Non-interruptible attack strike state machine
+  let atkT = -1;
+  if (st.atkActive){
+    const age = now - st.atkStart;
+    if (age >= ATK_DUR_MS){
+      st.atkActive = false;
+      st.nextAtkAt = now + ATK_COOLDOWN_MS;
+    } else {
+      atkT = Math.max(0, age / ATK_DUR_MS);
+    }
+  } else if (frame === 2 && now >= st.nextAtkAt){
+    st.atkActive = true;
+    st.atkStart = now;
+    atkT = 0;
+  }
+
+  // 3. v4.0 2.5D Foot-Anchored Shear + Martial Strike Pose (FEET STAY PLANTED, TORSO DRIVES FORWARD!)
+  // Note: in local coords where (0,0)=feet and torso has y<0, negative shear drives torso FORWARD (+X)!
+  let tox = 0, toy = 0, trot = 0, tshear = 0, tsx = 1, tsy = 1;
 
   if (atkT >= 0){
-    // 3-phase AAA martial-arts attack curve: Anticipation -> Explosive Lunge -> Elastic Recovery
-    if (atkT < 0.22){
-      const k = atkT / 0.22; // wind-up pull back
-      const e = k * k;
-      ox = -refH * 0.11 * e;
-      oy = refH * 0.02 * e;
-      rot = -0.11 * e;
-      sx = 1 - 0.07 * e;
-      sy = 1 + 0.06 * e;
-    } else if (atkT < 0.62){
-      const k = (atkT - 0.22) / 0.40; // explosive lunge strike
+    const lungeScale = isDuel ? 0.19 : 0.14;
+    const pullScale  = isDuel ? 0.085 : 0.075;
+    const rotFwd     = isDuel ? 0.095 : 0.105;
+    const rotBack    = isDuel ? 0.065 : 0.070;
+    const shearFwd   = isDuel ? -0.24 : -0.18;
+    const shearBack  = isDuel ?  0.15 :  0.12;
+    const hopScale   = isDuel ? 0.085 : 0.055;
+
+    if (atkT < 0.24){
+      // Phase 1: Martial anticipation crouch & wind-up coil (feet planted, knees bend, torso coils back)
+      const k = atkT / 0.24;
+      const e = k * k * (3 - 2 * k);
+      tox    = -refH * pullScale * e;
+      toy    =  refH * 0.018 * e;
+      trot   = -rotBack * e;
+      tshear =  shearBack * e;
+      tsx    = 1 + 0.07 * e;
+      tsy    = 1 - 0.09 * e;
+    } else if (atkT < 0.56){
+      // Phase 2: Explosive forward leap-strike with dynamic speed shear & stretch
+      const k = (atkT - 0.24) / 0.32;
       const peak = Math.sin(k * Math.PI);
       const easeOut = 1 - Math.pow(1 - k, 3);
-      ox = refH * (-0.11 + 0.36 * easeOut);
-      oy = -refH * 0.06 * peak;
-      rot = -0.11 + 0.27 * easeOut;
-      sx = 1 + 0.09 * peak;
-      sy = 1 - 0.05 * peak;
-      afterimages = (k > 0.08 && k < 0.85) ? 2 : 0;
+      tox    = refH * (-pullScale + (pullScale + lungeScale) * easeOut);
+      toy    = -refH * hopScale * peak;
+      trot   = -rotBack + (rotBack + rotFwd) * easeOut;
+      tshear =  shearBack + (shearFwd - shearBack) * easeOut;
+      tsx    = 1 + 0.09 * peak;
+      tsy    = 1 - 0.06 * peak;
     } else {
-      const k = (atkT - 0.62) / 0.38; // spring settle back
+      // Phase 3: Grounded landing absorption & spring recovery back to guard
+      const k = (atkT - 0.56) / 0.44;
       const rem = 1 - k;
-      const ease = rem * rem;
-      ox = refH * 0.25 * ease;
-      oy = 0;
-      rot = 0.16 * ease;
-      sx = 1 - 0.02 * Math.sin(k * Math.PI);
-      sy = 1 + 0.02 * Math.sin(k * Math.PI);
+      const ease = rem * rem * (3 - 2 * rem);
+      const landSquash = Math.sin(Math.min(1, k * 2.2) * Math.PI);
+      tox    = refH * lungeScale * ease;
+      toy    = refH * 0.014 * landSquash;
+      trot   = rotFwd * ease;
+      tshear = shearFwd * ease;
+      tsx    = 1 + 0.05 * landSquash;
+      tsy    = 1 - 0.06 * landSquash;
     }
-  } else if (frame === 1){
-    // Energetic march / charge stride
-    const stride = Math.sin(now * 0.015 + seed);
-    const bounce = Math.abs(stride);
-    oy = -refH * 0.075 * bounce;
-    ox = refH * 0.02 * stride;
-    rot = 0.075 + 0.045 * stride;
-    sx = 1 - 0.03 * bounce;
-    sy = 1 + 0.035 * bounce;
   } else {
-    // Organic 60 FPS living breathing idle (boots anchored!)
-    const breath = Math.sin(now * 0.0034 + seed);
-    sx = 1 - 0.014 * breath;
-    sy = 1 + 0.022 * breath;
-    rot = 0.009 * Math.sin(now * 0.0021 + seed * 1.7);
+    // Organic living breathing idle blended smoothly with velocity-driven martial charge stride
+    const breath = Math.sin(now * 0.0038 + seed);
+    const idleSx = 1 - 0.015 * breath;
+    const idleSy = 1 + 0.022 * breath;
+    const idleRot = 0.008 * Math.sin(now * 0.0022 + seed * 1.7);
+    const idleShear = -0.018 * Math.sin(now * 0.0024 + seed);
+
+    const m = st.moveSmooth;
+    if (m > 0.01){
+      const stride = Math.sin(now * 0.015 + seed);
+      const bounce = Math.abs(stride);
+      const strideHop = isDuel ? 0.068 : 0.062;
+      toy    = -refH * strideHop * bounce * m;
+      tox    =  refH * (isDuel ? 0.015 : 0.018) * stride * m;
+      trot   = idleRot * (1 - m) + (0.045 + 0.025 * stride) * m;
+      tshear = idleShear * (1 - m) + (-0.11 - 0.04 * bounce) * m;
+      tsx    = idleSx * (1 - m) + (1 - 0.03 * bounce) * m;
+      tsy    = idleSy * (1 - m) + (1 + 0.04 * bounce) * m;
+    } else {
+      trot   = idleRot;
+      tshear = idleShear;
+      tsx    = idleSx;
+      tsy    = idleSy;
+    }
   }
 
-  // Elastic knockback recoil when struck
-  if (isHit){
+  // Elastic knockback recoil when struck (torso whips back while feet brace!)
+  if (isHit > 0){
     const rec = Math.max(0, Math.min(1, isHit));
-    ox -= refH * 0.12 * rec;
-    rot -= 0.12 * rec;
-    sx *= (1 - 0.06 * rec);
-    sy *= (1 + 0.05 * rec);
+    tox    -= refH * (isDuel ? 0.095 : 0.085) * rec;
+    trot   -= (isDuel ? 0.065 : 0.085) * rec;
+    tshear += (isDuel ? 0.18 : 0.14) * rec;
+    tsx    *= (1 - 0.06 * rec);
+    tsy    *= (1 + 0.05 * rec);
   }
 
-  return { ox, oy, rot, sx, sy, afterimages };
+  // 4. Exponentially damp all channels so transitions are 100% silky at any FPS
+  const lam = atkT >= 0 ? 30 : 20;
+  st.ox    = damp(st.ox,    tox,    lam, dt);
+  st.oy    = damp(st.oy,    toy,    lam, dt);
+  st.rot   = damp(st.rot,   trot,   lam, dt);
+  st.shear = damp(st.shear, tshear, lam, dt);
+  st.sx    = damp(st.sx,    tsx,    lam, dt);
+  st.sy    = damp(st.sy,    tsy,    lam, dt);
+
+  return { ox: st.ox, oy: st.oy, rot: st.rot, shear: st.shear, sx: st.sx, sy: st.sy, atkT, moveSmooth: st.moveSmooth };
 }
 
 // Draw archetype-specific 60 FPS procedural weapon slash / arrow gleam / strategist Bagua spell VFX
@@ -20068,25 +20442,25 @@ function drawAttackVFX(ctx, genId, form, faction, atkT, visH){
     ctx.ellipse(bx + visH * 0.24, by, visH * 0.04, visH * (0.12 + 0.10 * p), 0, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    // Polearm / Blade Warrior: true razor-tapered crescent blade swoosh (two offset arcs) + clash star!
+    // Polearm / Blade Warrior: sleek razor-tapered crescent swoosh cleanly in front of weapon (never covers hero face!)
     const isPole = (arch === 'polearm');
-    const cx = visH * (isPole ? 0.30 : 0.24);
-    const cy = -visH * 0.52;
-    const R = visH * (isPole ? 0.64 : 0.55);
-    const startA = -1.32 + p * 0.45;
-    const endA = 0.78 + p * 0.42;
-    const thick = visH * (isPole ? 0.16 : 0.14) * (1 - p * 0.35);
+    const cx = visH * (isPole ? 0.42 : 0.36);
+    const cy = -visH * 0.48;
+    const R = visH * (isPole ? 0.46 : 0.40);
+    const startA = -1.25 + p * 0.45;
+    const endA = 0.72 + p * 0.42;
+    const thick = visH * (isPole ? 0.095 : 0.082) * (1 - p * 0.40);
 
     // Helper: draw true pointed crescent between startA and endA
     const drawCrescent = (rad, thickness, fillStyle, aVal) => {
-      const steps = 16;
+      const steps = 14;
       ctx.globalAlpha = aVal;
       ctx.fillStyle = fillStyle;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++){
         const u = i / steps;
         const ang = startA + (endA - startA) * u;
-        const rOut = rad + thickness * 0.35 * Math.sin(u * Math.PI);
+        const rOut = rad + thickness * 0.32 * Math.sin(u * Math.PI);
         const px = cx + Math.cos(ang) * rOut;
         const py = cy + Math.sin(ang) * rOut;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -20094,7 +20468,6 @@ function drawAttackVFX(ctx, genId, form, faction, atkT, visH){
       for (let i = steps; i >= 0; i--){
         const u = i / steps;
         const ang = startA + (endA - startA) * u;
-        // Taper sharply at start & end, widest at leading 70% edge!
         const taper = Math.pow(Math.sin(u * Math.PI), 0.75) * (0.45 + 0.55 * u);
         const rIn = rad - thickness * taper;
         ctx.lineTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
@@ -20103,36 +20476,26 @@ function drawAttackVFX(ctx, genId, form, faction, atkT, visH){
       ctx.fill();
     };
 
-    // Outer elemental glow + mid colored steel + razor white leading edge
-    drawCrescent(R * 1.03, thick * 1.35, pal.glow, alpha * 0.55);
-    drawCrescent(R, thick * 0.82, pal.main, alpha * 0.88);
-    drawCrescent(R * 1.02, thick * 0.34, pal.core, alpha * 0.95);
-
-    // Secondary thinner cross-arc for dual-blade / fierce polearm flair
-    if (form >= 3){
-      ctx.strokeStyle = pal.main;
-      ctx.globalAlpha = alpha * 0.52;
-      ctx.lineWidth = Math.max(1.2, visH * 0.022);
-      ctx.beginPath();
-      ctx.arc(cx - visH * 0.06, cy, R * 0.82, startA + 0.25, endA - 0.12);
-      ctx.stroke();
-    }
+    // Outer subtle elemental glow + mid colored steel + razor white leading edge
+    drawCrescent(R * 1.02, thick * 1.25, pal.glow, alpha * 0.36);
+    drawCrescent(R, thick * 0.75, pal.main, alpha * 0.78);
+    drawCrescent(R * 1.01, thick * 0.30, pal.core, alpha * 0.90);
 
     // Sharp 4-point clash gleam star at leading slash tip
-    if (p < 0.70){
+    if (p < 0.65){
       const tx = cx + Math.cos(endA) * R;
       const ty = cy + Math.sin(endA) * R;
-      const sr = visH * 0.17 * (1 - p * 0.8);
+      const sr = visH * 0.13 * (1 - p * 0.85);
       ctx.fillStyle = pal.core;
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = alpha * 0.92;
       ctx.beginPath();
-      ctx.moveTo(tx - sr, ty); ctx.lineTo(tx, ty - sr * 0.24);
-      ctx.lineTo(tx + sr, ty); ctx.lineTo(tx, ty + sr * 0.24);
+      ctx.moveTo(tx - sr, ty); ctx.lineTo(tx, ty - sr * 0.22);
+      ctx.lineTo(tx + sr, ty); ctx.lineTo(tx, ty + sr * 0.22);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(tx, ty - sr); ctx.lineTo(tx + sr * 0.24, ty);
-      ctx.lineTo(tx, ty + sr); ctx.lineTo(tx - sr * 0.24, ty);
+      ctx.moveTo(tx, ty - sr); ctx.lineTo(tx + sr * 0.22, ty);
+      ctx.lineTo(tx, ty + sr); ctx.lineTo(tx - sr * 0.22, ty);
       ctx.closePath();
       ctx.fill();
     }
@@ -20398,22 +20761,21 @@ function install(opts){
       fnAura(ctx, gen, form, cx, cy, T * 1.24, now);
     }
 
-    // 2. 60 FPS Procedural Motion (breathing idle + march bounce + attack anticipation/lunge + slash/spell VFX)
-    const atkT = (form > 0) ? stepAnimState('map_' + gen + '_' + (faction || 'p'), frame | 0, now) : -1;
+    // 2. v3.0 Smooth 60 FPS Procedural Motion (exponentially damped idle/walk/attack — zero jitter!)
     const mot = (form > 0)
-      ? computeMotion(frame | 0, atkT, now, seed, targetBodyH, 0)
-      : { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1 + 0.014 * Math.sin(now * 0.0034 + seed), afterimages: 0 };
+      ? stepSmoothMotion('map_' + gen + '_' + (faction || 'p'), frame | 0, now, seed, targetBodyH, 0, false, null)
+      : { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1 + 0.014 * Math.sin(now * 0.0034 + seed), atkT: -1, moveSmooth: 0 };
 
     ctx.translate(cx, ringY + 2);
     if (flip) ctx.scale(-1, 1);
 
-    // Boot dust puff when walking on map
-    if (form > 0 && (frame | 0) === 1){
-      const dPh = (now * 0.012 + seed) % 1;
+    // Subtle boot dust puff when marching on map
+    if (form > 0 && mot.moveSmooth > 0.35){
+      const dPh = (now * 0.011 + seed) % 1;
       ctx.save();
-      ctx.fillStyle = 'rgba(218,200,165,' + (0.35 * (1 - dPh)).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(218,200,165,' + (0.30 * mot.moveSmooth * (1 - dPh)).toFixed(2) + ')';
       ctx.beginPath();
-      ctx.arc(-T * (0.14 + dPh * 0.24), -T * 0.04 * dPh, T * (0.06 + dPh * 0.07), 0, Math.PI * 2);
+      ctx.arc(-T * (0.14 + dPh * 0.22), -T * 0.04 * dPh, T * (0.055 + dPh * 0.065), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -20421,38 +20783,21 @@ function install(opts){
     const dx = -meta.footX * scale;
     const dy = -meta.footY * scale;
 
-    // Motion-blur afterimages during explosive lunge
-    if (mot.afterimages > 0){
-      const pal = formPalette(gen, form, faction);
-      for (let ai = mot.afterimages; ai >= 1; ai--){
-        ctx.save();
-        ctx.globalAlpha = ai === 2 ? 0.22 : 0.36;
-        ctx.translate(mot.ox - ai * targetBodyH * 0.11, mot.oy);
-        ctx.rotate(mot.rot * 0.7);
-        ctx.scale(mot.sx, mot.sy);
-        ctx.imageSmoothingEnabled = isOilCell;
-        if (isOilCell) ctx.imageSmoothingQuality = 'high';
-        ctx.shadowColor = pal.main;
-        ctx.shadowBlur = 6;
-        ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, drawW, drawH);
-        ctx.restore();
-      }
-    }
-
-    // Main hero sprite with procedural transform anchored strictly at boots
+    // Main hero sprite anchored cleanly at boots with 2.5D foot-anchored shear
     ctx.save();
     ctx.translate(mot.ox, mot.oy);
+    if (mot.shear) ctx.transform(1, 0, mot.shear, 1, 0, 0);
     if (mot.rot) ctx.rotate(mot.rot);
     if (mot.sx !== 1 || mot.sy !== 1) ctx.scale(mot.sx, mot.sy);
-    ctx.imageSmoothingEnabled = isOilCell;
-    if (isOilCell) ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingEnabled = isOilCell || scale < 0.85;
+    if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, drawW, drawH);
     ctx.restore();
 
-    // Tier-2 living aura motes + active attack slash/spell VFX
+    // Tier-2 living aura motes + crisp archetype-matched weapon VFX
     if (form > 0){
       drawTier2Motes(ctx, gen, form, faction, now, seed, targetBodyH);
-      if (atkT >= 0) drawAttackVFX(ctx, gen, form, faction, atkT, targetBodyH);
+      if (mot.atkT >= 0) drawAttackVFX(ctx, gen, form, faction, mot.atkT, targetBodyH);
     }
 
     ctx.restore();
@@ -20470,9 +20815,7 @@ function install(opts){
   return true;
 }
 
-// High-quality 60 FPS Procedural Combat Animator for #duel 2D battle canvas!
-// Handles breathing idle, march bounce, anticipation -> lunge + afterimages,
-// archetype-matched slash arcs / strategist Bagua seals / arrow beams, AND true-silhouette hit-flash + recoil!
+// High-quality v4.0 2.5D Foot-Anchored Shear Martial Animator for #duel 2D battle canvas!
 function drawDuelHero(ctx, fc, genId, form, targetVisH, fallen, frame, soldier){
   if (!fc || !fc.img) return false;
   const isOil = !!fc.isOil;
@@ -20491,58 +20834,49 @@ function drawDuelHero(ctx, fc, genId, form, targetVisH, fallen, frame, soldier){
   const hitRem = (!fallen && soldier && soldier.flash > now) ? Math.min(1, (soldier.flash - now) / 140) : 0;
 
   const animKey = 'duel_' + genId + '_' + faction + '_' + (soldier ? soldier.idx : 0);
-  const atkT = fallen ? -1 : stepAnimState(animKey, frame | 0, now);
+  const posX = (soldier && typeof soldier.x === 'number') ? soldier.x : null;
   const mot = fallen
-    ? { ox: 0, oy: 0, rot: 0, sx: 1, sy: 1, afterimages: 0 }
-    : computeMotion(frame | 0, atkT, now, seed, desiredH, hitRem);
+    ? { ox: 0, oy: 0, rot: 0, shear: 0, sx: 1, sy: 1, atkT: -1, moveSmooth: 0 }
+    : stepSmoothMotion(animKey, frame | 0, now, seed, desiredH, hitRem, true, posX);
 
   ctx.save();
 
-  // 1. Explosive lunge motion-blur afterimages
-  if (!fallen && mot.afterimages > 0){
-    const pal = formPalette(genId, form, faction);
-    for (let ai = mot.afterimages; ai >= 1; ai--){
-      ctx.save();
-      ctx.globalAlpha = ai === 2 ? 0.24 : 0.42;
-      ctx.translate(mot.ox - ai * desiredH * 0.13, mot.oy);
-      ctx.rotate(mot.rot * 0.72);
-      ctx.scale(mot.sx, mot.sy);
-      ctx.imageSmoothingEnabled = isOil;
-      if (isOil) ctx.imageSmoothingQuality = 'high';
-      ctx.shadowColor = pal.main;
-      ctx.shadowBlur = 8;
-      ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, dw, dh);
-      ctx.restore();
-    }
+  // 0. Single clean kinetic speed-echo during explosive strike burst (0.24..0.54)
+  if (!fallen && mot.atkT >= 0.24 && mot.atkT <= 0.54){
+    const burst = Math.sin(((mot.atkT - 0.24) / 0.30) * Math.PI);
+    ctx.save();
+    ctx.globalAlpha = 0.24 * burst;
+    ctx.translate(mot.ox - desiredH * 0.13, mot.oy + desiredH * 0.01);
+    if (mot.shear) ctx.transform(1, 0, mot.shear * 0.6, 1, 0, 0);
+    if (mot.rot) ctx.rotate(mot.rot * 0.6);
+    ctx.imageSmoothingEnabled = isOil || scale < 0.85;
+    ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, dw, dh);
+    ctx.restore();
   }
 
-  // 2. Main hero body with breathing/stride/lunge/recoil + Tier-2 golden rim glow
+  // 1. Main hero body with 2.5D foot-anchored shear + martial strike squash/stretch
   ctx.save();
   ctx.translate(mot.ox, mot.oy);
+  if (mot.shear) ctx.transform(1, 0, mot.shear, 1, 0, 0);
   if (mot.rot) ctx.rotate(mot.rot);
   if (mot.sx !== 1 || mot.sy !== 1) ctx.scale(mot.sx, mot.sy);
-  if (!fallen && isOil && form >= 3){
-    ctx.shadowColor = form >= 6 ? 'rgba(255,216,115,0.68)' : 'rgba(255,186,92,0.45)';
-    ctx.shadowBlur = form >= 6 ? 10 : 6;
-  }
-  ctx.imageSmoothingEnabled = isOil;
-  if (isOil) ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = isOil || scale < 0.85;
+  if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, dx, dy, dw, dh);
 
-  // 3. True-silhouette white hit-flash (replaces old mismatched pixel-sprite flash!)
+  // 2. True-silhouette white hit-flash
   if (hitRem > 0){
     const whiteCv = getWhiteSilhouette(cKey, meta);
-    ctx.shadowBlur = 0;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.78 * hitRem;
+    ctx.globalAlpha = 0.72 * hitRem;
     ctx.drawImage(whiteCv, 0, 0, meta.sw, meta.sh, dx, dy, dw, dh);
   }
   ctx.restore();
 
-  // 4. Tier-2 living motes + active Weapon Slash Arc / Arrow Beam / Strategist Bagua Seal!
+  // 3. Subtle Tier-2 rising motes + crisp archetype-matched weapon slash / arrow / Bagua VFX!
   if (!fallen){
     drawTier2Motes(ctx, genId, form, faction, now, seed, desiredH);
-    if (atkT >= 0) drawAttackVFX(ctx, genId, form, faction, atkT, desiredH);
+    if (mot.atkT >= 0) drawAttackVFX(ctx, genId, form, faction, mot.atkT, desiredH);
   }
 
   ctx.restore();
@@ -20558,8 +20892,8 @@ function drawPromoPix(ctx, fc, genId, form, cx, footY, targetBodyH){
   const scale = Math.max(0.45, Math.min(1.85, (targetBodyH || 132) / meta.bodyH));
   const dw = meta.sw * scale, dh = meta.sh * scale;
   ctx.save();
-  ctx.imageSmoothingEnabled = isOil;
-  if (isOil) ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = isOil || scale < 0.85;
+  if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(meta.canvas, 0, 0, meta.sw, meta.sh, cx - meta.footX * scale, footY - meta.footY * scale, dw, dh);
   ctx.restore();
   return true;
@@ -20572,11 +20906,11 @@ function stats(){
     if (m.bodyH < minBodyH) minBodyH = m.bodyH;
     if (m.bodyH > maxBodyH) maxBodyH = m.bodyH;
   }
-  return { cachedCells: cells, totalCleanedPx, minBodyH, maxBodyH, animVersion: '2.0-60fps' };
+  return { cachedCells: cells, totalCleanedPx, minBodyH, maxBodyH, animVersion: '4.0-martial-2.5d' };
 }
 
 global.SpriteNormalizer = {
-  VERSION: '2.0-60fps-animator',
+  VERSION: '4.0-martial-2.5d',
   sanitizeAndMeasure,
   drawDuelHero,
   drawPromoPix,
@@ -22642,7 +22976,7 @@ function buildMap4Grid(){
   roadTo(11, 48, 6, 48); roadTo(29, 48, 34, 48);
   roadTo(20, 36, 10, 33); roadTo(20, 36, 30, 33);
   blob(5, 58, 2, 'f'); blob(35, 58, 2, 'f'); blob(5, 37, 2, 'f'); blob(35, 37, 2, 'f');
-  set(20, 48, 'v'); set(20, 34, 'c'); set(7, 48, 'c'); set(33, 48, 'c'); set(20, 59, 'c');
+  set(16, 49, 'v'); set(20, 34, 'c'); set(7, 48, 'c'); set(33, 48, 'c'); set(20, 59, 'c');
 
   // 4-2: Wuchao Night Raid — Dark pine woods + 3 Granary Depots + Yuan Shao Command
   blob(6, 24, 3, 'f'); blob(34, 24, 3, 'f'); blob(6, 11, 3, 'f'); blob(34, 11, 3, 'f');
@@ -22657,7 +22991,7 @@ function buildMap4Grid(){
 function buildMap4Props(){
   const P = [], add = (type, tx, ty, scale = 1.0, flipX = false) => P.push({type, tx, ty, scale, flipX});
   // 4-1 Xuzhou City interior & siege exterior
-  add('palace_hall', 20, 46.8, 1.12);
+  add('palace_hall', 20, 45.8, 1.12);
   add('inn_tavern', 15.2, 51.0, 0.98); add('blacksmith', 24.8, 51.0, 0.98, true);
   add('market_stall', 15.8, 45.2, 0.92); add('stone_well', 24.2, 45.2, 0.92);
   add('fortress_gate', 20, 41.0, 1.12); add('fortress_gate', 20, 55.0, 1.12);
@@ -22706,7 +23040,7 @@ function buildMap5Grid(){
   rect(19, 54, 3, 8, 'r');
   roadTo(20, 56, 10, 54); roadTo(20, 56, 30, 54);
   blob(5, 58, 3, 'f'); blob(35, 58, 3, 'f');
-  set(20, 58, 'v'); set(10, 42, 'c'); set(30, 42, 'c'); set(20, 36, 'c');
+  set(15, 58, 'v'); set(10, 42, 'c'); set(30, 42, 'c'); set(20, 36, 'c');
 
   // Northern Shore Landing Wall at y = 31..32 with wide landing steps (x=18..22)
   rect(3, 31, MW - 6, 2, 'w');
@@ -22733,19 +23067,47 @@ function buildMap5Props(){
   add('shrine_altar', 25.5, 58.0, 1.15);
   for (const [bx, by] of [[5,57],[7,59],[6,55],[34,57],[33,59]]) add('bamboo_grove', bx, by, 1.08, bx > 20);
   add('river_dock', 10.5, 53.8, 1.05); add('river_dock', 20.0, 53.8, 1.10); add('river_dock', 29.5, 53.8, 1.05, true);
-  add('small_boat', 15.0, 51.5, 0.95); add('small_boat', 25.0, 51.5, 0.95, true);
+  add('small_boat', 15.0, 52.0, 0.94); add('small_boat', 25.0, 52.0, 0.94, true);
   add('treasure_chest', 7, 56, 1.0);
 
-  // 5-1 Giant Chained Warship Fleet across the Yangtze!
-  for (const wy of [47.5, 42.5, 37.5]) {
+  // 5-1 Tightly Connected Chained Warship Fleet (Liên Hoàn Thuyền) + Heavy Iron Chains!
+  // Warships positioned directly along the 3 fleet rows (y=47, 42, 36.5) + vanguard row (y=51.0)
+  for (const wy of [51.0, 47.0, 42.0]) {
     for (const wx of [10.5, 20.0, 29.5]) {
-      add('warship', wx, wy, 1.12, wx > 20);
+      add('warship', wx, wy, 1.14, wx > 20);
     }
-    add('chain_plank', 15.2, wy - 0.2, 1.05);
-    add('chain_plank', 24.8, wy - 0.2, 1.05, true);
   }
-  for (const [fx, fy] of [[10.5,46.8],[20.0,41.8],[29.5,46.8],[20.0,36.8],[15.2,42.0],[24.8,37.0]])
-    add('brazier_fire', fx, fy, 0.92);
+  // Admiral Thai Mao northern flagship row (y=36.5)
+  add('warship', 10.5, 36.5, 1.12, false);
+  add('flagship_tower', 20.0, 36.2, 1.18);
+  add('warship', 29.5, 36.5, 1.12, true);
+
+  // Heavy Forged Iron Chains (Dây Xích Sắt Liên Hoàn) riveted directly into warship hulls!
+  const addChain = (x1, y1, x2, y2, strands = 2, sag = 0.05) =>
+    P.push({ type: 'iron_chain', x1, y1, x2, y2, strands, sag });
+  // Horizontal twin iron chains across the 3 fleet battle lines (West <-> Center <-> East hulls)
+  for (const cy of [47.0, 42.0, 36.6]) {
+    addChain(10.5, cy, 20.0, cy, 2, 0.048);
+    addChain(20.0, cy, 29.5, cy, 2, 0.048);
+  }
+  // Vanguard southern link chains
+  addChain(10.5, 51.0, 20.0, 51.0, 1, 0.055);
+  addChain(20.0, 51.0, 29.5, 51.0, 1, 0.055);
+  // Vertical bow-to-stern iron chains locking every ship down each column
+  for (const wx of [10.5, 20.0, 29.5]) {
+    addChain(wx, 51.0, wx, 47.0, 2, 0.012);
+    addChain(wx, 47.0, wx, 42.0, 2, 0.012);
+    addChain(wx, 42.0, wx, 36.5, 2, 0.012);
+  }
+
+  // Blazing Fire-Ships charging through open river channels (ZERO bridges, ZERO floating water braziers!)
+  add('fire_ship', 15.2, 49.2, 1.00);
+  add('fire_ship', 24.8, 49.2, 1.00, true);
+  add('fire_ship', 15.2, 44.5, 0.98);
+  add('fire_ship', 24.8, 39.5, 0.98, true);
+  // Deck braziers strictly anchored on warship hulls
+  for (const [fx, fy] of [[10.5,46.6],[20.0,41.6],[29.5,46.6],[20.0,36.4]])
+    add('brazier_fire', fx, fy, 0.88);
 
   // Northern Shore Landing Pier & Beacon Towers (Gate to 5-2)
   add('beacon_tower', 15.5, 31.0, 1.12); add('beacon_tower', 24.5, 31.0, 1.12, true);
@@ -22945,6 +23307,13 @@ try {
   }
 } catch (e) {}
 
+const DUAL_SCOUT_SIGNS = {
+  2: 'Trinh sát: Trại gỗ Trương Bảo chắn bờ Bắc (có giếng & 2 rương cánh). Hạ Trương Bảo để mở Ải lên Thất Tinh Đàn Trương Giác!',
+  3: 'Trinh sát: Hẻm đá đỏ Tỷ Thủy Quan có 2 đường vòng sườn hẹp. Chém Hoa Hùng mở Đại Môn Hổ Lao Quan quyết chiến Lữ Bố!',
+  4: 'Trinh sát: Địch vây 4 mặt Thành Từ Châu — phá vòng vây hạ Viên Thuật, vượt cầu đá sang đêm tập kích 3 Kho Lương Ô Sào!',
+  5: 'Trinh sát: Chiến thuyền Tào nối xích dày đặc giữa Trường Giang — lợi dụng hỏa thuyền hạ Thái Mạo rồi đổ bộ đánh Thành Kinh Châu!',
+};
+
 function applyAllDualChapters(){
   try {
     const chs = global.__TUYENDAI && global.__TUYENDAI.chapters;
@@ -22956,6 +23325,7 @@ function applyAllDualChapters(){
       ch.title = cfg.title;
       ch.obj = cfg.obj1;
       ch.sub = cfg.sub;
+      ch._scoutSign = DUAL_SCOUT_SIGNS[cfg.pos] || cfg.sub;
       ch.turns = cfg.turns;
       ch.reward = cfg.reward;
       ch.objType = null;   // Pure Dual-Stage Boss victory progression
@@ -23411,20 +23781,44 @@ function makeTriGrid(){
   return { g, set, rect, blob, roadTo, done: () => g.map(r => r.join('')) };
 }
 
-// Build rich 40x96 3-Stage Terrain + Props tailored to biome preset!
+// Build rich, distinct, asymmetrical 40x96 3-Stage Terrain + Props tailored to biome & route!
 function buildTriMapAndProps(cfg){
   const {g, set, rect, blob, roadTo, done} = makeTriGrid();
   const P = [];
   const add = (type, tx, ty, scale = 1.0, flipX = false) => P.push({type, tx, ty, scale, flipX});
-  const bio = cfg.biome || 'siege'; // 'mountain' | 'fire_river' | 'jungle_snow' | 'naval_siege' | 'imperial_finale'
+  const bio = cfg.biome || 'imperial_finale'; // 'mountain' | 'fire_river' | 'jungle_snow' | 'naval_siege' | 'imperial_finale'
+  const routeIdx = cfg.route === 'shu' ? 1 : (cfg.route === 'wei' ? 2 : 3);
+  const seed = routeIdx * 17 + (cfg.pos || 1) * 11;
+  const flipSide = ((routeIdx + (cfg.pos || 1)) % 2 === 1) ? -1 : 1; // asymmetrical side bias per chapter
+  const phase = routeIdx * 1.15 + (cfg.pos || 1) * 0.78;
+  const fx = (dx) => Math.max(4, Math.min(MW - 5, Math.round(20 + dx * flipSide)));
 
-  // Outer mountain rim
+  const carveWindingRoad = (xStart, yStart, xEnd, yEnd, amp, ph) => {
+    const steps = Math.max(1, Math.abs(yEnd - yStart));
+    let px = xStart, py = yStart;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const ny = Math.round(yStart + (yEnd - yStart) * t);
+      const wave = Math.sin(t * Math.PI * 2 + ph) * amp * Math.sin(t * Math.PI);
+      const nx = Math.max(4, Math.min(MW - 5, Math.round(xStart + (xEnd - xStart) * t + wave)));
+      roadTo(px, py, nx, ny);
+      if (g[ny][nx] !== '~' && g[ny][nx] !== '=') set(nx, ny, 'r');
+      if (nx + 1 < MW - 3 && g[ny][nx + 1] === '.') set(nx + 1, ny, 'r');
+      px = nx; py = ny;
+    }
+  };
+
+  // Organic mountain outer rim (varying thickness 2..4 so edges never look boxy)
   rect(0, 0, MW, 3, 'm');
-  rect(0, 0, 3, MH, 'm');
-  rect(MW - 3, 0, 3, MH, 'm');
+  for (let y = 0; y < MH; y++) {
+    const lw = 2 + ((Math.round(Math.sin(y * 0.19 + phase) * 1.2) + 2) % 3);
+    const rw = 2 + ((Math.round(Math.cos(y * 0.17 + phase * 1.3) * 1.2) + 2) % 3);
+    for (let x = 0; x < lw; x++) set(x, y, 'm');
+    for (let x = MW - rw; x < MW; x++) set(x, y, 'm');
+  }
 
   // === DIVIDER 1 (between Stage 1 y=64..95 and Stage 2 y=32..63) ===
-  rect(0, 62, MW, 3, 'm');
+  rect(0, 62, MW, 3, bio === 'imperial_finale' ? 'w' : 'm');
   rect(18, 61, 5, 6, 'r');
   set(17, 63, 'w'); set(23, 63, 'w');
   add('fortress_gate', 20, 63.0, 1.18);
@@ -23439,68 +23833,185 @@ function buildTriMapAndProps(cfg){
   add('beacon_tower', 24.5, 31.0, 1.10, true);
   add('ruined_wall_breach', 11, 31.2, 1.05);
   add('ruined_wall_breach', 29, 31.2, 1.05, true);
-  // Side breach paths open once Stage 3 unlocks!
   rect(10, 29, 3, 5, 'r'); rect(28, 29, 3, 5, 'r');
 
-  // === STAGE 1 (y = 65..95): FRONTLINE BREAKTHROUGH ===
-  rect(19, 65, 3, 29, 'r');
-  // Stage 1 river at y = 79..80 with 3 crossings
-  for (let x = 3; x < MW - 3; x++) { set(x, 79, '~'); set(x, 80, '~'); }
-  for (const bx of [10, 19, 20, 21, 30]) { set(bx, 79, '='); set(bx, 80, '='); }
-  roadTo(20, 88, 10, 82); roadTo(20, 88, 30, 82);
-  roadTo(10, 77, 13, 68); roadTo(30, 77, 27, 68); roadTo(13, 68, 27, 68);
-  blob(6, 88, 3, 'f'); blob(34, 88, 3, 'f'); blob(6, 73, 3, 'f'); blob(34, 73, 3, 'f');
-  set(20, 91, 'v'); set(20, 74, 'v'); set(20, 66, 'c'); set(13, 68, 'c'); set(27, 68, 'c');
+  // === STAGE 1 (y = 65..95): DISTINCT BIOME FRONTLINE ===
+  const westCross = Math.max(7, Math.min(13, 10 + (seed % 3) - 1));
+  const eastCross = Math.max(27, Math.min(33, 30 + ((seed + 1) % 3) - 1));
 
-  // Stage 1 Props (Player camp + Medic Tent + Siege + Biome flavor)
+  if (bio === 'naval_siege') {
+    // Wide Yangtze Estuary (y=75..84) + 3 Chained Warship Corridors + Southern Embarkation Docks
+    for (let y = 75; y <= 84; y++) for (let x = 3; x < MW - 3; x++) set(x, y, '~');
+    for (let y = 75; y <= 84; y++) {
+      for (const bx of [10, 11, 19, 20, 21, 29, 30]) set(bx, y, '=');
+    }
+    const crossY = 82;
+    for (let x = 10; x <= 30; x++) { set(x, crossY, '='); set(x, 77, '='); }
+    rect(19, 85, 3, 9, 'r');
+    roadTo(20, 88, 10, 85); roadTo(20, 88, 30, 85);
+    roadTo(10, 74, 13, 68); roadTo(30, 74, 27, 68); roadTo(13, 68, 27, 68);
+    blob(fx(-14), 89, 3, 'f'); blob(fx(14), 87, 2, 'f');
+    blob(fx(-13), 70, 2, 'f'); blob(fx(13), 71, 3, 'f');
+    add('river_dock', 10.5, 84.8, 1.04); add('river_dock', 20.0, 84.8, 1.08); add('river_dock', 29.5, 84.8, 1.04, true);
+    for (const wy of [82.0, 77.2]) {
+      for (const wx of [10.5, 20.0, 29.5]) add('warship', wx, wy, 1.12, wx > 20);
+      P.push({ type: 'iron_chain', x1: 10.5, y1: wy, x2: 20.0, y2: wy, strands: 2, sag: 0.048 });
+      P.push({ type: 'iron_chain', x1: 20.0, y1: wy, x2: 29.5, y2: wy, strands: 2, sag: 0.048 });
+    }
+    for (const wx of [10.5, 20.0, 29.5]) {
+      P.push({ type: 'iron_chain', x1: wx, y1: 82.0, x2: wx, y2: 77.2, strands: 2, sag: 0.012 });
+    }
+    add('fire_ship', 15.2, 79.6, 0.98); add('fire_ship', 24.8, 79.6, 0.98, true);
+    add('willow_tree', fx(-13), 86.2, 1.02); add('willow_tree', fx(13), 86.2, 1.02, true);
+  } else if (bio === 'mountain') {
+    // Winding mountain gorge stream + asymmetrical canyon ridges & switchback passes
+    for (let x = 3; x < MW - 3; x++) {
+      const ry = 79 + Math.round(Math.sin(x * 0.21 + phase) * 1.6);
+      set(x, ry, '~'); set(x, ry + 1, '~');
+    }
+    for (const bx of [westCross, 19, 20, 21, eastCross]) {
+      for (let y = 76; y <= 83; y++) if (g[y][bx] === '~') set(bx, y, '=');
+    }
+    // Asymmetrical craggy mountain outcrops & flank canyons
+    blob(fx(-13), 85, 3, 'm'); blob(fx(14), 72, 3, 'm');
+    blob(fx(12), 88, 2, 'f'); blob(fx(-13), 71, 2, 'f');
+    blob(fx(-5), 84, 2, 'm'); blob(fx(6), 73, 1, 'm');
+    carveWindingRoad(20, 92, 20, 66, 2.2 * flipSide, phase);
+    roadTo(20, 88, westCross, 83); roadTo(20, 88, eastCross, 83);
+    roadTo(westCross, 76, 13, 68); roadTo(eastCross, 76, 27, 68); roadTo(13, 68, 27, 68);
+    add('stone_bridge_v', 20, 79.5 + Math.round(Math.sin(20 * 0.21 + phase) * 1.6), 1.12);
+    add('floating_pontoon', westCross, 79.5 + Math.round(Math.sin(westCross * 0.21 + phase) * 1.6), 1.02);
+    add('floating_pontoon', eastCross, 79.5 + Math.round(Math.sin(eastCross * 0.21 + phase) * 1.6), 1.02, true);
+    for (const [px, py] of [[fx(-12),86],[fx(13),84],[fx(-11),72],[fx(12),71],[fx(-5),84]])
+      add('desert_rock', px, py, 1.08, px > 20);
+    add('waterfall_cliff', fx(-14), 79.2, 1.15); add('waterfall_cliff', fx(14), 79.8, 1.15, true);
+  } else if (bio === 'fire_river') {
+    // Sweeping S-curve river bend + dense ambush groves & fire-scorched timber banks
+    for (let x = 3; x < MW - 3; x++) {
+      const ry = 79 + Math.round(Math.sin((x - 8) * 0.17 + phase) * 2.1);
+      set(x, ry, '~'); set(x, ry + 1, '~');
+    }
+    for (const bx of [westCross, 19, 20, 21, eastCross]) {
+      for (let y = 75; y <= 84; y++) if (g[y][bx] === '~') set(bx, y, '=');
+    }
+    blob(fx(-13), 88, 3, 'f'); blob(fx(12), 86, 3, 'f');
+    blob(fx(-11), 71, 3, 'f'); blob(fx(13), 73, 3, 'f');
+    blob(fx(5), 86, 2, 'f'); blob(fx(-6), 70, 2, 'f');
+    carveWindingRoad(20, 92, 20, 66, 2.6 * flipSide, phase + 0.5);
+    roadTo(20, 88, westCross, 83); roadTo(20, 88, eastCross, 83);
+    roadTo(westCross, 75, 13, 68); roadTo(eastCross, 75, 27, 68); roadTo(13, 68, 27, 68);
+    add('stone_bridge_v', 20, 79.5 + Math.round(Math.sin(12 * 0.17 + phase) * 2.1), 1.10);
+    add('floating_pontoon', westCross, 79.5 + Math.round(Math.sin((westCross - 8) * 0.17 + phase) * 2.1), 1.02);
+    add('floating_pontoon', eastCross, 79.5 + Math.round(Math.sin((eastCross - 8) * 0.17 + phase) * 2.1), 1.02, true);
+    for (const [px, py] of [[fx(-12),87],[fx(12),85],[fx(-11),72],[fx(13),73]]) add('dead_tree', px, py, 1.02, px > 20);
+    add('willow_tree', fx(-6), 82.5, 1.02); add('willow_tree', fx(7), 76.8, 1.02, true);
+    add('brazier_fire', 14.5, 72.0, 0.94); add('brazier_fire', 25.5, 72.0, 0.94, true);
+  } else if (bio === 'jungle_snow') {
+    // Nam Man tropical marsh rivulets + staggered jungle islands + asymmetrical causeways
+    for (let x = 3; x < MW - 3; x++) {
+      const ry = 79 + Math.round(Math.cos(x * 0.24 + phase) * 1.5);
+      set(x, ry, '~');
+      if ((x + seed) % 3 !== 0) set(x, ry + 1, '~');
+    }
+    for (const bx of [westCross, 19, 20, 21, eastCross]) {
+      for (let y = 76; y <= 83; y++) if (g[y][bx] === '~') set(bx, y, '=');
+    }
+    blob(fx(-13), 87, 3, 'f'); blob(fx(14), 89, 3, 'f');
+    blob(fx(-12), 73, 3, 'f'); blob(fx(11), 71, 3, 'f');
+    blob(fx(-6), 84, 2, 'f'); blob(fx(7), 85, 2, 'f');
+    carveWindingRoad(20, 92, 20, 66, 2.0 * flipSide, phase + 1.1);
+    roadTo(20, 88, westCross, 83); roadTo(20, 88, eastCross, 83);
+    roadTo(westCross, 76, 13, 68); roadTo(eastCross, 76, 27, 68); roadTo(13, 68, 27, 68);
+    add('floating_pontoon', westCross, 79.5, 1.02);
+    add('stone_bridge_v', 20, 79.5, 1.10);
+    add('floating_pontoon', eastCross, 79.5, 1.02, true);
+    for (const [px, py] of [[fx(-12),87],[fx(-10),83],[fx(13),88],[fx(11),84],[fx(-12),72],[fx(12),71]])
+      add('palm_jungle', px, py, 1.08, px > 20);
+    add('bamboo_grove', fx(-7), 85.2, 1.05); add('bamboo_grove', fx(8), 72.5, 1.05, true);
+    add('poison_swamp', 14, 76, 1.05); add('poison_swamp', 26, 76, 1.05, true);
+  } else {
+    // Imperial Finale: Grand outer moat + asymmetrical outer city suburbs (inn, market, fields, siege camp)
+    for (let x = 3; x < MW - 3; x++) { set(x, 79, '~'); set(x, 80, '~'); }
+    for (const bx of [westCross, 19, 20, 21, eastCross]) { set(bx, 79, '='); set(bx, 80, '='); }
+    rect(19, 65, 3, 29, 'r');
+    roadTo(20, 88, westCross, 82); roadTo(20, 88, eastCross, 82);
+    roadTo(westCross, 77, 13, 68); roadTo(eastCross, 77, 27, 68); roadTo(13, 68, 27, 68);
+    // Asymmetrical suburb district on flipSide, orchard grove on opposite side
+    rect(fx(-12), 84, 6, 5, 'p');
+    blob(fx(12), 86, 3, 'f'); blob(fx(-13), 72, 2, 'f'); blob(fx(13), 73, 3, 'f');
+    add('stone_bridge', westCross, 79.5, 1.02);
+    add('stone_bridge_v', 20, 79.5, 1.14);
+    add('stone_bridge', eastCross, 79.5, 1.02);
+    add('inn_tavern', fx(-10), 86.2, 1.02);
+    add('blacksmith', fx(-8), 89.2, 0.96, true);
+    add('wheat_field', fx(10), 88.5, 1.12);
+    add('peach_tree', fx(13), 85.2, 1.02, true);
+    add('siege_tower', 15.2, 71.2, 1.04); add('battering_ram', 24.8, 71.2, 1.04, true);
+  }
+
+  // Stage 1 Core Tactical Props (village moved cleanly OFF slots[0]=(20,91) -> (15,89)!)
+  set(15, 89, 'v'); set(20, 74, 'v'); set(20, 66, 'c'); set(13, 68, 'c'); set(27, 68, 'c');
   add(cfg.playerBanner, 17.2, 91.2, 1.05);
   add(cfg.playerBanner, 22.8, 91.2, 1.05, true);
   add('medic_tent', 15.5, 89.0, 1.02);
   add('wooden_ox_glider', 24.5, 89.2, 0.96, true);
-  add('floating_pontoon', 10, 79.5, 1.05);
-  add('stone_bridge_v', 20, 79.5, 1.12);
-  add('floating_pontoon', 30, 79.5, 1.05, true);
   add('cheval_de_frise', 17.5, 70.5, 0.98);
   add('cheval_de_frise', 22.5, 70.5, 0.98, true);
   add('oil_jar_trap', 16, 74, 0.98);
   add('oil_jar_trap', 24, 74, 0.98, true);
   add('trebuchet_heavy', 14.5, 67.2, 1.02);
   add('fire_ox_cart', 25.5, 67.2, 1.02, true);
-  add('treasure_chest', 7, 84, 1.0);
+  add('treasure_chest', fx(-13), 84, 1.0);
   add('stone_well', 20, 74, 0.95);
 
-  if (bio === 'jungle_snow') {
-    for (const [px, py] of [[7,87],[9,84],[33,87],[31,84],[7,72],[33,72]]) add('palm_jungle', px, py, 1.08, px > 20);
-    add('poison_swamp', 14, 76, 1.05); add('poison_swamp', 26, 76, 1.05, true);
-  } else if (bio === 'mountain') {
-    for (const [px, py] of [[7,86],[33,86],[8,73],[32,73]]) add('desert_rock', px, py, 1.08, px > 20);
-    add('waterfall_cliff', 6.5, 79.2, 1.15); add('waterfall_cliff', 33.5, 79.2, 1.15, true);
-  } else if (bio === 'fire_river') {
-    for (const [px, py] of [[7,86],[33,86],[7,73],[33,73]]) add('dead_tree', px, py, 1.02, px > 20);
-    add('brazier_fire', 14, 72, 0.96); add('brazier_fire', 26, 72, 0.96, true);
-    add('willow_tree', 14, 81, 1.0); add('willow_tree', 26, 81, 1.0, true);
-  } else if (bio === 'naval_siege') {
-    for (let y = 76; y <= 83; y++) for (let x = 3; x < MW - 3; x++) set(x, y, '~');
-    for (let y = 76; y <= 83; y++) for (const bx of [10, 11, 19, 20, 21, 29, 30]) set(bx, y, '=');
-    for (const wx of [10.5, 20, 29.5]) add('warship', wx, 79.5, 1.12, wx > 20);
-    add('fire_ship', 15.2, 79.5, 0.98); add('fire_ship', 24.8, 79.5, 0.98, true);
-  } else {
-    add('peach_tree', 12, 87, 1.02); add('peach_tree', 28, 87, 1.02, true);
-    add('siege_tower', 15, 71, 1.05); add('battering_ram', 25, 71, 1.05, true);
-  }
-
-  // === STAGE 2 (y = 33..61): TAM QUOC HON CHIEN (3 FACTIONS AT ONCE!) ===
-  // Central Imperial Seal Crossroads Plaza (x = 15..25, y = 43..51)
-  rect(15, 43, 11, 9, 'p');
+  // === STAGE 2 (y = 33..61): DISTINCT 3-FACTION CHAOS ARENA ===
+  // Central Imperial Seal Crossroads Plaza (offset slightly asymmetrical per biome)
+  const plazaW = bio === 'imperial_finale' ? 13 : 11;
+  rect(20 - Math.floor(plazaW / 2), 43, plazaW, 9, 'p');
   rect(19, 33, 3, 29, 'r');
-  // Wide East-West highways where the 3rd Faction invades from the flanks!
   rect(5, 46, 30, 3, 'r');
   roadTo(10, 47, 10, 35); roadTo(30, 47, 30, 35);
   roadTo(10, 47, 10, 57); roadTo(30, 47, 30, 57);
-  blob(6, 56, 2, 'f'); blob(34, 56, 2, 'f'); blob(6, 37, 2, 'f'); blob(34, 37, 2, 'f');
-  set(20, 47, 'v'); set(8, 47, 'c'); set(32, 47, 'c'); set(20, 36, 'c'); set(20, 57, 'v');
 
-  // Stage 2 Strategic Props: Imperial Seal Shrine + 3-Faction Grand Banners + Oil Jars + Bagua Maze!
+  if (bio === 'mountain') {
+    // Stepped mountain ridges narrowing flank corridors asymmetrically
+    blob(fx(-13), 55, 3, 'm'); blob(fx(14), 39, 3, 'm');
+    blob(fx(12), 56, 2, 'f'); blob(fx(-12), 38, 2, 'f');
+    blob(fx(-6), 54, 1, 'm'); blob(fx(6), 39, 1, 'm');
+    add('desert_rock', fx(-12), 55, 1.08); add('desert_rock', fx(13), 39, 1.08, true);
+  } else if (bio === 'fire_river') {
+    // Dense ambush woods flanking the Seal Crossroads with fire braziers
+    blob(fx(-13), 55, 3, 'f'); blob(fx(13), 54, 3, 'f');
+    blob(fx(-12), 38, 3, 'f'); blob(fx(13), 39, 3, 'f');
+    blob(fx(-6), 54, 2, 'f'); blob(fx(6), 40, 2, 'f');
+    add('dead_tree', fx(-12), 54, 1.02); add('dead_tree', fx(12), 39, 1.02, true);
+    add('brazier_fire', 14.5, 52.5, 0.94); add('brazier_fire', 25.5, 41.5, 0.94, true);
+  } else if (bio === 'jungle_snow') {
+    // Snowline pass with frozen ice lakes & snow fort walls
+    blob(fx(-13), 56, 3, 'f'); blob(fx(13), 55, 2, 'f');
+    blob(fx(-12), 37, 2, 'f'); blob(fx(13), 38, 3, 'f');
+    for (const [sx, sy] of [[fx(-13),55],[fx(13),54],[fx(-12),38],[fx(13),38]]) add('snow_pine', sx, sy, 1.08, sx > 20);
+    add('frozen_lake_ice', fx(-8), 53.5, 1.15); add('frozen_lake_ice', fx(9), 41.5, 1.15, true);
+    add('snow_fort_wall', 16.5, 34.5, 1.05); add('snow_fort_wall', 23.5, 34.5, 1.05);
+  } else if (bio === 'naval_siege') {
+    // River-island delta: water canals along outer margins + amphibious landing piers for 3rd Faction!
+    for (let y = 35; y <= 59; y++) {
+      if (y < 44 || y > 50) {
+        for (let x = 3; x <= 6; x++) set(x, y, '~');
+        for (let x = 33; x <= 36; x++) set(x, y, '~');
+      }
+    }
+    add('river_dock', 6.5, 47.0, 1.02); add('river_dock', 33.5, 47.0, 1.02, true);
+    add('small_boat', 4.8, 53.0, 0.95); add('small_boat', 35.2, 41.0, 0.95, true);
+    blob(fx(-10), 56, 2, 'f'); blob(fx(10), 38, 2, 'f');
+  } else {
+    // Imperial Finale: Twin walled inner-city garrison wards flanking the Seal Square!
+    rect(7, 52, 6, 6, 'p'); rect(27, 36, 6, 6, 'p');
+    blob(fx(13), 56, 2, 'f'); blob(fx(-13), 38, 2, 'f');
+    add('inn_tavern', 9.5, 55.0, 0.98); add('granary', 30.0, 39.0, 1.02, true);
+  }
+
+  set(20, 47, 'v'); set(8, 47, 'c'); set(32, 47, 'c'); set(20, 36, 'c'); set(20, 57, 'v');
   add('imperial_seal_shrine', 20, 47.0, 1.14);
   add('stone_maze_pillar', 16.5, 44.5, 0.96); add('stone_maze_pillar', 23.5, 44.5, 0.96, true);
   add('stone_maze_pillar', 16.5, 49.5, 0.96); add('stone_maze_pillar', 23.5, 49.5, 0.96, true);
@@ -23513,36 +24024,96 @@ function buildTriMapAndProps(cfg){
   add('oil_jar_trap', 27, 47, 1.0, true);
   add('palisade_v', 14.2, 38.0, 1.0); add('palisade_v', 25.8, 38.0, 1.0, true);
   add('ballista', 17.5, 38.5, 0.98); add('ballista', 22.5, 38.5, 0.98, true);
-  add('treasure_chest', 7, 37, 1.0); add('treasure_chest', 33, 56, 1.0, true);
+  add('treasure_chest', fx(-13), 37, 1.0); add('treasure_chest', fx(13), 56, 1.0, true);
 
-  if (bio === 'jungle_snow') {
-    for (const [sx, sy] of [[7,55],[33,55],[7,38],[33,38]]) add('snow_pine', sx, sy, 1.08, sx > 20);
-    add('frozen_lake_ice', 12, 53, 1.15); add('frozen_lake_ice', 28, 53, 1.15, true);
-    add('snow_fort_wall', 16.5, 34.5, 1.05); add('snow_fort_wall', 23.5, 34.5, 1.05);
-  }
-
-  // === STAGE 3 (y = 3..29): IMPERIAL CITADEL / ADMIRAL FLAGSHIP & BOSS VO SONG ===
+  // === STAGE 3 (y = 3..29): DISTINCT FINAL CITADEL / HARBOR / FORTRESS ===
   if (bio === 'naval_siege') {
-    for (let y = 8; y <= 24; y++) for (let x = 4; x < MW - 4; x++) set(x, y, '~');
-    for (let y = 8; y <= 24; y++) for (const bx of [10, 11, 19, 20, 21, 29, 30]) set(bx, y, '=');
-    for (const cy of [20, 14, 9]) for (let x = 10; x <= 30; x++) set(x, cy, '=');
-    rect(14, 3, 13, 6, 'p');
-    add('flagship_tower', 20, 12.0, 1.25);
-    add('warship', 10.5, 16.5, 1.10); add('warship', 29.5, 16.5, 1.10, true);
-    add('fire_ship', 15.2, 20.0, 0.98); add('fire_ship', 24.8, 20.0, 0.98, true);
-    add('chain_plank', 15.2, 14.0, 1.05); add('chain_plank', 24.8, 14.0, 1.05, true);
-    add('dragon_throne_hall', 20, 4.8, 1.15);
-  } else {
-    rect(9, 4, 23, 21, 'p');
-    rect(19, 25, 3, 5, 'r');
-    add('dragon_throne_hall', 20, 5.2, 1.25);
-    add('general_monument', 15.5, 10.5, 1.02); add('general_monument', 24.5, 10.5, 1.02, true);
-    add('stone_pagoda', 12.0, 7.0, 1.08); add('stone_pagoda', 28.0, 7.0, 1.08, true);
+    for (let y = 9; y <= 23; y++) for (let x = 4; x < MW - 4; x++) set(x, y, '~');
+    for (let y = 9; y <= 23; y++) for (const bx of [10, 11, 19, 20, 21, 29, 30]) set(bx, y, '=');
+    for (const cy of [20, 15, 10]) for (let x = 10; x <= 30; x++) set(x, cy, '=');
+    rect(12, 3, 17, 6, 'p');
+    rect(19, 24, 3, 6, 'r');
+    roadTo(20, 26, 10, 24); roadTo(20, 26, 30, 24);
+    add('flagship_tower', 20, 13.8, 1.24);
+    add('warship', 10.5, 20.0, 1.12); add('warship', 20.0, 20.0, 1.12); add('warship', 29.5, 20.0, 1.12, true);
+    add('warship', 10.5, 14.2, 1.12); add('warship', 29.5, 14.2, 1.12, true);
+    add('warship', 10.5, 10.0, 1.10); add('warship', 29.5, 10.0, 1.10, true);
+    // Heavy Forged Iron Chains riveted directly into Flagship & escort warship hulls (ZERO floating ends!)
+    P.push({ type: 'iron_chain', x1: 10.5, y1: 20.0, x2: 20.0, y2: 20.0, strands: 2, sag: 0.048 });
+    P.push({ type: 'iron_chain', x1: 20.0, y1: 20.0, x2: 29.5, y2: 20.0, strands: 2, sag: 0.048 });
+    // Center row chains plugging straight into Admiral Flagship flanks
+    P.push({ type: 'iron_chain', x1: 10.5, y1: 14.2, x2: 20.0, y2: 13.6, strands: 2, sag: 0.045 });
+    P.push({ type: 'iron_chain', x1: 20.0, y1: 13.6, x2: 29.5, y2: 14.2, strands: 2, sag: 0.045 });
+    // Upper flanking diagonal anchor chains from north escorts into Flagship bow
+    P.push({ type: 'iron_chain', x1: 10.5, y1: 10.0, x2: 20.0, y2: 12.2, strands: 2, sag: 0.04 });
+    P.push({ type: 'iron_chain', x1: 20.0, y1: 12.2, x2: 29.5, y2: 10.0, strands: 2, sag: 0.04 });
+    // Vertical bow-to-stern iron chains linking columns
+    for (const wx of [10.5, 29.5]) {
+      P.push({ type: 'iron_chain', x1: wx, y1: 20.0, x2: wx, y2: 14.2, strands: 2, sag: 0.012 });
+      P.push({ type: 'iron_chain', x1: wx, y1: 14.2, x2: wx, y2: 10.0, strands: 2, sag: 0.012 });
+    }
+    P.push({ type: 'iron_chain', x1: 20.0, y1: 20.0, x2: 20.0, y2: 13.8, strands: 2, sag: 0.012 });
+    add('fire_ship', 15.2, 17.4, 0.98); add('fire_ship', 24.8, 17.4, 0.98, true);
+    add('dragon_throne_hall', 20, 4.8, 1.16);
+  } else if (bio === 'mountain') {
+    // Cliffside fortress with stepped stone bastion wall at y=19 & rocky flanks
+    rect(8, 4, 25, 15, 'p');
+    rect(6, 19, 28, 1, 'w');
+    rect(18, 18, 5, 3, 'p');
+    set(11, 19, 'r'); set(29, 19, 'r');
+    rect(19, 20, 3, 10, 'r');
+    roadTo(20, 26, 11, 20); roadTo(20, 26, 29, 20);
+    blob(fx(-14), 23, 2, 'm'); blob(fx(14), 14, 2, 'm');
+    add('fortress_gate', 20, 19.0, 1.20);
+    add('dragon_throne_hall', 20, 5.2, 1.24);
+    add('stone_pagoda', 12.2, 7.2, 1.08); add('stone_pagoda', 27.8, 7.2, 1.08, true);
+    add('general_monument', 15.5, 11.2, 1.02); add('general_monument', 24.5, 11.2, 1.02, true);
+    add('trebuchet_heavy', 14.2, 22.2, 1.04); add('trebuchet_heavy', 25.8, 22.2, 1.04, true);
+    add('brazier_fire', 17.2, 6.8, 1.0); add('brazier_fire', 22.8, 6.8, 1.0, true);
+  } else if (bio === 'fire_river') {
+    // Inferno timber-palisade hill camp surrounded by burning pine woods
+    rect(11, 4, 19, 13, 'p');
+    rect(19, 17, 3, 13, 'r');
+    roadTo(20, 26, 11, 17); roadTo(20, 26, 29, 17);
+    roadTo(11, 17, 13, 12); roadTo(29, 17, 27, 12);
+    blob(fx(-14), 22, 3, 'f'); blob(fx(14), 20, 3, 'f');
+    blob(fx(-13), 10, 2, 'f'); blob(fx(13), 11, 2, 'f');
+    for (const px of [12, 15, 25, 28]) add('palisade_h', px, 17.5, 1.0);
+    add('palisade_gate', 20, 17.5, 1.12);
+    add('dragon_throne_hall', 20, 5.2, 1.22);
+    add('brazier_fire', 16.8, 7.0, 1.0); add('brazier_fire', 23.2, 7.0, 1.0, true);
+    add('brazier_fire', 13.5, 18.2, 0.96); add('brazier_fire', 26.5, 18.2, 0.96, true);
+    add('fire_ox_cart', 14.5, 21.8, 1.02); add('fire_ox_cart', 25.5, 21.8, 1.02, true);
+  } else if (bio === 'jungle_snow') {
+    // High alpine snow citadel surrounded by craggy snow peaks & ice walls
+    rect(10, 4, 21, 17, 'p');
+    rect(19, 21, 3, 9, 'r');
+    roadTo(20, 26, 12, 20); roadTo(20, 26, 28, 20);
+    blob(fx(-14), 18, 3, 'm'); blob(fx(14), 17, 3, 'm');
+    add('snow_fort_wall', 14.5, 20.8, 1.08); add('snow_fort_wall', 25.5, 20.8, 1.08);
+    add('snow_pine', 7.5, 11.0, 1.10); add('snow_pine', 32.5, 11.0, 1.10, true);
+    add('frozen_lake_ice', 8.5, 24.0, 1.12); add('frozen_lake_ice', 31.5, 24.0, 1.12, true);
+    add('dragon_throne_hall', 20, 5.2, 1.24);
     add('stone_lion', 17.5, 14.5, 0.98); add('stone_lion', 22.5, 14.5, 0.98, true);
-    add('stone_lantern', 17.2, 20.0, 0.96); add('stone_lantern', 22.8, 20.0, 0.96, true);
-    add('trebuchet_heavy', 13.5, 18.0, 1.05); add('trebuchet_heavy', 26.5, 18.0, 1.05, true);
+    add('brazier_fire', 17.2, 6.8, 1.0); add('brazier_fire', 22.8, 6.8, 1.0, true);
+  } else {
+    // Imperial Finale: Monumental Double-Courtyard Forbidden Palace!
+    rect(8, 4, 25, 21, 'p');
+    rect(8, 17, 25, 1, 'w');
+    rect(18, 16, 5, 3, 'p');
+    set(12, 17, 'p'); set(28, 17, 'p');
+    rect(19, 25, 3, 5, 'r');
+    roadTo(20, 26, 12, 24); roadTo(20, 26, 28, 24);
+    add('imperial_arch', 20, 17.0, 1.18);
+    add('dragon_throne_hall', 20, 5.2, 1.26);
+    add('general_monument', 15.5, 10.5, 1.02); add('general_monument', 24.5, 10.5, 1.02, true);
+    add('stone_pagoda', 11.5, 7.0, 1.08); add('stone_pagoda', 28.5, 7.0, 1.08, true);
+    add('stone_lion', 17.5, 14.2, 0.98); add('stone_lion', 22.5, 14.2, 0.98, true);
+    add('stone_lantern', 17.2, 21.0, 0.96); add('stone_lantern', 22.8, 21.0, 0.96, true);
+    add('trebuchet_heavy', 13.5, 21.5, 1.05); add('trebuchet_heavy', 26.5, 21.5, 1.05, true);
     add('brazier_fire', 17.2, 6.8, 1.0); add('brazier_fire', 22.8, 6.8, 1.0, true);
   }
+
   add(cfg.enemyBanner, 16.5, 6.2, 1.08);
   add(cfg.enemyBanner, 23.5, 6.2, 1.08, true);
   add('medic_tent', 20, 26.2, 1.02);
@@ -23550,9 +24121,37 @@ function buildTriMapAndProps(cfg){
   add('treasure_chest', 10, 6, 1.0); add('treasure_chest', 30, 6, 1.0, true);
   set(20, 7, 'c'); set(13, 12, 'c'); set(27, 12, 'c'); set(20, 18, 'c'); set(20, 26, 'v');
 
-  // Guarantee central road & pass gates are strictly walkable
+  // === GUARANTEED WALKABILITY & REACHABILITY SAFETY PASS ===
+  // 1. Player starting slots MUST be clean road/plain (never 'v', '~', 'm', 'w')
+  const startSlots = [[20,91],[18,92],[22,92],[20,93],[19,90],[21,90],[17,91]];
+  for (const [sx, sy] of startSlots) {
+    if (g[sy][sx] === '~' || g[sy][sx] === 'm' || g[sy][sx] === 'w' || g[sy][sx] === 'v') set(sx, sy, 'r');
+  }
+  // 2. Stage 1/2/3 enemy spawns + ambush waves & immediate troop ring MUST be walkable
+  const keyUnits = [].concat(cfg.s1Enemies || [], cfg.s2Enemies || [], cfg.s3Enemies || [], cfg.s3Wave || []);
+  for (const e of keyUnits) {
+    for (const [dx, dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = e.x + dx, ny = e.y + dy;
+      if (nx >= 3 && nx < MW - 3 && ny >= 3 && ny < MH - 2) {
+        const cur = g[ny][nx];
+        if (cur === '~') set(nx, ny, '=');
+        else if (cur === 'm' || cur === 'w') set(nx, ny, ny < 25 ? 'p' : 'r');
+      }
+    }
+  }
+  // 3. Guarantee central spine & stage divider gates are 100% open & connected
   for (let y = 61; y <= 66; y++) for (let x = 19; x <= 21; x++) if (g[y][x] === 'm' || g[y][x] === 'w') g[y][x] = 'r';
   for (let y = 29; y <= 34; y++) for (let x = 19; x <= 21; x++) if (g[y][x] === 'm' || g[y][x] === 'w') g[y][x] = 'p';
+  for (let y = 3; y <= 93; y++) {
+    if (g[y][20] === '~') g[y][20] = '=';
+    else if (g[y][20] === 'm' || g[y][20] === 'w') g[y][20] = y < 30 ? 'p' : 'r';
+  }
+  // Connect flanks to central spine on Stage 2 & Stage 3 wave entries
+  roadTo(8, 47, 20, 47); roadTo(32, 47, 20, 47);
+  roadTo(10, 26, 20, 26); roadTo(30, 26, 20, 26);
+  roadTo(13, 12, 20, 12); roadTo(27, 12, 20, 12);
+  roadTo(13, 74, 20, 74); roadTo(27, 74, 20, 74);
+
   return { map: done(), props: P };
 }
 
@@ -23976,6 +24575,19 @@ function ensureAllEnemyDefs(){
   } catch (e) {}
 }
 
+function buildTriScoutSign(cfg){
+  const bioHint = cfg.biome === 'naval_siege'
+    ? 'Thủy chiến Liên Hoàn Thuyền & Lâu Thuyền — kích nổ Chum Dầu Hỏa Công đánh tan hạm đội!'
+    : cfg.biome === 'jungle_snow'
+    ? 'Địa hình Đầm Độc Nam Man → Đỉnh Tuyết Kỳ Sơn — tránh vũng độc tím & tận dụng Lều Quân Y!'
+    : cfg.biome === 'fire_river'
+    ? 'Địa hình Sông Uốn & Rừng Lửa — lợi dụng Chum Dầu Hỏa Công ở khúc ngoặt để đốt quân địch!'
+    : cfg.biome === 'mountain'
+    ? 'Hẻm núi hiểm trở & thành đá nhiều tầng — đánh sườn mở đường qua Đàn Ngọc Tỷ!'
+    : 'Đại chiến công thành Hoàng Đô — phá ngoại thành, chiếm Đàn Ngọc Tỷ rồi tổng tiến công Thái Cực Điện!';
+  return `Trinh sát 3 Chặng (${cfg.labels[0]} → ${cfg.labels[1]} → ${cfg.labels[2]}): ${bioHint} Chặng 2 cảnh giác ${cfg.thirdName} (vòng tím) hỗn chiến 3 phe!`;
+}
+
 function applyAllTriChapters(){
   try {
     ensureAllEnemyDefs();
@@ -23988,6 +24600,7 @@ function applyAllTriChapters(){
       ch.title = cfg.title;
       ch.sub = 'Siêu Phẩm 3 Chặng 40×96 • Hỗn Chiến 3 Phe • Liên Hoàn Tấn Công • Boss Vô Song Full Lv!';
       ch.obj = `[Chặng 1/3 · ${cfg.labels[0]}] Phá phòng tuyến tiền duyên, hạ Boss Chặng 1 mở cửa vào chiến trường 3 phe!`;
+      ch._scoutSign = buildTriScoutSign(cfg);
       ch.turns = 95;
       ch.reward = 3800 + cfg.pos * 600;
       ch.objType = null; ch.points = null; ch.surviveTurns = null;
@@ -25604,9 +26217,8 @@ const CSS = `
   font-weight: 700;
   letter-spacing: 0.8px;
   color: #f3dfb0;
-  background: rgba(18, 12, 8, 0.72);
+  background: rgba(18, 12, 8, 0.86);
   border: 1px solid rgba(212, 168, 78, 0.45);
-  backdrop-filter: blur(6px);
 }
 /* Difficulty segmented pill bar */
 #scr-title .diffRow, #scr-title .diff-row, #diffBar {
@@ -25614,9 +26226,8 @@ const CSS = `
   gap: 4px !important;
   padding: 4px !important;
   border-radius: 12px !important;
-  background: rgba(14, 10, 7, 0.78) !important;
+  background: rgba(14, 10, 7, 0.88) !important;
   border: 1px solid rgba(208, 162, 74, 0.45) !important;
-  backdrop-filter: blur(8px);
   margin-bottom: 12px !important;
 }
 #scr-title .diffRow button, #scr-title .diff-row button, #diffBar button {
@@ -25663,6 +26274,14 @@ const CSS = `
   box-shadow: 0 6px 20px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,240,190,0.45), 0 0 18px rgba(196,62,36,0.35) !important;
 }
 #btnContinue {
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 0 12px !important;
+  font-size: 14px !important;
+  letter-spacing: 0.4px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   background: linear-gradient(180deg, #2d7a52 0%, #1c5438 60%, #123a26 100%) !important;
   border-color: #9be8ba !important;
 }
@@ -25690,21 +26309,19 @@ const CSS = `
   font-size: 13px !important;
   font-weight: 700 !important;
   color: #ebd9b0 !important;
-  background: rgba(24, 17, 11, 0.82) !important;
+  background: rgba(24, 17, 11, 0.90) !important;
   border: 1px solid rgba(208, 162, 74, 0.5) !important;
-  backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0,0,0,0.45) !important;
 }
 
-/* ===== 2. BATTLE TOPBAR — SLIM GLASSMORPHIC IMPERIAL BAR ===== */
+/* ===== 2. BATTLE TOPBAR — SLIM IMPERIAL LACQUER BAR (ZERO BLUR READBACK!) ===== */
 #battleTop {
   height: 44px !important;
   padding: 4px 8px !important;
   gap: 5px !important;
-  background: linear-gradient(180deg, rgba(20,14,10,0.92), rgba(13,9,6,0.84)) !important;
+  background: linear-gradient(180deg, rgba(20,14,10,0.95), rgba(13,9,6,0.92)) !important;
   border-bottom: 1.5px solid rgba(214, 168, 76, 0.55) !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.52) !important;
-  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.52) !important;
 }
 #battleTitle {
   font-family: 'TLSerif', serif !important;
@@ -25718,7 +26335,7 @@ const CSS = `
   height: 32px !important;
   min-height: 32px !important;
   border-radius: 9px !important;
-  background: rgba(34, 24, 15, 0.88) !important;
+  background: rgba(34, 24, 15, 0.92) !important;
   border: 1px solid rgba(212, 166, 74, 0.58) !important;
   color: #f8e4b0 !important;
   font-size: 13px !important;
@@ -25745,10 +26362,9 @@ const CSS = `
   right: 8px !important;
   padding: 8px 10px !important;
   border-radius: 14px !important;
-  background: linear-gradient(180deg, rgba(24,17,11,0.94), rgba(14,10,6,0.96)) !important;
+  background: linear-gradient(180deg, rgba(24,17,11,0.96), rgba(14,10,6,0.98)) !important;
   border: 1.5px solid rgba(220,174,80,0.72) !important;
-  box-shadow: 0 10px 28px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,240,190,0.22) !important;
-  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,240,190,0.22) !important;
 }
 #big5PrepBar .row {
   display: flex !important;
@@ -25785,31 +26401,29 @@ const CSS = `
 #trapSigns {
   top: 50px !important;
   left: 96px !important;
-  right: 8px !important;
-  padding: 5px 24px 5px 10px !important;
+  right: 54px !important;
+  padding: 5px 12px 5px 10px !important;
   border-radius: 10px !important;
   font-size: 11px !important;
   line-height: 1.3 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  background: rgba(16, 12, 8, 0.84) !important;
+  background: rgba(16, 12, 8, 0.90) !important;
   border: 1px solid rgba(212, 166, 74, 0.48) !important;
   color: #e8d6ac !important;
-  backdrop-filter: blur(6px);
   cursor: pointer;
 }
 #trapSigns.expanded {
   white-space: normal !important;
 }
 
-/* ===== 4. FLOATING UNIT PANEL — SLEEK GLASSMORPHIC DOCK ===== */
+/* ===== 4. FLOATING UNIT PANEL — SLEEK LACQUER DOCK ===== */
 #panel {
   border-radius: 16px 16px 0 0 !important;
-  background: linear-gradient(180deg, rgba(24,17,11,0.94), rgba(12,9,6,0.97)) !important;
+  background: linear-gradient(180deg, rgba(24,17,11,0.96), rgba(12,9,6,0.98)) !important;
   border-top: 1.5px solid rgba(222, 176, 82, 0.72) !important;
-  box-shadow: 0 -8px 28px rgba(0,0,0,0.72) !important;
-  backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 24px rgba(0,0,0,0.72) !important;
 }
 #panelPortrait {
   border-radius: 10px !important;
@@ -25835,8 +26449,7 @@ const CSS = `
 
 /* ===== 5. PAUSE MENU (#fsMenu) — COMPACT 2-COL GRID SHEET ===== */
 #fsMenu {
-  background: rgba(5, 4, 3, 0.62) !important;
-  backdrop-filter: blur(4px);
+  background: rgba(5, 4, 3, 0.72) !important;
 }
 #fsSheet {
   position: relative !important;
@@ -25889,9 +26502,8 @@ const CSS = `
 }
 #skillSheet {
   border-radius: 16px 16px 0 0 !important;
-  background: linear-gradient(180deg, rgba(24,17,11,0.96), rgba(13,9,6,0.98)) !important;
+  background: linear-gradient(180deg, rgba(24,17,11,0.97), rgba(13,9,6,0.99)) !important;
   border-top: 1.5px solid rgba(226,180,86,0.78) !important;
-  backdrop-filter: blur(12px);
 }
 /* ===== 7. DUEL 2D ARENA POLISH — OIL HD SMOOTHING & ZERO OVERLAP ===== */
 #duelCanvas {
@@ -25921,14 +26533,29 @@ const CSS = `
   min-width: 0 !important;
   overflow: hidden !important;
 }
+#duelNames {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
 #duelNL, #duelNR {
-  display: inline-block !important;
-  max-width: 48% !important;
-  font-size: 12px !important;
+  display: block !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  font-size: 11px !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
-  vertical-align: bottom !important;
+  box-sizing: border-box !important;
+}
+#duelNL { text-align: left !important; padding-right: 4px !important; }
+#duelNR { text-align: right !important; padding-left: 4px !important; }
+#fsSheet:has(#fsLoadMid:disabled) #fsGridToggle {
+  grid-column: 1 / -1 !important;
 }
 `;
 
@@ -25944,11 +26571,13 @@ st.textContent = CSS + `
 #btnClassTest, #btnEndClassTest, #btnHelp,
 #btnCfx2Demo, #btnCfx2DemoRoster,
 #btnReplayCut, .btnReplayCutX,
-#btnCutReplay, #fsCutReplay, .btnCutReplayX {
+#btnCutReplay, #fsCutReplay, .btnCutReplayX,
+#fsSheet button:disabled {
   display: none !important;
 }
 #scr-battle.testMode #trapSigns,
-#scr-battle.testMode #prepInfoBtn {
+#scr-battle.testMode #prepInfoBtn,
+#scr-battle.testMode .cine-bark {
   display: none !important;
 }
 body.testUnlocked #btnMapTest,
@@ -26021,7 +26650,7 @@ function enforceHardMode(){
 function enhanceDOM(){
   enforceHardMode();
   bindGuideSecret();
-  // 1. Title Screen: Add sleek subtitle badge & group Guide + 60 Generals side-by-side!
+  // 1. Title Screen: Add sleek subtitle badge & group Guide + Danh Tướng Lục side-by-side!
   try {
     const scrTitle = document.getElementById('scr-title');
     const titleBtns = document.getElementById('titleBtns');
@@ -26112,9 +26741,9 @@ if (document.readyState === 'loading') {
   setTimeout(enhanceDOM, 120);
 }
 // Re-apply gently if Prep bar or Title rebuilds
-setInterval(() => { if (!document.hidden) enhanceDOM(); }, 1800);
+setInterval(() => { if (!document.hidden) enhanceDOM(); }, 3500);
 
-global.__UI_IMPERIAL = { version: '4.1-IMPERIAL', enhanceDOM, guideSecret };
+global.__UI_IMPERIAL = { version: '4.3-IMPERIAL-60FPS', enhanceDOM, guideSecret };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 
