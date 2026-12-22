@@ -18041,6 +18041,19 @@ const SPECIFIC={
  dengmou:['Đặng Mậu ta ở đây! Khăn Vàng chúng ta đông thế này, các ngươi sợ chưa?',
   'Ba anh em nhà ngươi tưởng phá được trại ta à? Mơ giữa ban ngày!',
   'Anh em, xông lên! Hôm nay lấy đầu chúng tế cờ vàng!'],
+
+ tontrong:['Tôn Trọng ta nấp rừng này từ sớm, ba anh em các ngươi chui đúng rọ rồi!','Khăn Vàng chúng ta đông như kiến, các ngươi lấy gì phá vây?','Ha ha! Hôm nay lấy đầu các ngươi tế cờ vàng!'],
+ quanhai2:['Quản Hợi ta ở đây! Đại đao này chưa từng tha ai qua đường này!','Tưởng lên được trại à? Bước qua xác ta trước đã!','Anh em Khăn Vàng, xông lên! Đừng để chúng chạy thoát!'],
+ banhthoat2:['Bành Thoát ta vòng bến sông tới rồi, cánh phải các ngươi sập rồi đấy!','Đừng nhìn cầu nữa, nhìn sau lưng các ngươi kìa!','Ha ha! Quân ta hai cánh khép lại, các ngươi hết đường!'],
+ haman:['Hà Mạn ta chờ ở bờ sông này mỏi cả cổ, cuối cùng các ngươi cũng tới!','Đường lui ta chặn, đường tiến ta giữ, chạy đâu cho thoát?','Khăn Vàng muôn năm! Hôm nay sông này là mồ của các ngươi!'],
+ luutich:['Lưu Ích ta nấp rừng trúc này, các ngươi không ngờ đúng không?','Ba anh em nhà ngươi tưởng dẹp được Khăn Vàng à? Mơ đi!','Anh em, đánh úp! Đừng cho chúng kịp dàn đội hình!'],
+ hanxiem:['Hàn Xiêm ta xung phong tới rồi, đội hình các ngươi tan như cát!','Đừng chạy, vó ngựa của ta nhanh hơn chân các ngươi nhiều!','Ha ha! Hôm nay ta lấy đầu các ngươi lập công với Trương tướng quân!'],
+ hoangthieu:['Hoàng Thiệu ta giữ đường lên Thánh Đàn, bùa vàng đã giăng sẵn!','Trời xanh đã chết, trời vàng sẽ lập! Các ngươi tới đúng lúc tế cờ!','Đừng leo nữa, trên đó là đất chết của các ngươi đấy!'],
+ bocky:['Bốc Kỷ ta phất bùa vàng đây, phục binh của ta ra tay không trượt phát nào!','Tưởng rừng nam trống à? Ngây thơ quá, quân ta nấp đầy cả rồi!','Ha ha! Hôm nay các ngươi thành cá trong chậu của ta rồi!'],
+ dongminh:['Đổng Mân ta dẫn kỵ Tây Lương tới rồi, chư hầu các ngươi run chưa?','Hẻm này là đất của nhà Đổng, ai qua cũng phải để mạng lại!','Đừng nhìn Hổ Lao Quan nữa, nhìn sau lưng các ngươi kìa!'],
+ nguuphu:['Ngưu Phụ ta ở đây! Kỵ binh Tây Lương xung phong, ai dám cản?','Chư hầu mười tám lộ thì sao, gặp quân ta cũng tan tác cả thôi!','Ha ha! Hôm nay ta quét sạch cánh đông này!'],
+ tuvinh:['Từ Vinh ta dẫn kỵ binh chặn đường này, các ngươi lên quan bằng niềm tin à?','Vó ngựa Tây Lương tới đâu, đội hình chư hầu tan tới đó!','Đừng chạy, thương của ta đã khóa chặt các ngươi rồi!'],
+ lytuc:['Lý Túc ta vòng sau hẻm nam tới rồi, đội hình chư hầu rối loạn chưa?','Tưởng đường sau trống à? Quân Tây Lương nấp sẵn cả rồi!','Ha ha! Hôm nay ta lấy đầu các ngươi dâng Đổng thái sư!'],
  trinhvienchi:['Trình Viễn Chí ta dẫn quân tới rồi, các ngươi hết đường chạy!',
   'Đừng nhìn nữa, rừng nào cũng có quân ta nấp cả rồi!',
   'Ha ha! Đánh úp sau lưng là sở trường của Khăn Vàng chúng ta!'],
@@ -26770,15 +26783,18 @@ global.__UI_IMPERIAL = { version: '4.3-IMPERIAL-60FPS', enhanceDOM, guideSecret 
 (function(){
 'use strict';
 var DEFS={
- tontrong:{name:'Tôn Trọng',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp từ rừng'},
- quanhai2:{name:'Quản Hợi',title:'Mãnh Tướng Khăn Vàng',hp:30,at:12,df:9,move:5,aura:2,skill:'Hoàng Cân Phá Trận',skillDesc:'Đại đao càn quét'},
- banhthoat2:{name:'Bành Thoát',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp hai cánh'},
- luutich:{name:'Lưu Ích',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp sau lưng'},
- hanxiem:{name:'Hàn Xiêm',title:'Tướng Khăn Vàng',hp:29,at:12,df:8,move:5,aura:2,skill:'Hoàng Cân Xung Phong',skillDesc:'Xung phong phá đội hình'},
- hoangthieu:{name:'Hoàng Thiệu',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
- dongminh:{name:'Đổng Mân',title:'Tướng Tây Lương',hp:29,at:11,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
- nguuphu:{name:'Ngưu Phụ',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:5,aura:2,skill:'Tây Lương Xung Phong',skillDesc:'Xung phong hẻm núi'},
- tuvinh:{name:'Từ Vinh',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:6,aura:2,skill:'Kỵ Binh Truy Kích',skillDesc:'Kỵ binh truy kích sau lưng'}
+ tontrong:{portrait:'dengmou',name:'Tôn Trọng',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp từ rừng'},
+ quanhai2:{portrait:'zhangbao',name:'Quản Hợi',title:'Mãnh Tướng Khăn Vàng',hp:30,at:12,df:9,move:5,aura:2,skill:'Hoàng Cân Phá Trận',skillDesc:'Đại đao càn quét'},
+ banhthoat2:{portrait:'trinhvienchi',name:'Bành Thoát',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp hai cánh'},
+ luutich:{portrait:'zhangliang',name:'Lưu Ích',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp sau lưng'},
+ hanxiem:{portrait:'dengmou',name:'Hàn Xiêm',title:'Tướng Khăn Vàng',hp:29,at:12,df:8,move:5,aura:2,skill:'Hoàng Cân Xung Phong',skillDesc:'Xung phong phá đội hình'},
+ hoangthieu:{portrait:'zhangbao',name:'Hoàng Thiệu',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
+ dongminh:{portrait:'lithoi',name:'Đổng Mân',title:'Tướng Tây Lương',hp:29,at:11,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
+ nguuphu:{portrait:'huaxiong',name:'Ngưu Phụ',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:5,aura:2,skill:'Tây Lương Xung Phong',skillDesc:'Xung phong hẻm núi'},
+ tuvinh:{portrait:'lithoi',name:'Từ Vinh',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:6,aura:2,skill:'Kỵ Binh Truy Kích',skillDesc:'Kỵ binh truy kích sau lưng'},
+ haman:{portrait:'trinhvienchi',name:'Hà Mạn',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp bờ sông'},
+ bocky:{portrait:'zhangliang',name:'Bốc Kỷ',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
+ lytuc:{portrait:'huaxiong',name:'Lý Túc',title:'Tướng Tây Lương',hp:29,at:12,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'}
 };
 try{for(var k in DEFS)if(!ENEMY_DEFS[k])ENEMY_DEFS[k]=DEFS[k];}catch(e){}
 var AMB={
@@ -26787,10 +26803,12 @@ var AMB={
    {id:'a1n',gen:'quanhai2',x:8,y:28,troops:['bo','thuong','ky'],anyY:34,text:'Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!'}],
 2:[{id:'a2w',gen:'luutich',x:6,y:52,troops:['bo','thuong','cung'],turn:4,text:'Lưu Ích nấp rừng trúc tây đánh úp sau lưng!'},
    {id:'a2e',gen:'hanxiem',x:33,y:44,troops:['ky','bo','thuong'],anyY:48,text:'Hàn Xiêm vòng bến sông đông đánh vào cánh phải!'},
-   {id:'a2n',gen:'hoangthieu',x:30,y:24,troops:['muu','cung','bo'],anyY:30,text:'Hoàng Thiệu giữ đường lên Thánh Đàn, phục binh hai cánh ập ra!'}],
+   {id:'a2n',gen:'hoangthieu',x:30,y:24,troops:['muu','cung','bo'],anyY:30,text:'Hoàng Thiệu giữ đường lên Thánh Đàn, phục binh hai cánh ập ra!'},
+   {id:'a2s',gen:'bocky',x:20,y:56,troops:['muu','cung','bo'],turn:7,text:'Bốc Kỷ nấp rừng nam, bùa vàng phất lên phục binh ập ra sau lưng!'}],
 3:[{id:'a3w',gen:'dongminh',x:8,y:52,troops:['ky','bo','thuong'],turn:4,text:'Đổng Mân dẫn kỵ Tây Lương vòng hẻm tây đánh úp sau lưng!'},
    {id:'a3e',gen:'nguuphu',x:32,y:44,troops:['bo','thuong','cung'],anyY:48,text:'Ngưu Phụ nấp hẻm đông Tỷ Thủy Quan ập vào cánh phải!'},
-   {id:'a3n',gen:'tuvinh',x:28,y:24,troops:['ky','ky','cung'],anyY:30,text:'Từ Vinh dẫn kỵ binh chặn đường lên Hổ Lao Quan!'}]
+   {id:'a3n',gen:'tuvinh',x:28,y:24,troops:['ky','ky','cung'],anyY:30,text:'Từ Vinh dẫn kỵ binh chặn đường lên Hổ Lao Quan!'},
+   {id:'a3s',gen:'lytuc',x:20,y:56,troops:['ky','cung','bo'],turn:7,text:'Lý Túc dẫn kỵ Tây Lương vòng sau hẻm nam đánh úp đội hình chư hầu!'}]
 };
 function banner(t){try{toast('🪤 Phục kích! '+t);}catch(e){}}
 function free(x,y){var occ={};B().units.forEach(function(u){if(!u.dead)occ[u.x+','+u.y]=1;});
@@ -26800,7 +26818,7 @@ function free(x,y){var occ={};B().units.forEach(function(u){if(!u.dead)occ[u.x+'
 function spawn(ev){
  var pos=free(ev.x,ev.y);
  var u=enemyUnit({id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops});
- u.maxHp=10;u.hp=10;u.cd=2;u._active=true;u._ambush=true;u._home={x:pos[0],y:pos[1]};
+ u.maxHp=10;u.hp=10;u.cd=2;u._active=true;u._ambush=true;u._home={x:pos[0],y:pos[1]};try{var _p=DEFS[ev.gen]&&DEFS[ev.gen].portrait;if(_p){u.portrait=_p;u.sprite=_p;}}catch(e){}
  B().units.push(u);
  var before=B().units.length;
  addEnemyTroops(B().units,{id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops},[[pos[0],pos[1]]]);
@@ -26892,7 +26910,8 @@ window.showTroopDetail=function(genId,t){
    window.__AMB123.AMB[1]=[
     {id:'a1w',gen:'tontrong',x:3,y:24,troops:['bo','thuong','cung'],turn:4,text:'Tôn Trọng dẫn quân Khăn Vàng nấp rừng tây đánh úp sau lưng!'},
     {id:'a1e',gen:'banhthoat2',x:21,y:19,troops:['ky','bo','cung'],anyY:18,text:'Bành Thoát vòng bến sông đông ập vào cánh phải!'},
-    {id:'a1n',gen:'quanhai2',x:6,y:8,troops:['bo','thuong','ky'],anyY:10,text:'Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!'}
+    {id:'a1n',gen:'quanhai2',x:6,y:8,troops:['bo','thuong','ky'],anyY:10,text:'Quản Hợi nấp đồi bắc trại Khăn Vàng xông ra chặn đường!'},
+    {id:'a1s',gen:'haman',x:18,y:24,troops:['cung','bo','thuong'],turn:7,text:'Hà Mạn dẫn quân Khăn Vàng vòng bờ sông đông đánh úp cánh phải!'}
    ];
   }
  }catch(e){}
