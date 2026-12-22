@@ -8625,6 +8625,11 @@ const COLS = 8, ROWS = 4;
 const ICONS = {"atk":[0,0],"blade_slash":[1,0],"crit":[2,0],"fire_vortex":[3,0],"counter":[0,1],"move":[1,1],"lightning_halberd":[2,1],"ult_dragon_halberd":[3,1],"aura":[0,2],"war_drum":[1,2],"radius":[2,2],"jade_seal":[3,2],"heal":[0,3],"troopMove":[1,3],"jade_dragon_shield":[2,3],"ult_imperial_crown":[3,3],"dragon_crescent":[4,0],"spear_charge":[5,0],"tiger_roar":[6,0],"execute_slash":[7,0],"arrow_volley":[4,1],"piercing_arrow":[5,1],"wind_fan":[6,1],"water_wave":[7,1],"yellow_talisman":[4,2],"earth_quake":[5,2],"dark_curse":[6,2],"wildfire_blaze":[7,2],"iron_shield":[4,3],"armor_break":[5,3],"summon_troops":[6,3],"cleanse_light":[7,3]};
 
 const PASSIVE_NODES = new Set(['atk','crit','counter','move','aura','radius','heal','troopMove']);
+ // Icon bị động mới: mượn tạm bộ icon skill xáo qua lại (TINA 2026-12-22), vẽ lại sau.
+ const BORROWED_PASSIVE_ICONS = {ironbone:'iron_shield',bloodlust:'tiger_roar',execute:'execute_slash',
+  duelist:'spear_charge',swiftstrike:'lightning_halberd',undying:'wildfire_blaze',
+  shieldwall:'jade_dragon_shield',inspire:'war_drum',discipline:'summon_troops',
+  medic:'cleanse_light',xpGain:'yellow_talisman',mpFlow:'water_wave'};
 const SLOT_BY_NODE = { sk2:'c2', sk3:'c3', warlord:'ultC', ck2:'k2', ck3:'k3', marshal:'ultK' };
 const ACTIVE_ORDER = ['warlord','marshal','sk2','ck2','sk3','ck3'];
 
@@ -8760,6 +8765,11 @@ function resolveGeneralTree(genId, skillsProvider){
   for (const id of PASSIVE_NODES){
     out[id] = { key: id, pos: ICONS[id], bgPos: bgPosOf(id), tier: 'passive' };
     used.add(id);
+  }
+  for (const id in BORROWED_PASSIVE_ICONS){
+    const key = BORROWED_PASSIVE_ICONS[id];
+    out[id] = { key, pos: ICONS[key], bgPos: bgPosOf(key), tier: 'passive' };
+    used.add(key);
   }
 
   // Fetch active/ULT skill definitions from provider or live game window.__SKILLTREE
@@ -12376,9 +12386,9 @@ const NODES=[
   desc:r=>'Skill 3/4 · cần Lv10/chuyển chức lần 1 · mở kỹ năng chiến đấu + bị động đặc trưng (cấp '+r+'/3).'},
  {id:'counter',br:'combat',x:2,y:2,ic:'♟',name:'Phá Thế',max:3,req:[['crit',1]],
   desc:r=>'Khắc chế mạnh thêm +'+(r*5)+'%; bị khắc nhẹ đi '+(r*2)+'% (tướng và lính).'},
- {id:'move',br:'combat',x:1,y:2,ic:'👣',name:'Thần Hành',max:1,req:[['atk',1]],
+ {id:'move',br:'combat',x:1,y:2,ic:'👣',name:'Thần Hành',max:1,req:[['ironbone',1]],
   desc:()=>'Tướng +1 ô di chuyển.'},
- {id:'warlord',br:'combat',x:1,y:3,ic:'🏆',name:'ULT Chuyển Chức 2 · Vô Song',max:1,req:[['sk3',1]],gold:true,skill:'ultC',minLv:20,
+ {id:'warlord',br:'combat',x:1,y:5,ic:'🏆',name:'ULT Chuyển Chức 2 · Vô Song',max:1,req:[['sk3',1],['execute',1]],gold:true,skill:'ultC',minLv:20,
   desc:()=>'Skill 4/4 · ULT chiến đấu, cần Lv20/chuyển chức lần 2 · tướng +2 Công, +1 Thủ.'},
  // Chỉ Huy: bộ skill khác hẳn nhánh Chiến Đấu
  {id:'aura',br:'command',x:1,y:0,ic:'⚑',name:'Uy Nghiêm',max:3,req:[],
@@ -12391,35 +12401,35 @@ const NODES=[
   desc:r=>'Skill 3/4 · cần Lv10/chuyển chức lần 1 · mở kỹ năng chỉ huy + bị động đặc trưng (cấp '+r+'/3).'},
  {id:'heal',br:'command',x:2,y:2,ic:'🌿',name:'Hồi Quân',max:3,req:[['radius',1]],
   desc:r=>'Đầu lượt, lính kề tướng hồi thêm '+r+' máu.'},
- {id:'troopMove',br:'command',x:1,y:2,ic:'🐎',name:'Hành Quân',max:2,req:[['aura',1]],
+ {id:'troopMove',br:'command',x:1,y:2,ic:'🐎',name:'Hành Quân',max:2,req:[['shieldwall',1]],
   desc:r=>'Lính +1 ô di chuyển'+(r>=2?'; lính +1 Thủ.':'; cấp 2 lính +1 Thủ.')},
- {id:'marshal',br:'command',x:1,y:3,ic:'👑',name:'ULT Chuyển Chức 2 · Đại Thống Soái',max:1,req:[['ck3',1]],gold:true,skill:'ultK',minLv:20,
+ {id:'marshal',br:'command',x:1,y:5,ic:'👑',name:'ULT Chuyển Chức 2 · Đại Thống Soái',max:1,req:[['ck3',1],['inspire',1]],gold:true,skill:'ultK',minLv:20,
   desc:()=>'Skill 4/4 · ULT chỉ huy, cần Lv20/chuyển chức lần 2 · vùng +1 ô, lính +1 Công/Thủ.'},
  // Bị động Chiến Đấu thêm (6): tướng tự thân
- {id:'ironbone',br:'combat',x:0,y:4,ic:'🦴',name:'Thiết Cốt',max:2,req:[['counter',1]],passive:true,
+ {id:'ironbone',br:'combat',x:1,y:1,ic:'🦴',name:'Thiết Cốt',max:2,req:[['atk',1]],passive:true,
   desc:r=>'Bị động · Tướng +'+r+' Thủ.'},
- {id:'bloodlust',br:'combat',x:1,y:4,ic:'🩸',name:'Huyết Chiến',max:2,req:[['move',1]],passive:true,
+ {id:'bloodlust',br:'combat',x:0,y:3,ic:'🩸',name:'Huyết Chiến',max:2,req:[['move',1]],passive:true,
   desc:r=>'Bị động · Tướng còn ≤5 máu: đòn thường +'+r+' sát thương.'},
- {id:'execute',br:'combat',x:2,y:4,ic:'🪓',name:'Đoạn Mệnh',max:2,req:[['counter',1]],passive:true,
+ {id:'execute',br:'combat',x:1,y:3,ic:'🪓',name:'Đoạn Mệnh',max:2,req:[['move',1]],passive:true,
   desc:r=>'Bị động · Đánh địch còn ≤3 máu: +'+r+' sát thương dứt điểm.'},
- {id:'duelist',br:'combat',x:0,y:5,ic:'🤺',name:'Đơn Đấu',max:2,req:[['ironbone',1]],passive:true,
+ {id:'duelist',br:'combat',x:2,y:3,ic:'🤺',name:'Đơn Đấu',max:2,req:[['counter',1]],passive:true,
   desc:r=>'Bị động · Đánh tướng địch +'+r+' sát thương, +'+(r*2)+'% chí mạng.'},
- {id:'swiftstrike',br:'combat',x:1,y:5,ic:'💨',name:'Khoái Kiếm',max:1,req:[['bloodlust',1]],passive:true,
+ {id:'swiftstrike',br:'combat',x:0,y:4,ic:'💨',name:'Khoái Kiếm',max:1,req:[['bloodlust',1]],passive:true,
   desc:()=>'Bị động · Tướng +8% chí mạng.'},
- {id:'undying',br:'combat',x:2,y:5,ic:'🔥',name:'Bất Khuất',max:2,req:[['execute',1]],passive:true,
+ {id:'undying',br:'combat',x:2,y:4,ic:'🔥',name:'Bất Khuất',max:2,req:[['duelist',1]],passive:true,
   desc:r=>'Bị động · Đầu lượt tướng hồi '+r+' máu.'},
  // Bị động Chỉ Huy thêm (6): lính/EXP/MP
- {id:'shieldwall',br:'command',x:0,y:4,ic:'🧱',name:'Thiết Bích',max:2,req:[['heal',1]],passive:true,
+ {id:'shieldwall',br:'command',x:1,y:1,ic:'🧱',name:'Thiết Bích',max:2,req:[['aura',1]],passive:true,
   desc:r=>'Bị động · Lính của tướng +'+r+' Thủ.'},
- {id:'inspire',br:'command',x:1,y:4,ic:'📣',name:'Cổ Vũ',max:2,req:[['troopMove',1]],passive:true,
+ {id:'inspire',br:'command',x:1,y:3,ic:'📣',name:'Cổ Vũ',max:2,req:[['troopMove',1]],passive:true,
   desc:r=>'Bị động · Lính của tướng +'+(r*3)+'% chí mạng.'},
- {id:'discipline',br:'command',x:2,y:4,ic:'🎖',name:'Kỷ Luật',max:2,req:[['heal',1]],passive:true,
+ {id:'discipline',br:'command',x:2,y:3,ic:'🎖',name:'Kỷ Luật',max:2,req:[['heal',1]],passive:true,
   desc:r=>'Bị động · Lính khắc địch mạnh thêm +'+(r*4)+'%; bị khắc nhẹ đi '+(r*3)+'%.'},
- {id:'medic',br:'command',x:0,y:5,ic:'💊',name:'Quân Y',max:2,req:[['shieldwall',1]],passive:true,
+ {id:'medic',br:'command',x:0,y:3,ic:'💊',name:'Quân Y',max:2,req:[['troopMove',1]],passive:true,
   desc:r=>'Bị động · Đầu lượt lính trong vùng chỉ huy hồi thêm '+r+' máu.'},
- {id:'xpGain',br:'command',x:1,y:5,ic:'📚',name:'Kinh Nghiệm',max:2,req:[['inspire',1]],passive:true,
+ {id:'xpGain',br:'command',x:0,y:4,ic:'📚',name:'Kinh Nghiệm',max:2,req:[['medic',1]],passive:true,
   desc:r=>'Bị động · Tướng nhận +'+(r*10)+'% EXP.'},
- {id:'mpFlow',br:'command',x:2,y:5,ic:'🔮',name:'Linh Khí',max:2,req:[['discipline',1]],passive:true,
+ {id:'mpFlow',br:'command',x:2,y:4,ic:'🔮',name:'Linh Khí',max:2,req:[['discipline',1]],passive:true,
   desc:r=>'Bị động · Đầu lượt tướng hồi thêm '+r+' MP.'},
 ];
 const NODE={};NODES.forEach(n=>NODE[n.id]=n);
@@ -12759,8 +12769,8 @@ function enemyTalent(gen){
  const role=(GENS[gen]&&GENS[gen].role)||'war';
  const combatFirst=['war','cav','arc','navy'].includes(role);
  const prio=combatFirst
-  ?['atk','sk2','crit','sk3','counter','move','aura','ck2','radius','ck3','heal','troopMove','warlord','marshal']
-  :['aura','ck2','radius','ck3','heal','troopMove','atk','sk2','crit','sk3','counter','move','marshal','warlord'];
+  ?['atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','duelist','swiftstrike','undying','aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','discipline','xpGain','mpFlow','warlord','marshal']
+  :['aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','discipline','xpGain','mpFlow','atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','duelist','swiftstrike','undying','marshal','warlord'];
  const talent={};let pts=lv-1,guard=0;
  while(pts>0&&guard++<200){
   let progressed=false;
