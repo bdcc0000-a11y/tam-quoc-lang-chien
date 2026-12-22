@@ -11489,15 +11489,64 @@ genClassStats=function(gen){const cs=_genClassStats10(gen);
 const _healAmount10=healAmount;
 healAmount=function(u){return bigCh()?2:_healAmount10(u);};
 const _dmgRange10=dmgRange;
+// CAN BANG TUONG DANH LINH (TINA duyet 2026-12-22, dung chat Der
+// Langrisser): tuong khac linh gay 8-10, ngang 6-8, bi khac 3-5
+// (thang HP10). Bo tran cung 7 cu khien moi keo deu con ~3 linh.
+// Chi so that van quyet vi tri trong dai; tuong trong thuong bi
+// tran quan so con song keo xuong. Dao dong hep +-1 quanh mid de
+// don that nam trong dai, chi mang moi vuot.
 dmgRange=function(att,def,attHp,opts){const r=_dmgRange10(att,def,attHp,opts);
  if(bigCh()&&r.mid>0){
-  const cap=(att.general&&!def.general)?7:(r.rel==='counter'?7:(r.rel==='countered'?4:5));
-  if(r.mid>cap){r.mid=cap;r.lo=Math.max(1,Math.round(cap*0.7));
-   r.hi=Math.min(8,Math.round(cap*1.3));}}
+  if(att.general&&!def.general){
+   const band=r.rel==='counter'?[8,10]:(r.rel==='countered'?[3,5]:[6,8]);
+   const hiBand=Math.min(band[1],Math.max(1,r.cap||band[1]));
+   const loBand=Math.min(band[0],hiBand);
+   r.mid=Math.max(loBand,Math.min(hiBand,r.mid));
+   r.lo=Math.max(loBand,r.mid-1);
+   r.hi=Math.min(hiBand,r.mid+1);
+   r.cap=Math.max(r.cap||0,r.hi);
+  }else if(!att.general&&def.general&&r.rel==='counter'){
+   // Linh khac tuong phan don dau that (3-4) de keo bi khac co rui
+   // ro nhu ban goc; tran quan con song o forecast/roll se cat tiep.
+   r.mid=Math.max(3,Math.min(4,r.mid));r.lo=r.mid-1;r.hi=r.mid+1;
+  }else{
+   const cap=r.rel==='counter'?7:(r.rel==='countered'?4:5);
+   if(r.mid>cap){r.mid=cap;r.lo=Math.max(1,Math.round(cap*0.7));
+    r.hi=Math.min(8,Math.round(cap*1.3));}}}
  return r;};
+// PHAN DON THEO QUAN CON LAI (Der Langrisser): linh bi chem con bao
+// nhieu quan thi tran phan don chi bang so quan song sot; bi quet
+// sach thi khong phan don. Du bao tinh theo sat thuong trung binh,
+// don that tinh theo sat thuong quay duoc.
+const _forecast10=forecast;
+forecast=function(att,def){const f=_forecast10.apply(this,arguments);
+ if(bigCh()&&f&&def&&f.counter>0&&f.dmg>0){
+  f.counterRawMid=f.counterMid??f.counter;
+  const remain=def.hp-(f.dmgMid??f.dmg);
+  const capC=remain<=0?0:cap10(def,hp10(def,remain));
+  if(capC<=0){f.counter=0;f.counterMid=0;f.counterLo=0;f.counterHi=0;
+   f.canCounter=false;f.counterKind='none';
+   f.noCounterReason='Bị quét sạch — không còn quân phản đòn';}
+  else{
+   f.counter=Math.min(f.counter,capC);
+   f.counterMid=Math.min(f.counterMid??f.counter,capC);
+   f.counterLo=Math.min(f.counterLo??f.counter,capC);
+   f.counterHi=Math.min(f.counterHi??f.counter,capC);}}
+ return f;};
 const _rollForecast10=rollForecast;
 rollForecast=function(f){const r=_rollForecast10(f);
- if(bigCh()){if(r.dmg>8)r.dmg=8;if(r.counter>8)r.counter=8;}
+ if(bigCh()){
+  if(r.dmg>10)r.dmg=10;
+  if(r.counter>8)r.counter=8;
+  const def=f&&(f.def||f.defender||f.target);
+  if(def&&r.counter>0&&r.dmg>0){
+   const remain=def.hp-r.dmg;
+   const capC=remain<=0?0:cap10(def,hp10(def,remain));
+   if(r.counter>capC)r.counter=capC;
+   // Du bao quet sach nhung don that thap, linh con song van phan
+   // theo so quan con lai (khong vuot muc phan goc).
+   else if(f.counterRawMid&&r.counter<Math.min(f.counterRawMid,capC))
+    r.counter=Math.min(f.counterRawMid,capC);}}
  return r;};
 const _spawnReinforce10=spawnReinforce;
 spawnReinforce=function(){const before=new Set(B()?B().units:[]);
