@@ -4877,7 +4877,8 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  $('btnResultNext').style.display='';$('btnResultRetry').style.display='';
  $('btnResultTestReplay').style.display='none';$('btnResultTestExit').style.display='none';
  ensureRoster();const hire=hireCost();let reward=0,xpLines='';
- if(win){reward=Math.round(ch.reward*2.05*DIFFS[G.difficulty].reward)+b.goldEarned;
+ if(win){G.clearedMaps=G.clearedMaps||{};G.clearedMaps[ch.route+':'+ch.pos]=1;
+  reward=Math.round(ch.reward*2.05*DIFFS[G.difficulty].reward)+b.goldEarned;
   G.gold=G.gold-hire+reward;
   /* qua ai khong thuong EXP */
   
@@ -4894,7 +4895,7 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  $('resultText').textContent=win?ch.end.map(d=>dlgSpeaker(d.who).name+': “'+d.text+'”').join(' ')
   :'Quân ta phải rút lui. Nhận 400 vàng trợ cấp, thuê lại đội hình và thử lại — giữ lính trong vùng chỉ huy, dùng khắc chế!';
  $('resultStats').innerHTML=`Số lượt: <b>${b.turn}/${ch.turns}</b><br>Vàng thưởng: <b>${win?reward:400}</b> · Vàng hiện có: <b>${G.gold}</b>`+
-  (win?`<br>Kinh nghiệm: ${xpLines}`:'');
+  (win?`<br>Kinh nghiệm: ${xpLines}<br>♻ Chơi lại map đã qua chỉ nhận 20% EXP (chống farm).`:'');
  $('btnResultNext').textContent=win?(G.pendingClass.length?'⚜ Chuyển chức ▶':
   (ch.route==='common'&&ch.pos>=5?'⚖ Rẽ phe ▶':(ch.pos>=5?'Thống nhất ▶':'Chương tiếp theo ▶'))):'Về chuẩn bị lại';
  if(win)SFX.win();else SFX.lose();show('result');};
@@ -8835,7 +8836,7 @@ function injectStyles(){
 #talentCard .branch.command{box-shadow:inset 0 0 24px rgba(24,112,98,.24);}
 #talentCard .bhead{border-radius:7px 7px 0 0!important;margin:0 -4px 6px!important;padding:6px 4px!important;
  letter-spacing:.6px;text-shadow:0 1px 3px rgba(0,0,0,.85);border-bottom:1px solid rgba(240,196,105,.45);}
-#talentCard .tree{height:252px!important;margin:6px 2px 4px!important;}
+#talentCard .tree{height:284px!important;margin:6px 2px 4px!important;}
 #talentCard .tree svg line{stroke:rgba(130,104,70,.52);stroke-width:2.4;stroke-linecap:round;}
 #talentCard .tree svg line.open{stroke:#f5c85b!important;stroke-width:3;filter:drop-shadow(0 0 4px rgba(245,200,91,.85));}
 
@@ -12394,6 +12395,32 @@ const NODES=[
   desc:r=>'Lính +1 ô di chuyển'+(r>=2?'; lính +1 Thủ.':'; cấp 2 lính +1 Thủ.')},
  {id:'marshal',br:'command',x:1,y:3,ic:'👑',name:'ULT Chuyển Chức 2 · Đại Thống Soái',max:1,req:[['ck3',1]],gold:true,skill:'ultK',minLv:20,
   desc:()=>'Skill 4/4 · ULT chỉ huy, cần Lv20/chuyển chức lần 2 · vùng +1 ô, lính +1 Công/Thủ.'},
+ // Bị động Chiến Đấu thêm (6): tướng tự thân
+ {id:'ironbone',br:'combat',x:0,y:4,ic:'🦴',name:'Thiết Cốt',max:2,req:[['counter',1]],passive:true,
+  desc:r=>'Bị động · Tướng +'+r+' Thủ.'},
+ {id:'bloodlust',br:'combat',x:1,y:4,ic:'🩸',name:'Huyết Chiến',max:2,req:[['move',1]],passive:true,
+  desc:r=>'Bị động · Tướng còn ≤5 máu: đòn thường +'+r+' sát thương.'},
+ {id:'execute',br:'combat',x:2,y:4,ic:'🪓',name:'Đoạn Mệnh',max:2,req:[['counter',1]],passive:true,
+  desc:r=>'Bị động · Đánh địch còn ≤3 máu: +'+r+' sát thương dứt điểm.'},
+ {id:'duelist',br:'combat',x:0,y:5,ic:'🤺',name:'Đơn Đấu',max:2,req:[['ironbone',1]],passive:true,
+  desc:r=>'Bị động · Đánh tướng địch +'+r+' sát thương, +'+(r*2)+'% chí mạng.'},
+ {id:'swiftstrike',br:'combat',x:1,y:5,ic:'💨',name:'Khoái Kiếm',max:1,req:[['bloodlust',1]],passive:true,
+  desc:()=>'Bị động · Tướng +8% chí mạng.'},
+ {id:'undying',br:'combat',x:2,y:5,ic:'🔥',name:'Bất Khuất',max:2,req:[['execute',1]],passive:true,
+  desc:r=>'Bị động · Đầu lượt tướng hồi '+r+' máu.'},
+ // Bị động Chỉ Huy thêm (6): lính/EXP/MP
+ {id:'shieldwall',br:'command',x:0,y:4,ic:'🧱',name:'Thiết Bích',max:2,req:[['heal',1]],passive:true,
+  desc:r=>'Bị động · Lính của tướng +'+r+' Thủ.'},
+ {id:'inspire',br:'command',x:1,y:4,ic:'📣',name:'Cổ Vũ',max:2,req:[['troopMove',1]],passive:true,
+  desc:r=>'Bị động · Lính của tướng +'+(r*3)+'% chí mạng.'},
+ {id:'discipline',br:'command',x:2,y:4,ic:'🎖',name:'Kỷ Luật',max:2,req:[['heal',1]],passive:true,
+  desc:r=>'Bị động · Lính khắc địch mạnh thêm +'+(r*4)+'%; bị khắc nhẹ đi '+(r*3)+'%.'},
+ {id:'medic',br:'command',x:0,y:5,ic:'💊',name:'Quân Y',max:2,req:[['shieldwall',1]],passive:true,
+  desc:r=>'Bị động · Đầu lượt lính trong vùng chỉ huy hồi thêm '+r+' máu.'},
+ {id:'xpGain',br:'command',x:1,y:5,ic:'📚',name:'Kinh Nghiệm',max:2,req:[['inspire',1]],passive:true,
+  desc:r=>'Bị động · Tướng nhận +'+(r*10)+'% EXP.'},
+ {id:'mpFlow',br:'command',x:2,y:5,ic:'🔮',name:'Linh Khí',max:2,req:[['discipline',1]],passive:true,
+  desc:r=>'Bị động · Đầu lượt tướng hồi thêm '+r+' MP.'},
 ];
 const NODE={};NODES.forEach(n=>NODE[n.id]=n);
 const BRANCHES=[{id:'combat',name:'⚔ Chiến Đấu'},{id:'command',name:'⚑ Chỉ Huy'}];
@@ -12438,14 +12465,22 @@ if(typeof ensureRoster==='function'){
 }
 
 // ---------- EXP / lên cấp / điểm năng khiếu ----------
+// Chống farm (TINA 2026-12-22): map đã qua, chơi lại chỉ nhận 20% EXP.
+function mapKeyOf(ch){try{ch=ch||curChapter();return ch.route+':'+ch.pos;}catch(e){return 'common:'+((G&&G.pos)||1);}}
+function isReplayMap(){if(!G)return false;G.clearedMaps=G.clearedMaps||{};
+ if(G.clearedMaps[mapKeyOf()])return true;
+ // ván cũ chưa có clearedMaps: chương trước chương hiện tại coi như đã qua
+ try{const c=curChapter();if(c.route!=='common'&&G._routeClearedCommon)return false;}catch(e){}
+ return false;}
+window.__REPLAY_EXP={isReplayMap,mapKeyOf,factor:()=>isReplayMap()?0.2:1,markCleared:()=>{if(G){G.clearedMaps=G.clearedMaps||{};G.clearedMaps[mapKeyOf()]=1;}}};
 grantXp=function(gen,amt){
  if(!G||TESTMAP||!GENS[gen])return;
  ensureRoster();
  const r=rosterOf(gen);
  if(!r||!r.joined)return;
  if(r.level>=MAX_LV){r.xp=0;return;}
- const bonus=1+0.10*((r.talent&&r.talent.xp)||0);
- const gain=Math.max(0,Math.round(amt*bonus));
+ const bonus=1+0.10*((r.talent&&r.talent.xpGain)||0);
+ const gain=Math.max(0,Math.round(amt*bonus*(isReplayMap()?0.2:1)));
  r.xp+=gain;r.totalXp=(r.totalXp||0)+gain;
  let ups=0;
  while(r.level<MAX_LV&&r.xp>=needFor(r.level)){
@@ -12488,13 +12523,13 @@ function fxOf(t){
  t=t||{};
  return{
   genAt:(t.atk||0)+(t.warlord?2:0),
-  genDf:(t.def||0)+(t.warlord?1:0),
+  genDf:(t.def||0)+(t.ironbone||0)+(t.warlord?1:0),
   genMove:t.move?1:0,
   radius:(t.radius||0)+(t.marshal?1:0),
   mp:0,
   skillPow:0,
   troopAt:(t.marshal?1:0),
-  troopDf:(t.aura||0)+((t.troopMove||0)>=2?1:0)+(t.marshal?1:0),
+  troopDf:(t.aura||0)+(t.shieldwall||0)+((t.troopMove||0)>=2?1:0)+(t.marshal?1:0),
   troopMove:(t.troopMove||0)>=1?1:0,
  };
 }
@@ -12533,7 +12568,7 @@ if(typeof counterRelation==='function'){
  const _counterRelation=counterRelation;
  counterRelation=function(att,def){
   const r=_counterRelation(att,def);
-  const rk=att?rankOf(att.genId,att.faction,'counter'):0;
+  const rk=att?(att.general?rankOf(att.genId,att.faction,'counter'):rankOf(att.genId,att.faction,'discipline')):0;
   if(!rk)return r;
   if(r.kind==='counter'){
    const pct=r.pct+rk*5;
@@ -12553,7 +12588,14 @@ if(typeof dmgRange==='function'){
   const r=_dmgRange(att,def,attHp,opts);
   if(att&&r&&r.critP!==undefined){
    const t=talentOf(att.genId,att.faction);
-   r.critP=Math.min(0.60,r.critP+(t.crit||0)*0.04+(t.warlord?0.05:0));
+   r.critP=Math.min(0.60,r.critP+(t.crit||0)*0.04+(t.warlord?0.05:0)
+    +(att.general?(t.swiftstrike?0.08:0)+(def&&def.general?(t.duelist||0)*0.02:0)
+      :(t.inspire||0)*0.03));
+   let bonus=0;
+   if(att.general&&att.hp<=5)bonus+=(t.bloodlust||0);
+   if(def&&def.hp<=3)bonus+=(t.execute||0);
+   if(att.general&&def&&def.general)bonus+=(t.duelist||0);
+   if(bonus&&r.mid>0){r.mid+=bonus;r.lo+=bonus;r.hi+=bonus;r.cap=(r.cap||r.hi)+bonus;}
   }
   return r;
  };
@@ -12564,12 +12606,16 @@ if(typeof auraHeal==='function'){
  auraHeal=function(faction){
   _auraHeal(faction);
   try{
+   alive().filter(u=>u.faction===faction&&u.general&&!u.dead).forEach(u=>{
+    const amt=Math.min(talentOf(u.genId,u.faction).undying||0,u.maxHp-u.hp);
+    if(amt>0){u.hp+=amt;addFloat(u.x,u.y,'🔥+'+amt,'#ffb03a');}});
    alive().filter(u=>u.faction===faction&&!u.general&&!u.dead).forEach(u=>{
     const t=talentOf(u.genId,u.faction);
-    const extra=(t.heal||0)+(t.marshal?1:0);
-    if(!extra||u.hp>=u.maxHp)return;
     const c=commanderOf(u);
-    if(c&&dist(u,c)<=1){
+    const extra=((c&&dist(u,c)<=1)?((t.heal||0)+(t.marshal?1:0)):0)
+     +((c&&dist(u,c)<=(c.aura||2))?(t.medic||0):0);
+    if(!extra||u.hp>=u.maxHp)return;
+    if(c){
      const amt=Math.min(extra,u.maxHp-u.hp);
      if(amt>0){u.hp+=amt;addFloat(u.x,u.y,'🌿+'+amt,'#8fe388');}
     }
@@ -12616,12 +12662,14 @@ function applyNodeDelta(u,nodeId,dRank){
   else if(nodeId==='radius')one('aura',1);
   else if(nodeId==='warlord'){one('at',2);one('df',1);}
   else if(nodeId==='marshal')one('aura',1);
+  else if(nodeId==='ironbone')one('df',1);
  }else{
   if(nodeId==='aura')one('df',1);
   else if(nodeId==='troopMove'){if(dRank>0&&u._talMoveApplied!==1){one('move',1);u._talMoveApplied=1;}
    else if(dRank<0&&u._talMoveApplied===1){one('move',-1);u._talMoveApplied=0;}
    /* cấp 2 +1 Thủ tính riêng ở applyRankDelta */ }
   else if(nodeId==='marshal'){one('at',1);one('df',1);}
+  else if(nodeId==='shieldwall')one('df',1);
  }
 }
 function applyRankDelta(gen,faction,nodeId,from,to){
@@ -12664,9 +12712,10 @@ setInterval(()=>{
   const b=G.battle,key=b.turn+'/'+(b.chapter||'');
   if(b.phase==='player'&&lastMpTurn!==key){
    const first=lastMpTurn===null;lastMpTurn=key;
-   if(!first&&!b.prep)alive().filter(u=>u.general&&u.faction==='player'&&
-    ((talentOf(u.genId,'player').ck2||0)>=3)).forEach(u=>{
-    if(u.mp!==undefined)u.mp=Math.min(u.maxMp||u.mp,u.mp+1);});
+   if(!first&&!b.prep)alive().filter(u=>u.general&&u.faction==='player').forEach(u=>{
+    const t=talentOf(u.genId,'player');
+    const gain=((t.ck2||0)>=3?1:0)+(t.mpFlow||0);
+    if(gain&&u.mp!==undefined)u.mp=Math.min(u.maxMp||u.mp,u.mp+gain);});
   }
  }catch(e){}
 },800);
@@ -12895,7 +12944,7 @@ function renderDetail(){
    · tổng EXP đã nhận <b>${ex.totalXp}</b>
    <div class="bar xpbar"><i style="width:${xpPct}%"></i></div>
    ${u.general?'🌿 Điểm Năng Khiếu: <b>'+(ex.faction==='player'?ex.points+' điểm chưa dùng':'đã cộng '+ex.spent+' điểm (AI)')+'</b> · đã dùng '+ex.spent+'/'+(ex.level-1)+' điểm (lên 1 cấp +1 điểm)<br>':''}
-   <span style="color:#dfe3ff">⚜ ${classNote}</span></div>`;
+   <span style="color:#dfe3ff">⚜ ${classNote}</span>${isReplayMap()?'<br><span style="color:#ffb03a">♻ Map đã qua — chơi lại chỉ nhận 20% EXP (chống farm).</span>':''}</div>`;
  let body='';
  if(curTab==='info'){
   body=`
@@ -12922,7 +12971,7 @@ function renderDetail(){
    const nodes=NODES.filter(n=>n.br===br.id);
    const spentBr=nodes.reduce((s,n)=>s+(ex.talent[n.id]||0),0);
    const maxBr=nodes.reduce((s,n)=>s+n.max,0);
-   const pos=n=>[28+n.x*56,24+n.y*48];
+   const pos=n=>[28+n.x*56,22+n.y*44];
    const lines=nodes.flatMap(n=>n.req.map(([rid])=>{
     const a=pos(NODE[rid]),b=pos(n);
     const open=(ex.talent[rid]||0)>0;
@@ -12942,7 +12991,7 @@ function renderDetail(){
      '<span class="rk">'+r+'/'+n.max+'</span></button>';
    }).join('');
    return '<div class="branch '+br.id+'"><div class="bhead">'+br.name+' '+spentBr+'/'+maxBr+'</div>'+
-    '<div class="tree"><svg viewBox="0 0 168 252" preserveAspectRatio="none">'+lines+'</svg>'+
+    '<div class="tree" style="height:284px"><svg viewBox="0 0 168 284" preserveAspectRatio="none">'+lines+'</svg>'+
     btns+'</div></div>';
   }).join('');
   const n=NODE[selNode]||NODES[0];
@@ -16175,7 +16224,7 @@ const GUIDE_HTML=
  '<p><b>5. Vùng chỉ huy:</b> lính đứng gần tướng của mình được cộng Công/Thủ và hồi máu; tướng gục thì cả đội rút. Cuối lượt, lính chưa di chuyển tự chạy về quanh tướng — trên đường về thấy kèo có lợi (khắc hệ, dứt điểm được, phản đòn thấp) sẽ tự đánh luôn, bị khắc thì không đánh bừa. Lính lệnh ⚔ Battle cũng chỉ tự đánh kèo có lợi.</p>'+
  '<p><b>6. Khắc chế:</b> Bộ ▶ Thương ▶ Kỵ ▶ Bộ, Cung ▶ Mưu, cận chiến áp sát ▶ Cung… Đánh đúng hệ mạnh hơn hẳn, bị khắc yếu đi rõ.</p>'+
  '<p><b>7. Bẫy & viện binh:</b> xem thanh <b>👁 Trinh sát</b> lúc chuẩn bị — dấu hiệu trên bản đồ báo trước phục binh, đá lăn, viện binh. Giữ cầu/điểm cao/điểm dầu để phản đòn.</p>'+
- '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (mỗi tướng 4 skill + 1 bị động: skill gốc, skill nhánh, skill chuyển chức lần 1 ở Lv10, ULT chuyển chức lần 2 ở Lv20).</p>'+
+ '<p><b>8. Lên cấp:</b> Lv10 chuyển chức lần 1, Lv20 lần 2, Lv30 tối đa. Mỗi cấp +1 điểm nâng <b>cây kỹ năng</b> trong mục ! của tướng (mỗi tướng 4 skill + 1 bị động: skill gốc, skill nhánh, skill chuyển chức lần 1 ở Lv10, ULT chuyển chức lần 2 ở Lv20). ♻ Map đã qua, chơi lại chỉ nhận 20% EXP (chống farm).</p>'+
  '<p><b>9. Máu thang 10:</b> mọi đội tối đa 10 HP. Trang bị không tăng máu vượt 10.</p>'+
  '<p><b>10. Lưu / tải giữa trận:</b> mở menu ☰ trong trận → <b>💾 Lưu giữa trận</b> để chốt một điểm (vị trí, máu, MP, lượt, vàng, đội hình); đánh tiếp không ưng thì <b>↩ Tải lại điểm đã lưu</b>. Game cũng tự lưu liên tục — thoát ra vào lại bấm <b>Tiếp tục</b> ở màn đầu là về đúng chương/lượt đang đánh.</p>'+
  '<h4>🧭 Ký hiệu vòng menu</h4>'+
@@ -27457,7 +27506,7 @@ var D={
 "lượt":"turns","không bị phản đòn":"no counterattack","giảm Công":"−ATK","phá Thủ":"−DEF",
 "tăng Thủ":"DEF up","tăng Công":"ATK up","Kỹ Năng":"Skills","Sức Mạnh":"Strength",
 "Nhãn Lực":"Keen Eye","Phá Thế":"Break Formation","Thần Hành":"Godspeed","Uy Nghiêm":"Authority",
-"Vùng Rộng":"Wide Aura","Hồi Quân":"Restore Army","Hành Quân":"Forced March","Kỹ Năng Nhánh · Chiến":"Branch Skill · Combat",
+"Vùng Rộng":"Wide Aura","Hồi Quân":"Restore Army","Hành Quân":"Forced March","Thiết Cốt":"Iron Bones","Huyết Chiến":"Bloodlust","Đoạn Mệnh":"Executioner","Đơn Đấu":"Duelist","Khoái Kiếm":"Swift Blade","Bất Khuất":"Undying","Thiết Bích":"Shield Wall","Cổ Vũ":"Inspiration","Kỷ Luật":"Discipline","Quân Y":"Field Medic","Kinh Nghiệm":"Experience","Linh Khí":"Mana Flow","Tướng +":"General +","Thủ.":"DEF.","Tướng còn ≤5 máu: đòn thường +":"At ≤5 HP, normal attacks +","sát thương.":"damage.","Đánh địch còn ≤3 máu: +":"Vs enemies at ≤3 HP: +","sát thương dứt điểm.":"finishing damage.","Đánh tướng địch +":"Vs enemy generals +","sát thương, +":"damage, +","% chí mạng.":"% critical.","Tướng +8% chí mạng.":"General +8% critical.","Đầu lượt tướng hồi ":"At turn start, general heals "," máu.":" HP.","Lính của tướng +":"Your troops +","Lính của tướng +6% chí mạng.":"Your troops +6% critical.","Lính khắc địch mạnh thêm +":"Troop counter bonus +","%; bị khắc nhẹ đi ":"%; countered penalty reduced ","%.":"%.","Đầu lượt lính trong vùng chỉ huy hồi thêm ":"At turn start, troops in the aura heal +","Tướng nhận +":"General gains +","% EXP.":"% EXP.","Đầu lượt tướng hồi thêm ":"At turn start, general regains +"," MP.":" MP.","Kỹ Năng Nhánh · Chiến":"Branch Skill · Combat",
 "Kỹ Năng Chuyển Chức 1 · Chiến":"Class Change 1 Skill · Combat","Kỹ Năng Nhánh · Huy":"Branch Skill · Command","Kỹ Năng Chuyển Chức 1 · Huy":"Class Change 1 Skill · Command",
 "ULT Chuyển Chức 2 · Vô Song":"Class Change 2 ULT · Peerless","ULT Chuyển Chức 2 · Đại Thống Soái":"Class Change 2 ULT · Grand Commander","Điểm Năng Khiếu:":"Talent Points:",
 "Điểm Năng Khiếu":"Talent Points","chưa dùng":"unused","đã dùng":"used","còn thiếu":"still needs",
@@ -27465,7 +27514,7 @@ var D={
 "Kháng":"Resistance","Né":"Dodge","Ô trống":"Empty slot","Unequip ra đồ về kho, vào Shop bấm Mặc để đeo lại/đổi món.":"Unequip returns the item to your bag; in the Shop, press Wear to equip or swap.",
 "Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.":"Unequip returns the item to your bag; in the Shop, press Wear to equip or swap.","Điều kiện: không cần điều kiện":"Requirement: none","Điều kiện:":"Requirement:","không cần điều kiện":"none",
 "Hết points — levels up để có thêm points":"Out of points — level up for more points","Hết điểm — lên cấp để có thêm điểm":"Out of points — level up for more points","tối đa 29 points ở Lv30":"max 29 points at Lv30","Nâng cấp (1 points)":"Upgrade (1 point)",
-"Chưa đủ điều kiện":"Requirements not met","Đã tối đa":"Maxed","Cấp tối đa":"Max level","Bị động":"Passive",
+"Chưa đủ điều kiện":"Requirements not met","Đã tối đa":"Maxed","Cấp tối đa":"Max level","Bị động":"Passive","♻ Chơi lại map đã qua chỉ nhận 20% EXP (chống farm).":"♻ Replaying a cleared map grants only 20% EXP (anti-farm).","♻ Map đã qua — chơi lại chỉ nhận 20% EXP (chống farm).":"♻ Cleared map — replaying grants only 20% EXP (anti-farm).","Map đã qua, chơi lại chỉ nhận 20% EXP (chống farm).":"Replaying a cleared map grants only 20% EXP (anti-farm).","chơi lại chỉ nhận 20% EXP":"replaying grants only 20% EXP","chống farm":"anti-farm",
 "bị động":"passive","Chiêu thức":"Techniques","Diện mạo chuyển chức — đổi hình thật:":"Class-change forms — real appearance changes:","Gốc":"Base",
 "Đại Thống":"Grand Cmdr.","Thống→Vô":"Cmdr.→Peerless","Mãnh→Đại":"Warlord→Grand","Thống 1":"Commander I",
 "Mãnh 1":"Warlord I","Lần 2:":"Second:","Chuyển chức:":"Class Change:","Hán Thất Tông Thân":"Imperial Kinsman",
