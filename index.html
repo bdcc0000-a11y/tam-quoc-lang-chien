@@ -20681,7 +20681,7 @@ function install(opts){
   if (typeof origDraw !== 'function') return false;
 
   const cfg = Object.assign({
-    mapBodyRatio: 0.98,
+    mapBodyRatio: 0.82,
     promotedBoost: 1.08
   }, opts || {});
 
@@ -20741,7 +20741,7 @@ function install(opts){
     const drawW = meta.sw * scale;
     const drawH = meta.sh * scale;
 
-    const ringY = cy + T * 0.40;
+    const ringY = cy + T * 0.08;
     const ringRx = T * 0.34;
     const now = performance.now();
     const seed = hashSeed(gen + '_' + (faction || 'p'));
@@ -22322,7 +22322,7 @@ try { install(); } catch(e){}
 
 </script>
 <script>if(window.CinematicDirector)window.CinematicDirector.install();if(window.__STORY_CUT_WRAPPED){window.__CINE_SHOW_STORY=showStory;showStory=window.__STORY_CUT_WRAPPED;}</script>
-<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.98,promotedBoost:1.08});}var im=(typeof IMG!=='undefined')&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
+<script>(function(){function go(){if(window.ClassSpritesRemastered)window.ClassSpritesRemastered.install();if(window.SpriteNormalizer)window.SpriteNormalizer.install({mapBodyRatio:0.82,promotedBoost:1.08});}var im=(typeof IMG!=='undefined')&&IMG.sprites;if(im&&im.complete&&im.naturalWidth)go();else if(im&&im.addEventListener)im.addEventListener("load",go,{once:true});else window.addEventListener("load",go,{once:true});})();</script><script>
 // ===== TEST CHỌN MAP: chương 1-10 + toàn tuyến 11-17, tướng Lv30 =====
 // Chỉ hiện sau mẹo Dễ/Thường/Khó 3-3-3. Vào thẳng chuẩn bị, vàng/điểm
 // Năng Khiếu đầy, chuyển chức mọi dạng tùy ý. Save chính bị khóa trong

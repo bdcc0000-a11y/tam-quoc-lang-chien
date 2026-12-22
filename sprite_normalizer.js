@@ -179,7 +179,7 @@ function install(opts){
 
   const cfg = Object.assign({
     // Unified visual body height on map relative to tile size T (0.98 * T = commanding & identical on all 60 heroes!)
-    mapBodyRatio: 0.98,
+    mapBodyRatio: 0.82,
     // Promoted generals (form > 0) get a subtle +8% heroic stature boost while staying uniform
     promotedBoost: 1.08
   }, opts || {});
