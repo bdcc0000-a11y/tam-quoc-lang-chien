@@ -1681,7 +1681,8 @@ async function useSkill(u){if(UI.lock||u.cd>0)return;
    .sort((a,b)=>a.hp-b.hp);
   if(!foes.length){toast('Không có địch kề bên để gầm');return;}
   await castSkill(u,foes[0]);return;}
- const range=u.genId==='huangzhong'?3:2;
+ const gf=window.__GEN_FULL&&window.__GEN_FULL[u.genId];
+ const range=(gf&&typeof gf.range==='number'&&gf.range>0)?gf.range:(u.genId==='huangzhong'?3:2);
  const targets=alive().filter(t=>t.faction==='enemy'&&dist(u,t)<=range);
  if(!targets.length){toast('Không có địch trong tầm '+range+' ô');return;}
  UI.targets=targets;UI.mode='skill';
@@ -5025,19 +5026,19 @@ window.__TUYENDAI={chapters:TD_CHAPTERS,gens:GENS,factionOf:FACTION_OF,
 
 // Dữ liệu đầy đủ 60 tướng: [id,màu,icon,kind,shape,effect,range,cd,power,biệt hiệu,thoại gia nhập,thoại địch,[hp,at,df,move,aura]]
 const GEN_FULL_ROWS=[
-['liubei','120,220,140','🌸','heal','auraAlly','heal',0,3,12,'Nhân Đức','Bị nguyện cùng chư vị cứu dân, phục hưng Hán thất.','Đừng ép Bị phải rút song kiếm!',[-2,-1,1,0,1]],
+['liubei','120,220,140','🌸','heal','auraAlly','heal',0,3,12,'Nhân Đức','Bị nguyện cùng chư vị cứu dân, phục hưng Hán thất.','Đừng ép Bị phải rút song kiếm!',[2,1,1,0,2]],
 ['guanyu','46,230,168','🐉','dragon','line','dmg',2,3,8,'Thanh Long','Quan mỗ theo đại ca, quyết không hai lòng.','Kẻ nào dám qua Thanh Long đao này!',[2,2,0,0,0]],
 ['zhangfei','255,140,60','🐯','roar','adjacentAll','atkDown',1,3,15,'Yến Nhân','Ha ha! Trương Phi ta tới, giặc nào dám tới!','Qua cầu này, hỏi xà mâu của ta trước!',[4,1,-1,0,-1]],
 ['zhaoyun','150,210,255','⚡','charge','line','knock',2,2,7,'Long Đảm','Tử Long nguyện hộ chủ, vào ra vạn quân.','Thường Sơn Triệu Tử Long ở đây!',[1,2,0,1,0]],
-['zhugeliang','255,230,150','🪭','talisman','radius','burn',2,4,6,'Ngọa Long','Lượng đã bày trận, chỉ chờ gió đông.','Bát quái trận đã mở, mời quân vào. ',[-3,1,-1,-1,1]],
-['huangzhong','255,200,90','🏹','arrowRain','single','execute',3,3,7,'Thần Tiễn','Lão tướng này còn bắn được trăm bước.','Mũi tên của lão phu không trượt!',[0,2,0,-1,0]],
+['zhugeliang','255,230,150','🪭','talisman','radius','burn',2,4,6,'Ngọa Long','Lượng đã bày trận, chỉ chờ gió đông.','Bát quái trận đã mở, mời quân vào. ',[-1,3,-1,0,1]],
+['huangzhong','255,200,90','🏹','arrowRain','single','execute',3,3,7,'Thần Tiễn','Lão tướng này còn bắn được trăm bước.','Mũi tên của lão phu không trượt!',[0,2,0,0,0]],
 ['chuthuong','190,220,160','🛡','dragon','single','shieldSelf',1,2,7,'Hộ Vệ','Chu Thương nguyện chắn đao cho chủ công.','Muốn tới chủ công, qua xác ta!',[3,0,2,-1,0]],
 ['machao','230,240,255','🐎','charge','line','atkDown',2,3,8,'Cẩm Mã Siêu','Mã Siêu Tây Lương, nguyện báo thù cho cha!','Thiết kỵ Tây Lương, ai dám chặn!',[0,2,-1,1,0]],
 ['weiyan','255,90,90','🗡','charge','single','crit',2,2,9,'Kỳ Tướng','Ngụy Diên xin đi tiên phong, đánh úp bất ngờ.','Đường Tử Ngọ này là mồ của các ngươi!',[2,2,-1,0,-1]],
-['pangtong','255,170,80','🔥','talisman','cross','burn',2,3,6,'Phượng Sồ','Phượng Sồ đã tới, liên hoàn kế sẵn sàng.','Thuyền đã xích, lửa sắp cháy! ',[-3,1,-1,-1,1]],
+['pangtong','255,170,80','🔥','talisman','cross','burn',2,3,6,'Phượng Sồ','Phượng Sồ đã tới, liên hoàn kế sẵn sàng.','Thuyền đã xích, lửa sắp cháy! ',[-3,1,-1,0,1]],
 ['fazheng','140,230,200','📜','talismanWind','radius','defDown',2,3,5,'Kỳ Mưu','Pháp Chính nguyện bày mưu đoạt Ích Châu.','Mưu này, các ngươi không phá nổi. ',[-2,0,0,0,1]],
 ['jiangwei','170,255,190','🌿','talismanWind','cross','atkDown',2,3,5,'Kế Thừa','Khương Duy nguyện nối chí thừa tướng.','Cửu phạt Trung Nguyên, bắt đầu từ đây!',[0,1,1,0,1]],
-['liaohua','200,210,170','⚔','dragon','arc','shieldAlly',1,2,6,'Lão Tướng','Liêu Hóa già rồi, vẫn xin ra trận đầu.','Lão tướng Thục Hán, chưa chịu ngã!',[2,0,2,-1,1]],
+['liaohua','200,210,170','⚔','dragon','arc','shieldSelf',1,2,6,'Lão Tướng','Liêu Hóa già rồi, vẫn xin ra trận đầu.','Lão tướng Thục Hán, chưa chịu ngã!',[2,0,2,-1,1]],
 ['zhangbao_son','255,120,70','🐅','roar','adjacentAll','knock',1,3,13,'Hổ Tử','Trương Bào con Trương Phi, xin nối nghiệp cha!','Hổ uy Yến Nhân, ai dám khinh!',[3,2,-1,0,-1]],
 ['guanxing','90,255,190','🐲','dragon','line','crit',2,3,8,'Thanh Long Nhị Thế','Quan Hưng nguyện rửa hận cho cha.','Đao này thay cha ta chém giặc!',[1,2,0,0,0]],
 ['caocao','255,215,115','👑','talisman','radius','atkDown',2,4,7,'Ngụy Vương','Thiên hạ này, chỉ Tào mỗ mới dẹp yên.','Thuận ta thì sống, nghịch ta thì chết!',[2,1,1,0,1]],
@@ -5047,17 +5048,17 @@ const GEN_FULL_ROWS=[
 ['zhangliao','150,170,255','🌊','charge','radius','atkDown',2,4,8,'Uy Chấn Tiêu Dao','Trương Liêu nguyện phá vòng vây Tiêu Dao Tân.','Tám trăm quân, phá mười vạn!',[1,2,0,1,0]],
 ['xuhuang','255,180,100','🪓','dragon','arc','defDown',1,3,8,'Đại Phủ','Từ Hoảng xin vung phủ phá trận.','Phủ này chém đứt mọi đội hình!',[2,2,0,-1,0]],
 ['zhanghe','190,160,255','🦋','talismanWind','cross','pull',2,3,5,'Xảo Biến','Trương Cáp biến trận khôn lường, xin cầm quân.','Trận pháp của ta, ngươi đoán không ra. ',[0,1,1,0,1]],
-['guojia','200,220,255','🦉','talisman','single','mpDrain',2,3,7,'Quỷ Tài','Quách Gia thân yếu, mưu thì không yếu.','Mười thắng mười bại, ta đã tính cả. ',[-4,2,-1,-1,1]],
-['xunyu','255,235,180','📖','heal','auraAlly','atkUp',0,4,3,'Vương Tá','Tuân Úc nguyện giữ hậu phương cho minh công.','Khu hổ thôn lang, mưu đã định. ',[-2,0,1,-1,1]],
+['guojia','200,220,255','🦉','talisman','single','mpDrain',2,3,7,'Quỷ Tài','Quách Gia thân yếu, mưu thì không yếu.','Mười thắng mười bại, ta đã tính cả. ',[-4,2,-1,0,1]],
+['xunyu','255,235,180','📖','heal','auraAlly','atkUp',0,4,3,'Vương Tá','Tuân Úc nguyện giữ hậu phương cho minh công.','Khu hổ thôn lang, mưu đã định. ',[-2,0,1,0,1]],
 ['simayi','180,140,255','🦅','talisman','cross','burn',2,4,6,'Trọng Đạt','Tư Mã Ý ẩn nhẫn, chờ thời cơ chín muồi.','Nhẫn một lúc, thắng cả thiên hạ. ',[-1,1,0,0,1]],
 ['dianwei','255,160,90','⚒','dragon','adjacentAll','knock',1,3,9,'Ác Lai','Điển Vi nguyện chết bảo vệ chủ công.','Song kích này, quỷ thần cũng sợ!',[5,2,-1,-1,-1]],
 ['xuchu','255,190,120','🐂','roar','adjacentAll','defDown',1,3,12,'Hổ Si','Hứa Chử sức mạnh hơn người, xin hộ chủ.','Ai dám tới gần chủ công!',[5,1,1,-1,-1]],
 ['taothuan','160,200,255','🐆','charge','line','dmg',2,2,7,'Hổ Báo Kỵ','Hổ Báo Kỵ xuất trận, không gì cản nổi.','Kỵ binh tinh nhuệ nhất thiên hạ đây!',[0,2,-1,1,0]],
-['yujin','170,200,220','📏','talismanWind','arc','shieldAlly',1,3,5,'Nghiêm Quân','Vu Cấm quân kỷ nghiêm minh, xin giữ trận.','Quân lệnh như sơn, không ai được lui!',[1,0,2,-1,1]],
+['yujin','170,200,220','📏','talismanWind','arc','shieldSelf',1,3,5,'Nghiêm Quân','Vu Cấm quân kỷ nghiêm minh, xin giữ trận.','Quân lệnh như sơn, không ai được lui!',[1,0,2,-1,1]],
 ['yuejin','255,150,110','🚩','charge','single','execute',2,2,8,'Tiên Đăng','Nhạc Tiến xin leo thành trước tiên!','Tiên đăng phá thành, theo ta!',[1,2,-1,1,-1]],
 ['sunquan','190,150,255','🌅','talismanWind','radius','atkDown',2,4,6,'Giang Đông Chi Chủ','Tôn Quyền giữ Giang Đông, quyết không hàng Tào.','Giang Đông này, ai dám xâm phạm!',[1,0,1,0,1]],
 ['sunce','255,120,100','☀','charge','line','crit',2,3,8,'Tiểu Bá Vương','Tôn Sách bá vương Giang Đông, theo ta xung trận!','Tiểu Bá Vương ở đây, tránh đường!',[1,2,-1,1,0]],
-['lusu','200,235,200','🍵','heal','auraAlly','shieldAlly',0,4,8,'Đông Ngô Mưu Chủ','Lỗ Túc nguyện liên minh kháng Tào.','Tháp thượng đối, thiên hạ chia ba. ',[-2,0,1,-1,1]],
+['lusu','200,235,200','🍵','heal','auraAlly','shieldAlly',0,4,8,'Đông Ngô Mưu Chủ','Lỗ Túc nguyện liên minh kháng Tào.','Tháp thượng đối, thiên hạ chia ba. ',[-2,0,1,0,1]],
 ['lumeng','240,240,220','📚','charge','single','defDown',2,3,7,'Bạch Y','Lã Mông áo trắng qua sông, bất ngờ tập kích.','Sĩ biệt ba ngày, phải nhìn bằng con mắt khác!',[0,1,1,1,1]],
 ['luxun','255,140,70','🔥','talisman','cross','burn',2,4,7,'Hỏa Thiêu Liên Doanh','Lục Tốn trẻ tuổi, xin dùng hỏa công.','Liên doanh bảy trăm dặm, cháy! ',[-2,2,-1,0,1]],
 ['taishici','255,210,130','🎯','arrowRain','cross','dmg',2,3,6,'Thần Tiễn Giang Đông','Thái Sử Từ cung tên song toàn, xin ra trận.','Tên ta bắn ra, không quay đầu!',[1,2,0,0,0]],
@@ -5078,10 +5079,10 @@ const GEN_FULL_ROWS=[
 ['madeng','230,200,160','🏜','charge','arc','atkDown',2,3,7,'Tây Lương Thái Thú','Mã Đằng giữ Tây Lương, thiết kỵ sẵn sàng.','Thiết kỵ Tây Lương, giẫm nát quân địch!',[1,1,1,0,0]],
 ['hansui','210,190,160','🦊','talismanWind','cross','pull',3,3,5,'Cửu Khúc','Hàn Toại chín khúc mưu sâu, khó lường.','Mưu của lão phu, ngươi không đoán nổi. ',[0,0,1,-1,1]],
 ['liubiao','200,220,180','🏞','heal','auraAlly','heal',0,4,10,'Kinh Châu Mục','Lưu Biểu giữ Kinh Châu, an dân là trọng.','Kinh Châu này, không ai cướp được. ',[0,-1,1,-1,1]],
-['zhangjiao','255,220,80','☯','talisman','radius','burn',2,4,7,'Thiên Công','Trời xanh đã chết, trời vàng sẽ lập!','Thái bình yêu thuật, sét đánh quân triều đình! ',[-2,2,-1,-1,1]],
-['zhangbao','255,210,90','⚡','talisman','single','stun',2,3,7,'Địa Công','Trương Bảo địa công, gọi sét đánh địch.','Bùa vàng này, trời cũng phải nghe! ',[0,1,0,-1,1]],
+['zhangjiao','255,220,80','☯','talisman','radius','burn',2,4,7,'Thiên Công','Trời xanh đã chết, trời vàng sẽ lập!','Thái bình yêu thuật, sét đánh quân triều đình! ',[-2,2,-1,0,1]],
+['zhangbao','255,210,90','⚡','talisman','single','stun',2,3,7,'Địa Công','Trương Bảo địa công, gọi sét đánh địch.','Bùa vàng này, trời cũng phải nghe! ',[0,1,0,0,1]],
 ['zhangliang','255,230,140','🌪','talismanWind','cross','knock',2,3,6,'Nhân Công','Trương Lương nhân công, gió lốc cuốn quân.','Gió nổi lên, đội hình địch tan! ',[-1,1,0,0,1]],
-['kongrong','220,230,200','🍐','talismanWind','single','mpDrain',2,3,5,'Bắc Hải','Khổng Dung nhân nghĩa, nguyện cứu Bắc Hải.','Nhân nghĩa thắng bạo tàn. ',[-2,0,0,-1,1]],
+['kongrong','220,230,200','🍐','talismanWind','single','mpDrain',2,3,5,'Bắc Hải','Khổng Dung nhân nghĩa, nguyện cứu Bắc Hải.','Nhân nghĩa thắng bạo tàn. ',[-2,0,0,0,1]],
 ['taoqian','220,210,180','🕊','heal','auraAlly','shieldAlly',0,4,9,'Từ Châu Mục','Đào Khiêm già rồi, nguyện nhường Từ Châu cho người hiền.','Từ Châu dân lành, đừng hại họ. ',[-1,-1,1,-1,1]],
 ['chudu','255,150,90','🌊','talisman','radius','burn',2,3,8,'Chu Lang','Chu Du Đông Ngô, hỏa thiêu liên doanh.','Gió đông đã nổi, thuyền Tào cháy! ',[-1,2,0,0,1]],
 ['ganning','255,190,100','🔔','charge','line','drain',2,3,7,'Cẩm Phàm Tặc','Cam Ninh trăm kỵ kiếp doanh, chuông reo tới đâu địch tan tới đó.','Nghe tiếng chuông là biết Cam Ninh tới!',[0,2,-1,1,-1]],
@@ -11771,7 +11772,7 @@ const SK8={
  liubei:{name:'Nhân Đức Hồi Xuân',kind:'heal',mp:3,
   desc:'Hồi 3 HP +2 Thủ, giải choáng cho quân ta trong vùng chỉ huy'},
  guanyu:{name:'Thanh Long Tuyệt Trảm',kind:'dragon',mp:3,range:2,
-  desc:'Chém Thanh Long tầm 2: mục tiêu 5 HP, địch kề bên 3 HP, hất lùi 1 ô'},
+  desc:'Chém Thanh Long tầm 2: mục tiêu 4 HP, địch kề bên 2 HP, hất lùi 1 ô'},
  zhangfei:{name:'Hổ Gầm Trường Bản',kind:'roar',mp:3,
   desc:'Gầm chấn động quanh mình: lính kề bên 4 HP (tướng 2 HP), choáng giảm Công 2 lượt'},
  zhangbao:{name:'Địa Công Lôi Phù',kind:'talisman',mp:0,range:2,
@@ -11957,7 +11958,7 @@ castSkill=async function(u,def,extra){
    dealDamage(t,dmg);t.atkDown=2;
    addFloat(t.x,t.y,'-'+dmg+' 💫','#ffb03a');}
  }else if(d.kind==='dragon'){
-  for(const t of targets){const dmg=t===def?5:3;
+  for(const t of targets){const dmg=t===def?4:2;
    dealDamage(t,dmg);addFloat(t.x,t.y,'-'+dmg,'#5ff2c0');}
  }else{
   for(const t of targets){
@@ -12768,9 +12769,6 @@ function enemyTalent(gen){
  if(_enemyCache[key])return _enemyCache[key];
  const role=(GENS[gen]&&GENS[gen].role)||'war';
  const combatFirst=['war','cav','arc','navy'].includes(role);
- // TINA 2026-12-22: địch chỉ cộng MỘT nhánh theo vai như tướng người chơi,
- // ưu tiên đường tới ULT (đặt ULT ngay sau nút điều kiện) để boss Lv20
- // chắc chắn mở ULT chuyển chức 2, không rải điểm sang nhánh kia.
  const prio=combatFirst
   ?['atk','sk2','ironbone','crit','sk3','move','counter','bloodlust','execute','warlord','duelist','swiftstrike','undying']
   :['aura','ck2','shieldwall','radius','ck3','troopMove','heal','medic','inspire','marshal','discipline','xpGain','mpFlow'];
@@ -14149,8 +14147,15 @@ function skillDef(gen,slot){
  return{slot,name:t[0],shape:t[1],effect:t[2],fx:t[3],range:t[4],
   mp:t[5],cd:t[6],amt:t[7],node:SLOT_NODE[slot]};
 }
+function tierBonus(d){
+ if(!d||!d.slot||d.effect==='summon')return 0;
+ const isSup=['heal','shield','atkUp','cleanse'].includes(d.effect);
+ if(d.slot==='ultC'||d.slot==='ultK')return isSup?1:2;
+ if(d.slot==='c3'||d.slot==='k3')return 1;
+ return 0;
+}
 function descOf(d,rank){
- const amt=d.amt+Math.max(0,(rank||1)-1);
+ const amt=d.amt+tierBonus(d)+Math.max(0,(rank||1)-1);
  const cd=Math.max(2,d.cd-((rank||1)>=3?1:0));
  return SHAPE_TXT[d.shape]+' · '+EFF_TXT[d.effect]+
   (d.effect==='summon'?' ('+amt+' đội)':' '+amt)+
@@ -14369,7 +14374,8 @@ function freeAdjacent(x,y,unit){
   if(!dx&&!dy)continue;
   const nx=x+dx,ny=y+dy;
   if(nx<0||ny<0||nx>=W||ny>=H||occ.has(nx+','+ny))continue;
-  if(MAP[ny][nx]==='~')continue;
+  const tt=MAP[ny]&&MAP[ny][nx];
+  if(tt==='~'||tt==='m'||tt==='w')continue;
   cands.push([nx,ny]);
  }
  return cands[0]||null;
@@ -14382,7 +14388,7 @@ async function moveUnitTo(u,x,y){
 }
 async function castTreeSkill(u,d,def){
  const rank=(talentOfUnit(u)[d.node]||1);
- const amt=d.amt+Math.max(0,rank-1)+
+ const amt=d.amt+tierBonus(d)+Math.max(0,rank-1)+
   (passiveOf(u)&&passiveOf(u).type==='skillDmg'&&
    !['heal','shield','atkUp','cleanse','summon'].includes(d.effect)?1:0);
  const cd=Math.max(2,d.cd-(rank>=3?1:0));
@@ -14461,12 +14467,13 @@ async function castTreeSkill(u,d,def){
  }
  await fxP;
  cut.style.display='none';
- // hất lùi / kéo về sau khi VFX chạm
+ // hất lùi / kéo về sau khi VFX chạm (chặn nước, núi và tường thành)
  if((d.effect==='knock'||d.effect==='pull')&&def&&!def.dead){
   const dx=d.effect==='knock'?Math.sign(def.x-u.x):Math.sign(u.x-def.x);
   const dy=d.effect==='knock'?Math.sign(def.y-u.y):Math.sign(u.y-def.y);
   const nx=def.x+dx,ny=def.y+dy;
-  if((dx||dy)&&nx>=0&&ny>=0&&nx<W&&ny<H&&!unitAt(nx,ny)&&MAP[ny][nx]!=='~')
+  const nt=MAP[ny]&&MAP[ny][nx];
+  if((dx||dy)&&nx>=0&&ny>=0&&nx<W&&ny<H&&!unitAt(nx,ny)&&nt!=='~'&&nt!=='m'&&nt!=='w')
    await moveUnitTo(def,nx,ny);
  }
  if(u.faction==='player'&&typeof grantXp==='function')
@@ -14502,7 +14509,7 @@ confirmBar.style.cssText='position:absolute;left:6px;right:6px;bottom:8px;z-inde
 try{$('scr-battle').appendChild(confirmBar);}catch(e){}
 function amtOf(u,d){
  const rank=(talentOfUnit(u)[d.node]||1);
- return d.amt+Math.max(0,rank-1)+
+ return d.amt+tierBonus(d)+Math.max(0,rank-1)+
   (passiveOf(u)&&passiveOf(u).type==='skillDmg'&&
    !['heal','shield','atkUp','cleanse','summon'].includes(d.effect)?1:0);
 }
@@ -14539,8 +14546,8 @@ function showConfirm(u,slot,d,target,pool){
   '<div style="display:flex;gap:8px;margin-top:8px">'+
   '<button id="skOk" style="flex:1;min-height:46px;border-radius:11px;border:2px solid #ffe9a8;'+
   'background:linear-gradient(180deg,#b8860b,#8a5f06);color:#fff;font-weight:900;font-size:16px;font-family:inherit">✓ OK — Xuất skill</button>'+
-  '<button id="skCancel" style="flex:0 0 104px;min-height:46px;border-radius:11px;border:1.5px solid #cfd3ee;'+
-  'background:rgba(20,20,50,.7);color:#fff;font-weight:800;font-size:15px;font-family:inherit">✕ Hủy</button></div>';
+  '<button id="skCancel" style="flex:0 0 104px;min-height:46px;border-radius:11px;border:1.5px solid #c9a24d;'+
+  'background:rgba(36,24,14,.92);color:#f3e2bc;font-weight:800;font-size:15px;font-family:inherit">✕ Hủy</button></div>';
  confirmBar.style.display='block';
  document.getElementById('skOk').onclick=async()=>{
   const cs=confirmState;hideConfirm();pickState=null;
@@ -14567,16 +14574,21 @@ function chooseSkill(u,slot){
  sheet.style.display='none';hideConfirm();
  if(slot==='base'){
   const info=skillInfoFor(u),kind=info.kind;
-  if(kind==='heal'){
-   const allies=alive().filter(t=>t.faction===u.faction&&dist(t,u)<=u.aura);
+  const gf=window.__GEN_FULL&&window.__GEN_FULL[u.genId];
+  if(kind==='heal'||(gf&&gf.shape==='auraAlly')){
    showConfirm(u,'base',null,null,null);return;
   }
-  if(kind==='roar'){
-   const foes=alive().filter(t=>t.faction!==u.faction&&dist(t,u)<=1);
-   if(!foes.length){toast('Không có địch kề bên để gầm');try{panelUnit(u);}catch(e){}return;}
+  if(gf&&gf.shape==='auraFoe'){
+   const foes=alive().filter(t=>t.faction!==u.faction&&dist(t,u)<=u.aura);
+   if(!foes.length){toast('Không có địch trong vùng chỉ huy');try{panelUnit(u);}catch(e){}return;}
    showConfirm(u,'base',null,foes[0],null);return;
   }
-  const range=u.genId==='huangzhong'?3:2;
+  if(kind==='roar'||(gf&&gf.shape==='adjacentAll')){
+   const foes=alive().filter(t=>t.faction!==u.faction&&dist(t,u)<=1);
+   if(!foes.length){toast('Không có địch kề bên');try{panelUnit(u);}catch(e){}return;}
+   showConfirm(u,'base',null,foes[0],null);return;
+  }
+  const range=(gf&&typeof gf.range==='number'&&gf.range>0)?gf.range:(u.genId==='huangzhong'?3:2);
   const pool=alive().filter(t=>t.faction!==u.faction&&dist(u,t)<=range);
   if(!pool.length){toast('Không có địch trong tầm '+range+' ô');try{panelUnit(u);}catch(e){}return;}
   startPick(u,'base',null,pool);return;
@@ -14625,35 +14637,35 @@ function showSkillList(u){
  const list=unlockedSkills(u),pass=passiveOf(u);
  sheet.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
   '<b style="color:#ffe9a8;font-size:16px">✦ Kỹ năng của '+esc(u.name)+'</b>'+
-  '<span style="font-size:12px">MP '+u.mp+'/'+(u.maxMp||u.mp)+'</span>'+
+  '<span style="font-size:12px;color:#f3dfb0">MP '+u.mp+'/'+(u.maxMp||u.mp)+'</span>'+
   '<button id="skClose" style="margin-left:auto;width:36px;height:36px;border-radius:50%;'+
-  'border:1.5px solid #e8d9a0;background:rgba(20,20,50,.55);color:#ffe9b0">✕</button></div>'+
+  'border:1.5px solid #c9a24d;background:rgba(36,24,14,.88);color:#ffe9b0">✕</button></div>'+
   (pass?'<div style="font-size:12.5px;color:#b7f28a;margin:4px 0">🌿 Bị động <b>'+
    esc(pass.name)+'</b>: '+esc(pass.desc)+'</div>':
-   '<div style="font-size:12.5px;color:#dfe3ff;margin:4px 0">Mở nút Kỹ Năng III trong cây (mục !) để có bị động đặc trưng.</div>')+
+   '<div style="font-size:12.5px;color:#d6c39c;margin:4px 0">Mở nút Kỹ Năng III trong cây (mục !) để có bị động đặc trưng.</div>')+
   list.map(s=>{
    const cd=cdLeft(u,s.slot);
    const locked=!s.unlocked;
    const dis=locked||cd>0||(u.mp||0)<s.mp;
    const nodeName=s.slot==='base'?'có sẵn từ đầu':
-    ({c2:'nút Kỹ Năng II · Chiến',c3:'nút Kỹ Năng III · Chiến',
-      c4:'nút Kỹ Năng IV · Chiến (Lv7)',ultC:'ULT vàng nhánh Chiến (Lv10)',
-      k2:'nút Kỹ Năng II · Huy',k3:'nút Kỹ Năng III · Huy',
-      k4:'nút Kỹ Năng IV · Huy (Lv7)',ultK:'ULT vàng nhánh Chỉ Huy (Lv10)'}[s.slot]);
+    ({c2:'nút Kỹ Năng II · Chiến',c3:'nút Kỹ Năng III · Chiến (Lv10)',
+      c4:'nút Kỹ Năng IV · Chiến',ultC:'ULT vàng nhánh Chiến (Lv20)',
+      k2:'nút Kỹ Năng II · Huy',k3:'nút Kỹ Năng III · Huy (Lv10)',
+      k4:'nút Kỹ Năng IV · Huy',ultK:'ULT vàng nhánh Chỉ Huy (Lv20)'}[s.slot]);
    return '<button data-slot="'+s.slot+'" '+(dis?'disabled':'')+
     ' style="display:block;width:100%;text-align:left;margin:5px 0;padding:8px 10px;'+
-    'border-radius:11px;border:1.5px solid '+(s.slot.startsWith('ult')?'#ffd873':'#cfd3ee')+';'+
-    'background:'+(locked?'rgba(40,40,60,.55)':'rgba(30,32,80,.75)')+';color:#fff;'+
-    (dis?'opacity:.5;':'')+'font-family:inherit">'+
+    'border-radius:11px;border:1.5px solid '+(s.slot.startsWith('ult')?'#ffd873':'rgba(208,162,74,.65)')+';'+
+    'background:'+(locked?'rgba(26,18,12,.72)':'linear-gradient(180deg,rgba(56,38,20,.92),rgba(32,21,11,.96))')+';color:#f8edd2;'+
+    (dis?'opacity:.55;':'')+'font-family:inherit">'+
     (window.SkillIcons?'<span style="float:left;margin:1px 9px 2px 0;'+(locked?'filter:grayscale(.85) brightness(.5)':'')+'">'+SkillIcons.iconSpan(SkillIcons.resolveSkill(s,u.genId).key,34)+'</span>':'')+
     '<b style="color:#ffe9a8">'+(locked?'🔒 ':'')+esc(s.name)+'</b>'+
     (s.rank>1?' <span style="color:#8fe388">cấp '+s.rank+'</span>':'')+
-    ' <span style="float:right;font-size:12px">'+s.mp+' MP'+
+    ' <span style="float:right;font-size:12px;color:#ffd873">'+s.mp+' MP'+
     (cd>0?' · hồi '+cd+' lượt':'')+'</span><br>'+
-    '<span style="font-size:12px;color:#e8eaff">'+esc(s.desc)+'</span><br>'+
-    '<span style="font-size:11px;color:#ffd873">Mở ở: '+nodeName+'</span></button>';
+    '<span style="font-size:12px;color:#e8dcc0">'+esc(s.desc)+'</span><br>'+
+    '<span style="font-size:11px;color:#e0b860">Mở ở: '+nodeName+'</span></button>';
   }).join('')+
-  '<div style="font-size:11.5px;color:#dfe3ff">Cộng điểm cây kỹ năng ở mục ! của tướng · tẩy điểm 300 vàng để đổi nhánh.</div>';
+  '<div style="font-size:11.5px;color:#cbb78e">Cộng điểm cây kỹ năng ở mục ! của tướng · tẩy điểm 300 vàng để đổi nhánh.</div>';
  sheet.style.display='block';
  document.getElementById('skClose').onclick=()=>{sheet.style.display='none';
   try{panelUnit(u);}catch(e){}}; // đóng danh sách: vòng menu hiện lại
@@ -14661,6 +14673,8 @@ function showSkillList(u){
   b.onclick=()=>chooseSkill(u,b.dataset.slot);
  });
 }
+const _startBattleSkillHide=typeof startBattle==='function'?startBattle:null;
+if(_startBattleSkillHide){startBattle=function(){sheet.style.display='none';hideConfirm();pickState=null;return _startBattleSkillHide.apply(this,arguments);};}
 
 // ---------- móc castSkill/useSkill/AI ----------
 const _castSkillTree=castSkill;
@@ -23184,7 +23198,7 @@ function buildMap2Props(){
   add('wheat_field', 11.5, 58.5, 1.15); add('wheat_field', 13.0, 59.8, 1.12, true);
   add('wheat_field', 28.0, 58.5, 1.15, true); add('wheat_field', 26.8, 60.0, 1.12);
   add('river_dock', 14.5, 49.4, 1.05); add('river_dock', 25.5, 49.4, 1.05, true);
-  add('small_boat', 16.2, 49.8, 0.92); add('small_boat', 23.8, 49.6, 0.92, true);
+  add('small_boat', 16.2, 48.9, 0.92); add('small_boat', 23.8, 48.9, 0.92, true);
   for (const [wx, wy] of [[7,47],[12,50],[17,47],[23,50],[28,47],[33,50]]) add('willow_tree', wx, wy, 1.02, wx > 20);
   for (const [bx, by] of [[5,54],[7,55],[5,43],[34,43],[35,54]]) add('bamboo_grove', bx, by, 1.05, bx > 20);
   add('treasure_chest', 6, 53, 1.0); add('treasure_chest', 33, 44, 1.0, true);
@@ -27753,7 +27767,31 @@ window.__I18N={get lang(){return lang;},tr:trText};
 
 </script>
 <script>
-// AUDIT 2026-12-22: nut Quay lai Danh Tuong Luc dinh day, khong phai cuon het trang dai
-(function(){var st=document.createElement('style');st.textContent='#btnRosterBack{position:sticky!important;bottom:12px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.55)}';document.head.appendChild(st);})();
+// AUDIT 2026-12-22: UI/UX polish (Roster back footer, EN 2-line logo, Settings button match, Ch1 scoutSign)
+(function(){
+ var st=document.createElement('style');
+ st.textContent=
+  '#scr-roster{padding-bottom:76px!important}'+
+  '#btnRosterBack{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;'+
+   'bottom:calc(10px + env(safe-area-inset-bottom))!important;width:min(360px,calc(100% - 28px))!important;'+
+   'z-index:40!important;box-shadow:0 8px 24px rgba(0,0,0,.75)!important;display:none!important}'+
+  '#scr-roster.on #btnRosterBack{display:block!important}'+
+  'html[lang="en"] #gameLogo,html[lang="en"] #scr-title h1{'+
+   'font-size:clamp(24px,7.2vw,31px)!important;line-height:1.15!important;'+
+   'max-width:340px!important;margin-left:auto!important;margin-right:auto!important}'+
+  '#btnSettings{height:40px!important;min-height:40px!important;padding:6px 12px!important;'+
+   'border-radius:11px!important;font-size:13px!important;font-weight:700!important;'+
+   'color:#ebd9b0!important;background:rgba(24,17,11,0.90)!important;'+
+   'border:1px solid rgba(208,162,74,0.5)!important;box-shadow:0 4px 12px rgba(0,0,0,0.45)!important}'+
+  '#skillConfirm{background:linear-gradient(180deg,rgba(28,20,13,.98),rgba(14,10,7,.99))!important;'+
+   'border-color:#d8ae52!important;color:#f8edd2!important}';
+ document.head.appendChild(st);
+ try{
+  if(window.__TUYENDAI&&window.__TUYENDAI.chapters){
+   var ch1=window.__TUYENDAI.chapters.find(function(c){return c.route==='common'&&c.pos===1;});
+   if(ch1&&!ch1._scoutSign)ch1._scoutSign='Trinh sát: Quân Khăn Vàng giữ đầu cầu bắc Vườn Đào — giữ đội hình vượt cầu gỗ, cẩn thận quân mai phục hai bên rừng!';
+  }
+ }catch(e){}
+})();
 </script>
 </body></html>
