@@ -27300,13 +27300,13 @@ var AMB610_NAMES={xuchu:'Hứa Chử',dianwei:'Điển Vi',taishici:'Thái Sử 
  taonhan:'Tào Nhân',hahoudon:'Hạ Hầu Đôn',lusu:'Lỗ Túc',buzhi:'Bộ Chất',
  yujin:'Vu Cấm',yuejin:'Nhạc Tiến',pangtong:'Bàng Thống',jiangwei:'Khương Duy',
  fazheng:'Pháp Chính',liaohua:'Liêu Hóa',guanxing:'Quan Hưng',zhangbao_son:'Trương Bào',
- guojia:'Quách Gia',xunyu:'Tuân Úc',taothuan:'Tào Thuần',huangzhong:'Hoàng Trung',weiyan:'Ngụy Diên',liubei:'Lưu Bị',zhangfei:'Trương Phi'};
+ guojia:'Quách Gia',xunyu:'Tuân Úc',taothuan:'Tào Thuần',huangzhong:'Hoàng Trung',weiyan:'Ngụy Diên',liubei:'Lưu Bị',zhangfei:'Trương Phi',sunce:'Tôn Sách'};
 var AMB610_ROUTES={
  shu:{6:['xuchu','dianwei','taishici','huanggai'],7:['xiahouyuan','zhanghe','dingfeng','chengpu'],
       8:['taonhan','hahoudon','lusu','buzhi'],9:['lusu','buzhi','taonhan','yujin'],
       10:['yujin','yuejin','lusu','dingfeng']},
  wei:{6:['pangtong','jiangwei','dingfeng','chengpu'],7:['huangzhong','weiyan','dingfeng','buzhi'],
-      8:['liubei','zhangfei','lusu','dingfeng'],9:['fazheng','liaohua','lusu','dingfeng'],
+      8:['liubei','zhangfei','sunce','taishici'],9:['fazheng','liaohua','lusu','dingfeng'],
       10:['lusu','buzhi','chengpu','dingfeng']},
  wu:{6:['pangtong','jiangwei','xuchu','dianwei'],7:['guanxing','zhangbao_son','guojia','xunyu'],
      8:['liaohua','guanxing','taothuan','yuejin'],9:['fazheng','liaohua','taothuan','yuejin'],
@@ -28854,32 +28854,33 @@ window.__TROOP_ALLOC={alloc:ALLOC,listOf:listOf,curList:curList,paintPrep:paintP
 })();
 </script>
 <script>
-// ===== THÊM 3 ĐẠO ĐỊCH/MAP 6-10 BA PHE (TINA bổ sung 2026-12-23) =====
-// Mỗi map 6-10 của Thục/Ngụy/Ngô thêm đúng 3 đạo địch (1 đạo/chặng, giữ
+// ===== THÊM 3 ĐẠO ĐỊCH/CHẶNG MAP 6-10 BA PHE (TINA chốt 2026-12-23) =====
+// Mỗi map 6-10 của Thục/Ngụy/Ngô thêm đúng 9 đạo địch (3 đạo/chặng, giữ
 // hai cánh), tướng đúng phe địch của chặng đó, không trùng tướng sẵn có/
 // phục kích/gia nhập trong map. Cấp theo map: map 6 Lv13-14, map 7
 // Lv15-16, map 8-10 địch phụ Lv15-18 (boss Lv20 giữ nguyên, cấp đọc từ
 // hệ enemyLevel theo vị trí trong _triCfg). Bố trí sẵn trên map hai cánh,
 // không chồng ô địch/lính, không chặn đường giữa; trinh sát ghi rõ tên.
-// Trước: 12 đạo chính + 4 phục kích = 16 đạo/map. Sau: 15 + 4 = 19.
+// Trước: 12 đạo chính + 4 phục kích = 16 đạo/map. Sau: 21 + 4 = 25 đạo/map
+// (chặng 1: 3+3, chặng 2: 4+3, chặng 3: 3+2 viện+3, phục kích 4).
 (function(){
 'use strict';
 var EXTRA={
- shu:{6:[['guojia','enemy',10,70],['chengpu','third',29,40],['xunyu','enemy',10,16]],
-      7:[['taothuan','enemy',29,70],['buzhi','enemy',10,40],['taishici','enemy',29,16]],
-      8:[['hansui','enemy',10,70],['chengpu','third',29,40],['yuejin','enemy',10,16]],
-      9:[['taishici','enemy',29,70],['xuchu','third',10,40],['lingtong','enemy',29,16]],
-      10:[['taothuan','enemy',10,70],['huaxiong','third',29,40],['zhanghe','enemy',10,16]]},
- wei:{6:[['fazheng','enemy',29,70],['buzhi','third',10,40],['zhugeliang','enemy',29,16]],
-      7:[['lumeng','enemy',10,70],['guanxing','third',29,40],['lusu','enemy',10,16]],
-      8:[['chuthuong','enemy',29,70],['chengpu','third',10,40],['liaohua','enemy',29,16]],
-      9:[['chuthuong','enemy',10,70],['chengpu','third',29,40],['guanxing','enemy',10,16]],
-      10:[['lingtong','enemy',29,70],['huaxiong','third',10,40],['madeng','enemy',29,16]]},
- wu:{6:[['guanxing','enemy',10,70],['zhanghe','third',29,40],['zhangbao_son','enemy',10,16]],
-     7:[['simayi','enemy',29,70],['chuthuong','third',10,40],['taonhan','enemy',29,16]],
-     8:[['zhangliao','enemy',10,70],['chuthuong','third',29,40],['hahoudon','enemy',10,16]],
-     9:[['chuthuong','enemy',29,70],['yujin','third',10,40],['guanxing','enemy',29,16]],
-     10:[['zhanghe','enemy',10,70],['huaxiong','third',29,40],['taothuan','enemy',10,16]]}};
+ shu:{6:[['guojia','enemy',10,70],['chengpu','third',29,40],['xunyu','enemy',10,16],['simayi','enemy',6,66],['madeng','enemy',33,66],['chudu','third',6,36],['dingfeng','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]],
+      7:[['taothuan','enemy',29,70],['buzhi','enemy',10,40],['taishici','enemy',29,16],['huanggai','enemy',6,66],['sunshangxiang','enemy',33,66],['dianwei','third',6,36],['xuchu','third',33,36],['lusu','enemy',6,20],['madeng','enemy',33,20]],
+      8:[['hansui','enemy',10,70],['chengpu','third',29,40],['yuejin','enemy',10,16],['zhangliao','enemy',6,66],['xuhuang','enemy',33,66],['ganning','third',6,36],['chudu','third',33,36],['taothuan','enemy',6,20],['yujin','enemy',33,20]],
+      9:[['taishici','enemy',29,70],['xuchu','third',10,40],['lingtong','enemy',29,16],['lumeng','enemy',6,66],['madeng','enemy',33,66],['hahoudon','third',6,36],['xiahouyuan','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]],
+      10:[['taothuan','enemy',10,70],['huaxiong','third',29,40],['zhanghe','enemy',10,16],['xunyu','enemy',6,66],['madeng','enemy',33,66],['ganning','third',6,36],['taishici','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]]},
+ wei:{6:[['fazheng','enemy',29,70],['buzhi','third',10,40],['zhugeliang','enemy',29,16],['madeng','enemy',6,66],['hansui','enemy',33,66],['chudu','third',6,36],['taishici','third',33,36],['yuanshao','enemy',6,20],['gongsunzan','enemy',33,20]],
+      7:[['lumeng','enemy',10,70],['guanxing','third',29,40],['lusu','enemy',10,16],['madeng','enemy',6,66],['hansui','enemy',33,66],['fazheng','third',6,36],['jiangwei','third',33,36],['yuanshao','enemy',6,20],['gongsunzan','enemy',33,20]],
+      8:[['chuthuong','enemy',29,70],['chengpu','third',10,40],['liaohua','enemy',29,16],['madeng','enemy',6,66],['hansui','enemy',33,66],['ganning','third',6,36],['chudu','third',33,36],['yuanshao','enemy',6,20],['gongsunzan','enemy',33,20]],
+      9:[['chuthuong','enemy',10,70],['chengpu','third',29,40],['guanxing','enemy',10,16],['zhangbao_son','enemy',6,66],['madeng','enemy',33,66],['chudu','third',6,36],['taishici','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]],
+      10:[['lingtong','enemy',29,70],['huaxiong','third',10,40],['madeng','enemy',29,16],['hansui','enemy',6,66],['gongsunzan','enemy',33,66],['zhaoyun','third',6,36],['machao','third',33,36],['yuanshao','enemy',6,20],['liubiao','enemy',33,20]]},
+ wu:{6:[['guanxing','enemy',10,70],['zhanghe','third',29,40],['zhangbao_son','enemy',10,16],['zhugeliang','enemy',6,66],['madeng','enemy',33,66],['hahoudon','third',6,36],['xiahouyuan','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]],
+     7:[['simayi','enemy',29,70],['chuthuong','third',10,40],['taonhan','enemy',29,16],['madeng','enemy',6,66],['hansui','enemy',33,66],['fazheng','third',6,36],['jiangwei','third',33,36],['yuanshao','enemy',6,20],['gongsunzan','enemy',33,20]],
+     8:[['zhangliao','enemy',10,70],['chuthuong','third',29,40],['hahoudon','enemy',10,16],['madeng','enemy',6,66],['hansui','enemy',33,66],['fazheng','third',6,36],['zhangbao_son','third',33,36],['yuanshao','enemy',6,20],['gongsunzan','enemy',33,20]],
+     9:[['chuthuong','enemy',29,70],['yujin','third',10,40],['guanxing','enemy',29,16],['zhangbao_son','enemy',6,66],['madeng','enemy',33,66],['taonhan','third',6,36],['xiahouyuan','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]],
+     10:[['zhanghe','enemy',10,70],['huaxiong','third',29,40],['taothuan','enemy',10,16],['xunyu','enemy',6,66],['madeng','enemy',33,66],['huangzhong','third',6,36],['machao','third',33,36],['hansui','enemy',6,20],['yuanshao','enemy',33,20]]}};
 var LV={6:[13,13,14],7:[15,15,16],8:[24,25,26],9:[26,27,28],10:[28,29,29]};
 function branchOf(id){
  var role=(typeof GENS!=='undefined'&&GENS[id]&&GENS[id].role)||'war';
@@ -28890,29 +28891,30 @@ function apply(){
   chapters.forEach(function(ch){
    if(!ch||ch.route==='common'||!ch._triCfg)return;
    var cfg=ch._triCfg,rows=EXTRA[ch.route]&&EXTRA[ch.route][cfg.mapNo];
-   if(!rows||cfg._extra3)return;
-   cfg._extra3=1;
+   if(!rows||cfg._extra9)return;
+   cfg._extra9=1;
    var lists=[cfg.s1Enemies,cfg.s2Enemies,cfg.s3Enemies];
    var names=[];
    rows.forEach(function(r,i){
     var id=r[0],br=branchOf(id);
     var troops=(window.__TROOP_ALLOC?window.__TROOP_ALLOC.listOf(id,br):['bo','thuong']).slice(0,2);
+    var stage=[0,1,2,0,0,1,1,2,2][i];
     var e={id:id,x:r[2],y:r[3],troops:troops,
      form:cfg.mapNo<=7?(br==='A'?1:2):(br==='A'?4:5),
-     lv:LV[cfg.mapNo][i],faction:r[1],_extra3:1};
-    lists[i].push(e);
-    if(i===0&&ch.enemies&&!ch.enemies.some(function(x){return x.id===id;}))
+     lv:LV[cfg.mapNo][stage],faction:r[1],_extra9:1};
+    lists[stage].push(e);
+    if(stage===0&&ch.enemies&&!ch.enemies.some(function(x){return x.id===id;}))
      ch.enemies.push({id:e.id,x:e.x,y:e.y,troops:e.troops.slice(),
-      form:e.form,lv:e.lv,faction:e.faction,_extra3:1});
+      form:e.form,lv:e.lv,faction:e.faction,_extra9:1});
     if(ch.bosses&&ch.bosses.indexOf(id)<0)ch.bosses.push(id);
     names.push((GENS[id]?GENS[id].name:id));});
    ch._scoutSign=(ch._scoutSign||'')
-    +' Thêm 3 đạo địch giữ hai cánh mỗi chặng: '+names.join(', ')+'.';
+    +' Mỗi chặng thêm 3 đạo địch giữ hai cánh: '+names.join(', ')+'.';
   });
  }catch(e){try{window.__EXTRA3_ERROR=String(e&&e.message||e);}catch(_){}}
 }
 apply();
-window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra3-2312'};
+window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra9-2312'};
 })();
 </script>
 </body></html>
