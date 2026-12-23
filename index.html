@@ -27960,4 +27960,90 @@ window.__I18N={get lang(){return lang;},tr:trText};
  }catch(e){}
 })();
 </script>
-<style>#trapSigns{white-space:normal!important;word-break:break-word;max-height:84px;overflow-y:auto;line-height:1.4!important}</style></body></html>
+<style>#trapSigns{white-space:normal!important;word-break:break-word;max-height:84px;overflow-y:auto;line-height:1.4!important}</style>
+<script>
+// ===== CHƠI LẠI MAP KHÔNG TỤT LV (khách báo 2026-12-23) =====
+// Nguyên nhân: nút "Chơi lại chương" khôi phục roster từ snapshot chụp
+// TRƯỚC trận, nên EXP/Lv vừa thắng bị trả về mức cũ (Lv4 -> Lv1).
+// Vá: mọi đường chơi lại/thua-khi-chơi-lại đều gộp roster giữ mức
+// Lv/EXP cao nhất; EXP chơi lại vẫn cộng 20% như cũ. Thua lần đầu
+// (map chưa qua) giữ nguyên rollback chống farm.
+(function(){
+'use strict';
+function score(r){if(!r)return -1;var lv=Math.max(1,Math.min(30,r.level||1)),s=0;
+ for(var i=1;i<lv;i++)s+=45+12*(i-1);return Math.max(s+(r.xp||0),r.totalXp||0);}
+function clone(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return o;}}
+function mergePeak(peakRoster,peakClass){
+ if(typeof G==='undefined'||!G||!peakRoster)return;
+ G.roster=G.roster||{};G.classState=G.classState||{};
+ for(var k in peakRoster){
+  var cur=G.roster[k],peak=peakRoster[k];
+  if(!peak)continue;
+  if(!cur||score(peak)>=score(cur)){
+   var joined=!!(peak.joined||(cur&&cur.joined));
+   var strictlyHigher=!cur||score(peak)>score(cur);
+   G.roster[k]=clone(peak);G.roster[k].joined=joined;
+   if(peakClass&&peakClass[k])G.classState[k]=clone(peakClass[k]);
+   else if(strictlyHigher)delete G.classState[k];
+  }else if(peak.joined)cur.joined=true;
+ }
+ try{
+  G.pendingClass=G.pendingClass||[];
+  for(var id in G.roster){var r=G.roster[id];if(!r||!r.joined)continue;
+   var st=G.classState[id];
+   var tier=(r.level>=20&&st&&!st.tier2)?2:((r.level>=10&&!st)?1:0);
+   if(tier&&!G.pendingClass.some(function(x){return x.gen===id&&x.tier===tier;}))
+    G.pendingClass.push({gen:id,tier:tier});}
+ }catch(e){}
+}
+function isReplay(){try{return !!(window.__REPLAY_EXP&&window.__REPLAY_EXP.isReplayMap());}catch(e){return false;}}
+function retryKeepPeak(){
+ try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+ if(typeof G==='undefined'||!G)return;
+ var peakRoster=clone(G.roster||{}),peakClass=clone(G.classState||{});
+ if(G.snapshot){try{var s=JSON.parse(G.snapshot);
+  G.gold=Math.max(s.gold||0,1200);
+  G.deploy=s.deploy;G.hires=s.hires;G.inventory=s.inventory;G.flags=s.flags;
+  if(s.bodyguard)G.bodyguard=s.bodyguard;
+  if(s.route)G.route=s.route;if(s.pos)G.pos=s.pos;
+  G.roster=s.roster||G.roster;G.classState=s.classState||G.classState;
+ }catch(e){}}
+ mergePeak(peakRoster,peakClass);
+ try{if(typeof save==='function')save();}catch(e){}
+ if(typeof showPrep==='function')showPrep();
+}
+function bindRetry(){var b=document.getElementById('btnResultRetry');if(b)b.onclick=retryKeepPeak;}
+bindRetry();
+if(typeof finishBattle==='function'){
+ var _finish=finishBattle;
+ finishBattle=function(result){
+  var replay=isReplay();
+  var peakRoster=replay&&typeof G!=='undefined'&&G?clone(G.roster||{}):null;
+  var peakClass=replay&&typeof G!=='undefined'&&G?clone(G.classState||{}):null;
+  var r=_finish.apply(this,arguments);
+  try{if(!(window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active)&&
+      !(typeof TESTMAP!=='undefined'&&TESTMAP))bindRetry();}catch(e){bindRetry();}
+  if(replay&&(result==='lose'||result==='defeat'||
+     (typeof G!=='undefined'&&G&&G.phase==='defeat'))){
+   mergePeak(peakRoster,peakClass);
+   try{if(typeof save==='function')save();}catch(e){}
+  }
+  return r;
+ };
+}
+if(typeof nextAfterResult==='function'){
+ var _next=nextAfterResult;
+ nextAfterResult=function(){
+  var defeatReplay=typeof G!=='undefined'&&G&&G.phase==='defeat'&&isReplay();
+  var peakRoster=defeatReplay?clone(G.roster||{}):null;
+  var peakClass=defeatReplay?clone(G.classState||{}):null;
+  var r=_next.apply(this,arguments);
+  if(defeatReplay){mergePeak(peakRoster,peakClass);
+   try{if(typeof save==='function')save();}catch(e){}}
+  return r;
+ };
+}
+window.__REPLAY_PEAK={mergePeak:mergePeak,retry:retryKeepPeak,score:score};
+})();
+</script>
+</body></html>
