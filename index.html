@@ -27280,23 +27280,7 @@ function tick(){
 }
 setInterval(tick,700);
 window.__AMB123={AMB:AMB,tick:tick,spawn:spawn};
-// khoa map 4+
-try{
- var _next=nextAfterResult;
- nextAfterResult=function(){
-  try{var ch=curChapter();
-   if(G&&G.phase!=='defeat'&&ch&&ch.route==='common'&&ch.pos>=5&&!(G.pendingClass&&G.pendingClass.length)){
-    var t=document.getElementById('resultTitle'),x=document.getElementById('resultText'),btn=document.getElementById('btnResultNext');
-    if(t)t.textContent='🔒 Map 6 đang làm lại';
-    if(x)x.textContent='Bản chơi trước mở tới Map 5. Các chương tiếp theo sẽ mở trong bản cập nhật sau.';
-    if(btn){btn.textContent='Về màn hình đầu';btn.onclick=function(){try{show('title');}catch(e){location.reload();}};}
-    try{show('result');}catch(e){}
-    return;
-   }}catch(e){}
-  return _next.apply(this,arguments);
- };
-}catch(e){}
-})();
+// mo full map 2026-12-23 (TINA): bo khoa Map 6, thang Map 5 re phe di tiep Map 6-10
 
 // ===== Chuẩn bị lính: chỉ hình lính + nút ! chi tiết (TINA 2026-12-21) =====
 (function(){
