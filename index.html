@@ -12817,7 +12817,7 @@ function enemyLevel(gen){
  let prog=1;
  try{prog=typeof tdProgress==='function'?tdProgress():(G.chapter||1);}catch(e){}
  const ch=typeof curChapter==='function'?curChapter():null;
- try{const _ambLv=window.__AMB610_LEVELS&&ch&&window.__AMB610_LEVELS[ch.route+':'+(ch.pos+5)+':'+gen];if(_ambLv)return _ambLv;}catch(e){}
+ try{const _ambLv=window.__AMB610_LEVELS&&ch&&window.__AMB610_LEVELS[ch.route+':'+(ch.pos+5)+':'+gen];if(_ambLv)return (ch.route!=='common'&&ch.pos+5>=8)?Math.max(_ambLv,20+(ch.pos+5-8)):_ambLv;}catch(e){}
  // chương 6-10: cấp địch theo số chương thật (6-8 chung, 9-10 đầu
  // tuyến phe) để địch tăng cây + chuyển chức Lv10 như người chơi,
  // không theo region bản đồ (region nhảy 4/6/5/3/2 làm cấp tụt)
@@ -12834,11 +12834,12 @@ function enemyLevel(gen){
    ['hoangto','taothuan','xuhuang','thaimo','zhangliao','taonhan',
     'hahoudon','caocao','trinhduc2','taohong2','yujin2','yuejin2',
     'viendam','vienthuong','caolam','thuanvuquynh'].includes(gen))return 15;
-  // Map 6-7 ba phe (TINA 2026-12-22): địch Lv13-15 (map 6) /
-  // Lv15-17 (map 7), chuyển chức lần 1, cây một nhánh theo vai,
-  // liền mạch sau map 5 Lv15, trước boss Lv20 chương 8-10.
+  // Map 6-7 ba phe: địch Lv13-15 (map 6) / Lv15-17 (map 7);
+  // riêng 3 đạo boss từng chặng map 7 lên Lv20 (TINA 2026-12-23),
+  // chuyển chức lần 2 + ULT + lính ★★, cây một nhánh theo vai.
   if(ch.route!=='common'&&(num===6||num===7)){
    const cfg=ch._triCfg;
+   if(num===7&&cfg&&[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss].includes(gen))return 20;
    const foes=cfg?[...(cfg.s1Enemies||[]),...(cfg.s2Enemies||[]),
      ...(cfg.s3Enemies||[]),...(cfg.s3Wave||[])]:[];
    const hit=foes.find(e=>e.id===gen);
@@ -12846,20 +12847,21 @@ function enemyLevel(gen){
    if(hit&&hit.lv)return Math.max(lo,Math.min(hi,hit.lv));
    return lo;
   }
-  // Chương 8-10 ba phe (TINA 2026-12-22): boss chạm Lv20 hiện dạng
-  // chuyển chức lần 2, tướng địch phụ Lv15-18. Boss = tướng địch đầu
-  // danh sách chương; phụ tăng dần theo chương + vị trí trong đội địch.
+  // Map 8-10 ba phe (TINA 2026-12-23): TOÀN BỘ địch Lv20+,
+  // chuyển chức lần 2 + ULT + lính ★★; boss cao hơn hẳn:
+  // map 8 boss Lv23 / phụ Lv20-21, map 9 boss Lv25 / phụ Lv21-22,
+  // map 10 boss Lv27 / phụ Lv22-23.
   if(ch.route!=='common'&&num>=8){
    const cfg=ch._triCfg;
    const bosses=cfg?[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss]:[];
-   if(bosses.includes(gen))return 20;
+   if(bosses.includes(gen))return 20+(num-7)*2+1;
    const foes=cfg?[...(cfg.s1Enemies||[]),...(cfg.s2Enemies||[]),
      ...(cfg.s3Enemies||[]),...(cfg.s3Wave||[])]
     :[...(ch.enemies||[]),...((ch.reinforce&&ch.reinforce.list)||[])];
    const idx=foes.findIndex(e=>e.id===gen);
-   if(!cfg&&idx===0)return 20;
-   if(idx>=0)return Math.min(18,15+(num-8)+Math.min(1,idx%2));
-   return 15+(num-8);
+   if(!cfg&&idx===0)return 20+(num-7)*2+1;
+   if(idx>=0)return 20+(num-8)+(idx%2);
+   return 20+(num-8);
   }
   if(num>=6)return Math.min(MAX_LV,Math.round(1+(num-1)*1.1)+(['zhangbao','zhangjiao','lubu','yuanshao','taothuan','xiahouyuan','xuhuang','zhangliao','caocao','guanyu','liubei','lumeng','huangzhong','machao','zhaoyun','zhangfei'].includes(gen)?2:0));}
  // chỉ boss chính mới +2 cấp/mở skill cây sớm, tướng địch thường theo tiến trình
@@ -16707,7 +16709,7 @@ function applyEnemyClass(u){
  const c=enemyClassOf(u.genId);
  const prevTier=u._enemyClassApplied?(u.enemyTier||0):0;
  u._enemyClassApplied=1;
- u.enemyLevel=c.level;u.enemyBranch=c.branch;u.enemyTier=c.tier;
+ u.level=c.level;u.enemyLevel=c.level;u.enemyBranch=c.branch;u.enemyTier=c.tier;
  if(c.form&&c.title)u.title=c.title;
  if(!c.form||c.tier<=prevTier)return;
  u.classForm=c.form;
@@ -25130,10 +25132,10 @@ function spawnEvolvedSquad(b, e, stageTag){
   // không dùng lv/form cuối tuyến của dữ liệu gốc.
   const _cfg67 = (typeof getTriCfg === 'function') ? getTriCfg() : null;
   const _bal67 = _cfg67 && _cfg67.mapNo <= 7;
-  const _lv = _bal67 && window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 22);
+  const _lv = window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 22);
   const _role = (GENS[e.id] && GENS[e.id].role) || 'war';
   const _cmd = ['strat','str','support','mage','heal','cmd','lord'].includes(_role);
-  const _form = _bal67 ? (_cmd ? 1 : 2) : (e.form || 3);
+  const _form = _lv>=20 ? (_cmd ? 3 : 6) : (_bal67 ? (_cmd ? 1 : 2) : (e.form || 3));
   const u = enemyUnit(e, 1 + ((_lv) - 15) * 0.025);
   u.faction = e.faction || 'enemy';
   u.level = _lv;
@@ -25534,11 +25536,13 @@ function installTriHooks(){
             const gen = b.units.find(u => u.faction === 'enemy' && u.general && u.genId === e.id);
             if (gen) {
               const bal67 = cfg.mapNo <= 7;
-              const lv67 = bal67 && window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 20);
+              const lv67 = window.__TALENT ? __TALENT.enemyLevel(e.id) : (e.lv || 20);
               const role67 = (GENS[e.id] && GENS[e.id].role) || 'war';
-              const form67 = bal67
+              const form67 = lv67>=20
+                ? (['strat','str','support','mage','heal','cmd','lord'].includes(role67) ? 3 : 6)
+                : (bal67
                 ? (['strat','str','support','mage','heal','cmd','lord'].includes(role67) ? 1 : 2)
-                : (e.form || 3);
+                : (e.form || 3));
               gen.classForm = form67;
               gen.level = lv67;
               gen.enemyLevel = lv67;
@@ -27321,7 +27325,7 @@ function amb610Events(ch){
  return ids.map(function(gen,i){
   var spot=AMB610_SPOTS[i];
   return {id:'a'+mapNo+ch.route+i,gen:gen,x:spot.x,y:spot.y,turn:spot.turn,anyY:spot.anyY,
-   troops:AMB610_TROOPS[i],lv:mapNo+7+(i%2),
+   troops:AMB610_TROOPS[i],lv:(mapNo>=8?12+mapNo:mapNo+7)+(i%2),
    text:(AMB610_NAMES[gen]||gen)+' dẫn '+fac+' phục kích đánh úp hai cánh!'};
  });
 }
