@@ -28112,4 +28112,392 @@ if(typeof nextAfterResult==='function'){
 window.__REPLAY_PEAK={mergePeak:mergePeak,retry:retryKeepPeak,score:score};
 })();
 </script>
+<script>
+// ===== 10 HIỆU ỨNG SKILL MỚI (TINA duyệt 2026-12-23) =====
+// Đốt / Chậm / Choáng / Độc / Hút máu / Khiên / Phản đòn /
+// Buff đội / Debuff địch / Hồi MP-HP. Gán xoay vòng đều cho
+// skill gốc + 2 nhánh của đủ 60 tướng: skill tấn công nhận hiệu
+// ứng tấn công, skill hỗ trợ nhận hiệu ứng hỗ trợ. Địch dùng
+// cùng luật qua castSkill, không buff ẩn.
+(function(){
+'use strict';
+var FX={
+ burn:{icon:'🔥',vi:['Đốt cháy','địch trúng cháy 2 lượt, đầu lượt mất 2 HP (không xuống dưới 1)'],en:['Burn','hit enemies burn for 2 turns, losing 2 HP at turn start (not below 1)'],zh:['燃烧','命中敌人燃烧2回合，回合开始损失2 HP（不低于1）']},
+ slow:{icon:'🧊',vi:['Chậm','địch trúng giảm 2 ô di chuyển ở lượt hành động kế'],en:['Slow','hit enemies move 2 fewer tiles on their next action turn'],zh:['减速','命中敌人下个行动回合移动减少2格']},
+ stun:{icon:'💫',vi:['Choáng','địch trúng mất lượt hành động kế'],en:['Stun','hit enemies lose their next action turn'],zh:['眩晕','命中敌人失去下个行动回合']},
+ poison:{icon:'☠️',vi:['Độc','địch trúng độc 3 lượt, đầu lượt mất 1 rồi 2 rồi 2 HP (không xuống dưới 1)'],en:['Poison','hit enemies are poisoned for 3 turns, losing 1, then 2, then 2 HP at turn start (not below 1)'],zh:['中毒','命中敌人中毒3回合，回合开始依次损失1、2、2 HP（不低于1）']},
+ lifesteal:{icon:'🩸',vi:['Hút máu','hồi 50% sát thương skill gây ra, tối đa 3 HP'],en:['Lifesteal','heal for 50% of skill damage dealt, up to 3 HP'],zh:['吸血','恢复技能造成伤害的50%，最多3 HP']},
+ shield:{icon:'🛡️',vi:['Khiên','đồng đội trong vùng chỉ huy nhận khiên chặn 3 sát thương'],en:['Shield','allies in command range gain a shield blocking 3 damage'],zh:['护盾','指挥范围内的友军获得可抵挡3点伤害的护盾']},
+ reflect:{icon:'🪞',vi:['Phản đòn','đồng đội trong vùng chỉ huy 2 lượt trả lại 50% sát thương nhận, tối đa 3'],en:['Reflect','allies in command range reflect 50% of damage taken for 2 turns, up to 3'],zh:['反伤','指挥范围内的友军2回合内反弹所受伤害的50%，最多3点']},
+ buff:{icon:'📣',vi:['Buff đội','đồng đội trong vùng chỉ huy +2 Công/+2 Thủ trong 2 lượt'],en:['Team Buff','allies in command range gain +2 ATK/+2 DEF for 2 turns'],zh:['全队增益','指挥范围内的友军2回合内攻击+2、防御+2']},
+ debuff:{icon:'🌑',vi:['Debuff địch','địch trúng −2 Công/−2 Thủ trong 2 lượt'],en:['Enemy Debuff','hit enemies lose 2 ATK/2 DEF for 2 turns'],zh:['敌方削弱','命中敌人2回合内攻击-2、防御-2']},
+ restore:{icon:'💚',vi:['Hồi MP/HP','đồng đội trong vùng chỉ huy +2 HP, tướng +2 MP'],en:['Restore MP/HP','allies in command range gain +2 HP; generals gain +2 MP'],zh:['恢复MP/HP','指挥范围内的友军恢复2 HP，武将恢复2 MP']}
+};
+var OFF=['burn','slow','stun','poison','lifesteal','debuff'];
+var SUP=['shield','reflect','buff','restore'];
+var SLOTS=['base','c2','k2','c3','k3','ultC','ultK'];
+function lang(){try{return (window.__I18N&&window.__I18N.lang)||document.documentElement.lang||'vi';}catch(e){return 'vi';}}
+function L3(){var l=lang();return l==='en'||l==='zh-CN'||l==='zh'?(l==='en'?'en':'zh'):'vi';}
+function fxText(id){var f=FX[id];if(!f)return '';var t=f[L3()]||f.vi;return f.icon+' '+t[0]+': '+t[1];}
+function fxName(id){var f=FX[id];if(!f)return '';return f.icon+' '+(f[L3()]||f.vi)[0];}
+function isSupportSlot(gen,slot){
+ try{
+  if(slot==='base'){
+   var d=window.__GEN_FULL&&window.__GEN_FULL[gen];
+   if(d)return d.shape==='auraAlly'||['heal','shieldAlly','atkUp'].includes(d.effect);
+   var g=(typeof GENS!=='undefined'&&GENS[gen])||{};
+   return /hồi máu|tăng Thủ|hộ thể/i.test(g.skillDesc||'');
+  }
+  var sd=window.__SKILLTREE&&window.__SKILLTREE.skillDef(gen,slot);
+  return !!sd&&['heal','shield','atkUp','cleanse','summon'].includes(sd.effect);
+ }catch(e){return false;}
+}
+var ASSIGN={},counts={};
+Object.keys(FX).forEach(function(k){counts[k]=0;});
+(function buildAssign(){
+ var roster=Object.keys(window.__GEN_FULL||{});
+ var off=0,sup=0;
+ roster.forEach(function(gen){
+  ASSIGN[gen]={};
+  SLOTS.forEach(function(slot){
+   var id=isSupportSlot(gen,slot)?SUP[(sup++)%SUP.length]:OFF[(off++)%OFF.length];
+   ASSIGN[gen][slot]=id;counts[id]++;
+  });
+ });
+})();
+function hash(s){var h=0;for(var i=0;i<String(s).length;i++)h=(h*31+String(s).charCodeAt(i))>>>0;return h;}
+function effectFor(gen,slot){
+ if(ASSIGN[gen]&&ASSIGN[gen][slot])return ASSIGN[gen][slot];
+ var pool=isSupportSlot(gen,slot)?SUP:OFF;
+ return pool[hash(gen+'/'+slot)%pool.length];
+}
+function aliveUnits(){try{return (typeof alive==='function')?alive():((typeof B==='function'&&B()&&B().units)||[]).filter(function(u){return !u.dead;});}catch(e){return[];}}
+function floatFx(u,id,extra){
+ try{if(typeof addFloat==='function'&&u)addFloat(u.x,u.y-0.45,fxName(id)+(extra||''),'#ffe9a8');}catch(e){}
+}
+function alliesInAura(u){
+ return aliveUnits().filter(function(t){return t.faction===u.faction&&!t.dead&&
+  (typeof dist==='function'?dist(t,u):Math.abs(t.x-u.x)+Math.abs(t.y-u.y))<=(u.aura||2);});
+}
+function clearNegative(t){
+ t.atkDown=0;t.defDown=0;t.burn=0;t._poisonTurns=0;t._poisonTick=0;
+ t._debuffTurns=0;t._stunTurn=0;
+ if(typeof B==='function'&&B()&&t._slowTurn===B().turn)t._slowTurn=0;
+}
+function applyEffect(caster,slot,def,beforeHp){
+ if(!caster||!caster.general||caster.dead)return null;
+ var id=effectFor(caster.genId,slot),b=(typeof B==='function')?B():null;
+ if(!b)return id;
+ var units=aliveUnits();
+ var foes=units.filter(function(t){
+   return t.faction!==caster.faction&&!t.dead&&beforeHp&&beforeHp.has(t.uid)&&t.hp<beforeHp.get(t.uid);});
+ if(def&&def.faction!==caster.faction&&!def.dead&&!foes.includes(def))foes.push(def);
+ // Skill giải trạng thái của hệ cũ cũng giải luôn trạng thái mới.
+ try{
+  var sd=slot!=='base'&&window.__SKILLTREE?window.__SKILLTREE.skillDef(caster.genId,slot):null;
+  if(sd&&sd.effect==='cleanse')alliesInAura(caster).forEach(clearNegative);
+ }catch(e){}
+ if(OFF.includes(id)){
+  if(id==='lifesteal'){
+   var dealt=0;
+   if(beforeHp)beforeHp.forEach(function(hp,uid){
+     var t=(b.units||[]).find(function(x){return x.uid===uid;});
+     if(t&&t.faction!==caster.faction&&hp>t.hp)dealt+=hp-t.hp;});
+   var heal=Math.min(3,Math.floor(dealt/2),caster.maxHp-caster.hp);
+   if(heal>0){caster.hp+=heal;try{addFloat(caster.x,caster.y,'🩸+'+heal,'#8fe388');}catch(e){}}
+  }else{
+   foes.forEach(function(t){
+    if(id==='burn')t.burn=Math.max(t.burn||0,2);
+    else if(id==='slow')t._slowTurn=(t.faction==='enemy'?b.turn:b.turn+1);
+    else if(id==='stun')t._stunTurn=(t.faction==='enemy'?b.turn:b.turn+1);
+    else if(id==='poison'){t._poisonTurns=Math.max(t._poisonTurns||0,3);t._poisonTick=0;}
+    else if(id==='debuff')t._debuffTurns=Math.max(t._debuffTurns||0,2);
+    floatFx(t,id);
+   });
+  }
+ }else{
+  alliesInAura(caster).forEach(function(t){
+   if(id==='shield')t._shieldHp=Math.max(t._shieldHp||0,3);
+   else if(id==='reflect')t._reflectTurns=Math.max(t._reflectTurns||0,2);
+   else if(id==='buff')t._buffTurns=Math.max(t._buffTurns||0,2);
+   else if(id==='restore'){
+    var h=Math.min(2,t.maxHp-t.hp);if(h>0)t.hp+=h;
+    if(t.general&&t.mp!==undefined)t.mp=Math.min(t.maxMp||8,t.mp+2);
+   }
+   try{addFloat(t.x,t.y-0.35,FX[id].icon,'#b7f28a');}catch(e){}
+  });
+ }
+ floatFx(caster,id);
+ try{if(typeof save==='function')save();}catch(e){}
+ try{if(typeof updateTop==='function')updateTop();}catch(e){}
+ return id;
+}
+// ---------- mô tả skill: danh sách / cây / chi tiết / roster ----------
+try{
+ if(window.__SKILLTREE){
+  var _unlocked=window.__SKILLTREE.unlockedSkills;
+  window.__SKILLTREE.unlockedSkills=function(u){
+   var list=_unlocked(u);
+   list.forEach(function(s){
+    if(s.slot!=='base'&&s.desc&&s.desc.indexOf('· '+fxText(effectFor(u.genId,s.slot)))<0)
+     s.desc+=' · '+fxText(effectFor(u.genId,s.slot));
+   });
+   return list;
+  };
+  var _nodeDesc=window.__SKILLTREE.nodeDesc;
+  window.__SKILLTREE.nodeDesc=function(gen,node,rank){
+   var s=_nodeDesc(gen,node,rank);
+   if(node&&node.skill)s+=' · '+fxText(effectFor(gen,node.skill));
+   return s;
+  };
+ }
+}catch(e){}
+try{
+ if(typeof skillInfoFor==='function'){
+  var _skillInfoFor=skillInfoFor;
+  skillInfoFor=function(u){
+   var info=_skillInfoFor(u);
+   if(u&&u.general&&info&&info.desc&&info.desc.indexOf(fxText(effectFor(u.genId,'base')))<0)
+    info.desc+=' · '+fxText(effectFor(u.genId,'base'));
+   return info;
+  };
+ }
+}catch(e){}
+// Hộp xác nhận skill cây: thêm dòng hiệu ứng trước khi bấm OK.
+try{
+ var confirmBar=document.getElementById('skillConfirm');
+ if(confirmBar){
+  new MutationObserver(function(){
+   try{
+    var cs=window.__SKILL_CONFIRM&&window.__SKILL_CONFIRM.confirm;
+    if(!cs||!cs.u||cs.slot==='base'||confirmBar.style.display==='none')return;
+    if(confirmBar.querySelector('[data-fx10]'))return;
+    var div=document.createElement('div');
+    div.setAttribute('data-fx10','1');
+    div.style.cssText='margin-top:6px;color:#b7f28a;font-size:13px;font-weight:700';
+    div.textContent=fxText(effectFor(cs.u.genId,cs.slot));
+    var first=confirmBar.firstElementChild;
+    if(first)first.appendChild(div);else confirmBar.appendChild(div);
+   }catch(e){}
+  }).observe(confirmBar,{childList:true,attributes:true,attributeFilter:['style']});
+ }
+}catch(e){}
+// Danh sách skill trong trận dùng hàm nội bộ của lớp cây nên
+// bổ sung dòng hiệu ứng trực tiếp vào từng nút skill cây.
+try{
+ var skillSheet=document.getElementById('skillSheet');
+ if(skillSheet){
+  new MutationObserver(function(){
+   try{
+    if(skillSheet.style.display==='none')return;
+    var u=(typeof UI!=='undefined'&&UI.selected&&UI.selected.general)?UI.selected:null;
+    if(!u&&typeof B==='function'&&B()&&B().units){
+     var title=skillSheet.innerText||'';
+     u=B().units.find(function(t){return t.general&&title.indexOf(t.name)>=0;})||null;
+    }
+    if(!u)return;
+    skillSheet.querySelectorAll('button[data-slot]').forEach(function(btn){
+     var slot=btn.getAttribute('data-slot');
+     if(!slot||slot==='base'||btn.querySelector('[data-fx10]'))return;
+     var div=document.createElement('div');
+     div.setAttribute('data-fx10','1');
+     div.style.cssText='margin-top:3px;color:#b7f28a;font-size:12px;font-weight:700';
+     div.textContent=fxText(effectFor(u.genId,slot));
+     btn.appendChild(div);
+    });
+   }catch(e){}
+  }).observe(skillSheet,{childList:true,attributes:true,attributeFilter:['style']});
+ }
+}catch(e){}
+// ---------- chỉ số buff/debuff ----------
+try{
+ if(typeof effAt==='function'){
+  var _effAtFx=effAt;
+  effAt=function(u,foe){return _effAtFx(u,foe)+((u._buffTurns>0)?2:0)-((u._debuffTurns>0)?2:0);};
+ }
+ if(typeof effDf==='function'){
+  var _effDfFx=effDf;
+  effDf=function(u,foe){return _effDfFx(u,foe)+((u._buffTurns>0)?2:0)-((u._debuffTurns>0)?2:0);};
+ }
+}catch(e){}
+// ---------- khiên + phản đòn ----------
+var dmgSource=null,reflecting=false,dotTick=false;
+try{
+ if(typeof executeAttack==='function'){
+  var _execFx=executeAttack;
+  executeAttack=async function(att,def){
+   var prev=dmgSource;dmgSource={att:att,def:def};
+   try{return await _execFx.apply(this,arguments);}finally{dmgSource=prev;}
+  };
+ }
+ if(typeof dealDamage==='function'){
+  var _dealFx=dealDamage;
+  dealDamage=function(u,dmg){
+   if(!u||!(dmg>0))return _dealFx(u,dmg);
+   var before=u.hp;
+   if(!dotTick&&u._shieldHp>0){
+    var absorb=Math.min(u._shieldHp,dmg);
+    u._shieldHp-=absorb;dmg-=absorb;
+    try{addFloat(u.x,u.y-0.4,'🛡️-'+absorb,'#7ec8ff');}catch(e){}
+    if(dmg<=0)return _dealFx(u,0);
+   }
+   var r=_dealFx(u,dmg);
+   try{
+    var actual=Math.max(0,before-u.hp);
+    var src=null;
+    if(dmgSource){
+     if(dmgSource.caster&&u.faction!==dmgSource.caster.faction)src=dmgSource.caster;
+     else if(dmgSource.att&&dmgSource.def){
+      if(u===dmgSource.def)src=dmgSource.att;
+      else if(u===dmgSource.att)src=dmgSource.def;
+     }
+    }
+    if(!reflecting&&!dotTick&&actual>0&&u._reflectTurns>0&&src&&src!==u&&!src.dead&&src.faction!==u.faction){
+     var back=Math.min(3,Math.max(1,Math.ceil(actual/2)));
+     reflecting=true;
+     try{addFloat(src.x,src.y-0.4,'🪞-'+back,'#dff3ff');dealDamage(src,back);}
+     finally{reflecting=false;}
+    }
+   }catch(e){}
+   return r;
+  };
+ }
+}catch(e){}
+// ---------- thi triển: nhận diện slot theo hồi chiêu vừa ghi ----------
+try{
+ if(typeof castSkill==='function'){
+  var _castFx=castSkill;
+  castSkill=async function(u,def,extra){
+   var b=(typeof B==='function')?B():null;
+   if(!u||!u.general||!b||!b.units)return _castFx.apply(this,arguments);
+   var beforeHp=new Map(),beforeCd={},actedBefore=!!u.acted,mpBefore=u.mp||0;
+   b.units.forEach(function(t){beforeHp.set(t.uid,t.hp);});
+   SLOTS.forEach(function(s){beforeCd[s]=(u._skillCd&&u._skillCd[s])||0;});
+   var prevSource=dmgSource;dmgSource={caster:u};
+   var result;
+   try{result=await _castFx.apply(this,arguments);}
+   finally{dmgSource=prevSource;}
+   try{
+    var slot=null;
+    for(var i=0;i<SLOTS.length;i++){
+     var s=SLOTS[i],now=(u._skillCd&&u._skillCd[s])||0;
+     if(now>beforeCd[s]){slot=s;break;}
+    }
+    if(!slot&&((!actedBefore&&u.acted)||(u.mp||0)<mpBefore))slot='base';
+    if(slot)applyEffect(u,slot,def,beforeHp);
+   }catch(e){console.error(e);}
+   return result;
+  };
+ }
+}catch(e){console.error(e);}
+// ---------- choáng địch / độc / hết hạn trạng thái ----------
+try{
+ if(typeof aiAct==='function'){
+  var _aiFx=aiAct;
+  aiAct=async function(u){
+   var b=(typeof B==='function')?B():null;
+   if(b&&u&&u.faction==='enemy'&&!u.dead&&u._stunTurn===b.turn){
+    u._stunTurn=0;u.acted=true;u.moved=true;
+    floatFx(u,'stun');
+    try{toast('💫 '+u.name+' bị choáng, mất lượt hành động!');}catch(e){}
+    return;
+   }
+   return _aiFx.apply(this,arguments);
+  };
+ }
+ if(typeof enemyTurn==='function'){
+  var _enemyTurnFx=enemyTurn;
+  enemyTurn=async function(){
+   // Độc nhảy trước lượt địch, giống nhịp cháy hiện có.
+   try{
+    aliveUnits().forEach(function(u){
+     if(u._poisonTurns>0&&!u.dead){
+      u._poisonTick=(u._poisonTick||0)+1;
+      var d=Math.min(u.hp-1,u._poisonTick===1?1:2);
+      if(d>0){dotTick=true;try{dealDamage(u,d);}finally{dotTick=false;}
+       try{addFloat(u.x,u.y,'☠️-'+d,'#b7f28a');}catch(e){}}
+      u._poisonTurns--;
+      if(u._poisonTurns<=0)u._poisonTick=0;
+     }
+    });
+   }catch(e){}
+   var r=await _enemyTurnFx.apply(this,arguments);
+   try{
+    var b=(typeof B==='function')?B():null;
+    if(b&&b.units){
+     b.units.forEach(function(u){
+      if(u._buffTurns>0)u._buffTurns--;
+      if(u._debuffTurns>0)u._debuffTurns--;
+      if(u._reflectTurns>0)u._reflectTurns--;
+     });
+     if(b.phase==='player'){
+      b.units.forEach(function(u){
+       if(u.faction==='player'&&!u.dead&&u._stunTurn===b.turn){
+        u._stunTurn=0;u.acted=true;u.moved=true;floatFx(u,'stun');
+       }
+      });
+     }
+     if(typeof save==='function')save();
+    }
+   }catch(e){}
+   return r;
+  };
+ }
+}catch(e){console.error(e);}
+// ---------- trạng thái trên panel quân đang chọn ----------
+function statusText(u){
+ if(!u)return '';
+ var b=(typeof B==='function')?B():null,out=[];
+ var turns=L3()==='en'?' turns':L3()==='zh'?'回合':' lượt';
+ if(u.burn>0)out.push(fxName('burn')+' '+u.burn+turns);
+ if(b&&u._slowTurn===b.turn)out.push(fxName('slow'));
+ if(u._stunTurn)out.push(fxName('stun'));
+ if(u._poisonTurns>0)out.push(fxName('poison')+' '+u._poisonTurns+turns);
+ if(u._shieldHp>0)out.push(fxName('shield')+' '+u._shieldHp);
+ if(u._reflectTurns>0)out.push(fxName('reflect')+' '+u._reflectTurns+turns);
+ if(u._buffTurns>0)out.push(fxName('buff')+' '+u._buffTurns+turns);
+ if(u._debuffTurns>0)out.push(fxName('debuff')+' '+u._debuffTurns+turns);
+ return out.join(' · ');
+}
+try{
+ if(typeof panelUnit==='function'){
+  var _panelFx=panelUnit;
+  panelUnit=function(u){
+   var r=_panelFx.apply(this,arguments);
+   try{
+    var st=statusText(u),el=document.getElementById('panelInfo');
+    if(st&&el&&el.innerHTML.indexOf('data-fx10-status')<0)
+     el.innerHTML+='<br><span data-fx10-status="1" style="color:#b7f28a;font-weight:700">'+st+'</span>';
+   }catch(e){}
+   return r;
+  };
+ }
+}catch(e){}
+// ---------- Hướng dẫn: bảng 10 hiệu ứng ----------
+function paintGuide(){
+ try{
+  var body=document.getElementById('guideBody');if(!body)return;
+  var old=document.getElementById('fx10Guide');if(old)old.remove();
+  var title=L3()==='en'?'✦ 10 skill effects':L3()==='zh'?'✦ 10种技能效果':'✦ 10 hiệu ứng skill';
+  var note=L3()==='en'?'Every general skill carries one added effect, shown in its description. Enemy generals use the same rules.'
+   :L3()==='zh'?'每位武将的每个技能都附带一种效果，写在技能说明中。敌方武将遵循相同规则。'
+   :'Mỗi skill của tướng kèm một hiệu ứng, ghi rõ trong mô tả skill. Tướng địch dùng cùng luật.';
+  var html='<h4>'+title+'</h4><p>'+note+'</p>';
+  Object.keys(FX).forEach(function(id){
+   var t=FX[id][L3()]||FX[id].vi;
+   html+='<div class="gRow"><span class="gIco">'+FX[id].icon+'</span><div><b>'+t[0]+'</b> — '+t[1]+'</div></div>';
+  });
+  var div=document.createElement('div');div.id='fx10Guide';div.innerHTML=html;
+  body.appendChild(div);
+ }catch(e){}
+}
+paintGuide();
+try{
+ new MutationObserver(function(){paintGuide();})
+  .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+}catch(e){}
+window.__SKILL_FX10={version:'fx10-2312',effects:FX,assignments:ASSIGN,counts:counts,
+ effectFor:effectFor,applyEffect:applyEffect,statusText:statusText,fxText:fxText};
+})();
+</script>
 </body></html>
