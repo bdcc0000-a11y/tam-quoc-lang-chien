@@ -30337,4 +30337,361 @@ window.__ENEMY_EQUIP={sweep:sweep,equipFor:equipFor,applyUnit:applyUnit};
 })();
 </script>
 
+<script>
+// BOSS_HOA_DIEN_THAN_KHI_2412 — boss map cuối chết 50% hóa điên
+// (TINA 2026-12-24): biến to, hồi đầy 10HP, +3 Công -2 Thủ, hạ dạng
+// điên rớt thần khí vào kho đeo được. Nhịp chậm để xem kỹ.
+(function(){
+'use strict';
+function lang(){try{return localStorage.getItem('tqlc_lang')||'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+// ---------- thần khí: chỉ rớt từ boss hóa điên, không bán ở cửa hàng ----------
+var RELICS={
+ relic_phuongthien:{name:'Phương Thiên Thần Kích',icon:'🔱',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_ythien:{name:'Ỷ Thiên Thần Kiếm',icon:'🗡',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_thanhlong:{name:'Thanh Long Yển Nguyệt',icon:'🐉',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_songco:{name:'Song Cổ Thần Kiếm',icon:'⚔',at:2,df:2,desc:'Thần khí · +2 Công +2 Thủ'},
+ relic_xamau:{name:'Trượng Bát Thần Mâu',icon:'🐯',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_longdam:{name:'Long Đảm Thần Thương',icon:'🐲',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_vuphien:{name:'Vũ Phiến Thần Cơ',icon:'🪶',at:2,df:1,mp:4,desc:'Thần khí · +2 Công +1 Thủ +4 MP'},
+ relic_hoaphung:{name:'Hỏa Phụng Thần Cung',icon:'🔥',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
+ relic_huyenvu:{name:'Huyền Vũ Thần Giáp',icon:'🐢',at:1,df:3,desc:'Thần khí · +1 Công +3 Thủ'},
+ relic_xichtho:{name:'Xích Thố Thần Mã',icon:'🐎',at:2,df:1,move:1,desc:'Thần khí · +2 Công +1 Thủ +1 Di chuyển'},
+ relic_ngocty:{name:'Truyền Quốc Ngọc Tỷ',icon:'👑',at:2,df:2,aura:1,desc:'Thần khí · +2 Công +2 Thủ, vùng chỉ huy +1'},
+ relic_thienma:{name:'Thiên Ma Thần Kích',icon:'☠',at:4,df:0,desc:'Thần khí · +4 Công'}
+};
+var RELIC_OF={
+ lubu:'relic_phuongthien',caocao:'relic_ythien',guanyu:'relic_thanhlong',
+ liubei:'relic_songco',zhangfei:'relic_xamau',zhaoyun:'relic_longdam',
+ zhugeliang:'relic_vuphien',zhouyu:'relic_hoaphung',luxun:'relic_hoaphung',
+ sunquan:'relic_ngocty',dongzhuo:'relic_thienma',yuanshao:'relic_ngocty',
+ yuanshu:'relic_ngocty',zhangjiao:'relic_vuphien',zhangbao:'relic_vuphien',
+ simayi:'relic_vuphien',machao:'relic_longdam',huangzhong:'relic_hoaphung',
+ zhangliao:'relic_ythien',xiahouyuan:'relic_hoaphung',xuhuang:'relic_huyenvu',
+ lumeng:'relic_huyenvu',ganning:'relic_songco',taishici:'relic_hoaphung'
+};
+var RELIC_POOL=Object.keys(RELICS);
+try{
+ if(typeof ITEMS==='object'){
+  RELIC_POOL.forEach(function(id){
+   if(!ITEMS[id])ITEMS[id]={name:RELICS[id].name,icon:RELICS[id].icon,
+    kind:'relic',slot:'relic',price:0,at:RELICS[id].at||0,df:RELICS[id].df||0,
+    mp:RELICS[id].mp||0,move:RELICS[id].move||0,aura:RELICS[id].aura||0,
+    desc:RELICS[id].desc+' · '+L('chỉ rớt từ boss hóa điên','drops only from enraged bosses','仅由狂化首领掉落')};
+  });
+ }
+}catch(e){}
+// thần khí không hiện trong cửa hàng (không mua được bằng vàng)
+try{
+ var st=document.createElement('style');
+ st.textContent='[data-eq-id^="relic_"]{display:none!important}'+
+  '#enrageOverlay{position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:radial-gradient(circle at 50% 42%,rgba(90,10,4,.88),rgba(5,2,2,.96) 72%);'+
+  'align-items:center;justify-content:center;flex-direction:column;text-align:center;'+
+  'padding:20px;font-family:TLSerif,serif;color:#ffe9a8}'+
+  '#enrageOverlay.on{display:flex}'+
+  '#enragePort{width:150px;height:150px;border-radius:14px;border:3px solid #ff5a3c;'+
+  'box-shadow:0 0 44px rgba(255,60,30,.85);background-size:cover;background-position:center;'+
+  'transition:transform 1.6s ease,filter 1.6s ease;filter:grayscale(.7) brightness(.6)}'+
+  '#enrageTitle{font-size:30px;font-weight:900;letter-spacing:1px;margin-top:16px;'+
+  'color:#ff7a5c;text-shadow:0 2px 0 #400,0 0 22px rgba(255,60,30,.8)}'+
+  '#enrageSub{font-size:16px;line-height:1.55;margin-top:8px;max-width:330px;color:#fdf3da}'+
+  '#enrageHpWrap{width:min(300px,80vw);height:16px;margin-top:14px;border:2px solid #c9a24d;'+
+  'border-radius:9px;background:rgba(0,0,0,.65);overflow:hidden}'+
+  '#enrageHp{height:100%;width:0;background:linear-gradient(90deg,#ff3b26,#ffb03a);'+
+  'transition:width 1.8s ease}'+
+  '#enrageTap{margin-top:14px;font-size:13px;color:#cbb78e;opacity:0;transition:opacity .5s}';
+ document.head.appendChild(st);
+}catch(e){}
+
+function mapNoOf(){
+ try{
+  var ch=(typeof curChapter==='function')?curChapter():null;
+  if(ch){
+   if(ch.route==='warlord')return ch.pos||1;
+   if(ch.mapNo)return ch.mapNo;
+   if(ch.pos)return ch.pos+5;
+  }
+ }catch(e){}
+ try{return (typeof G!=='undefined'&&G&&G.chapter)||1;}catch(e){return 1;}
+}
+function isStageBoss(u){
+ try{
+  var ch=(typeof curChapter==='function')?curChapter():null;
+  var cfg=ch&&(ch._triCfg||ch._dualCfg);
+  if(cfg&&[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss,cfg.boss].indexOf(u.genId)>=0)return true;
+ }catch(e){}
+ return false;
+}
+function levelOf(u){
+ var lv=u.enemyLevel||u.level||0;
+ if(!lv){try{lv=window.__TALENT?__TALENT.enemyLevel(u.genId):0;}catch(e){}}
+ return lv||0;
+}
+// chỉ boss map cuối (map 8-10) mới hóa điên; cấp 20+ là dấu phụ
+function eligible(u){
+ if(!u||!u.general||u.faction!=='enemy'||u.dead||u._enraged||u._enrageRolled)return false;
+ if(mapNoOf()<8)return false;
+ return isStageBoss(u)||levelOf(u)>=20;
+}
+function relicFor(u){
+ if(RELIC_OF[u.genId])return RELIC_OF[u.genId];
+ var h=0;for(var i=0;i<u.genId.length;i++)h=(h*31+u.genId.charCodeAt(i))>>>0;
+ return RELIC_POOL[h%RELIC_POOL.length];
+}
+function portraitCss(u){
+ try{
+  if(u.classForm!==undefined&&typeof classPortraitStyle==='function')
+   return classPortraitStyle(u.genId,portraitFormOfBattle(u.classForm),150);
+ }catch(e){}
+ try{if(typeof portraitStyle==='function')return portraitStyle(u.portrait||u.genId,150);}catch(e){}
+ return '';
+}
+
+var overlay=null,overlayTimer=null;
+function showEnrage(u,relicId){
+ try{
+  if(!overlay){
+   overlay=document.createElement('div');overlay.id='enrageOverlay';
+   overlay.innerHTML='<div id="enragePort"></div><div id="enrageTitle"></div>'+
+    '<div id="enrageSub"></div><div id="enrageHpWrap"><div id="enrageHp"></div></div>'+
+    '<div id="enrageTap"></div>';
+   document.body.appendChild(overlay);
+   overlay.addEventListener('click',function(){hideEnrage();});
+  }
+  var port=overlay.querySelector('#enragePort');
+  var title=overlay.querySelector('#enrageTitle');
+  var sub=overlay.querySelector('#enrageSub');
+  var hp=overlay.querySelector('#enrageHp');
+  var tap=overlay.querySelector('#enrageTap');
+  port.style.cssText=portraitCss(u);
+  port.style.transform='scale(.82) rotate(-3deg)';
+  port.style.filter='grayscale(.85) brightness(.45)';
+  hp.style.width='0';
+  tap.style.opacity='0';
+  title.textContent=u.name+' '+L('ĐÃ GỤC…','HAS FALLEN…','已倒下…');
+  sub.innerHTML=L('Nhưng oán khí chưa tan — <b>50% hóa điên!</b>',
+   'But the grudge remains — <b>50% chance to enrage!</b>',
+   '怨气未散——<b>50% 狂化！</b>');
+  overlay.classList.add('on');
+  try{if(typeof SFX!=='undefined'&&SFX.fx)SFX.fx('roar');}catch(e){}
+  clearTimeout(overlayTimer);
+  // nhịp chậm: gục -> mắt đỏ biến to -> máu hồi dần -> luật rõ
+  setTimeout(function(){
+   // hiệp 2 của chính đòn kết liễu có thể trừ tiếp sau khi hồi sinh:
+   // chốt lại đầy 10/10 khi màn hóa điên hiện, đúng luật đã báo
+   if(u._enraged&&!u.dead)u.hp=u.maxHp;
+   title.textContent='🔥 '+u.name+' '+L('HÓA ĐIÊN!','ENRAGED!','狂化！');
+   port.style.transform='scale(1.38)';
+   port.style.filter='saturate(1.7) contrast(1.15) brightness(1.05)';
+   hp.style.width='100%';
+   try{if(typeof SFX!=='undefined'&&SFX.boom)SFX.boom();}catch(e){}
+  },1500);
+  setTimeout(function(){
+   if(u._enraged&&!u.dead)u.hp=u.maxHp;
+   var it=ITEMS[relicId];
+   sub.innerHTML=L('Biến to, hồi đầy <b>10/10 HP</b> · <b>+3 Công −2 Thủ</b><br>Hạ dạng điên này sẽ rớt thần khí <b>',
+     'Grows huge, restored to <b>10/10 HP</b> · <b>+3 AT −2 DF</b><br>Slay this enraged form to claim the relic <b>',
+     '体型暴涨，恢复 <b>10/10 HP</b> · <b>+3 攻击 −2 防御</b><br>击杀狂化形态掉落神器 <b>')+
+    esc(it?it.icon+' '+it.name:relicId)+'</b>';
+   tap.textContent=L('Chạm để tiếp tục','Tap to continue','点击继续');
+   tap.style.opacity='1';
+  },3400);
+  overlayTimer=setTimeout(hideEnrage,6200);
+ }catch(e){}
+}
+function hideEnrage(){
+ clearTimeout(overlayTimer);
+ if(overlay)overlay.classList.remove('on');
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+}
+
+function grantRelic(u){
+ var id=u._relicId||relicFor(u),it=ITEMS[id];
+ try{
+  if(typeof G==='undefined'||!G)return;
+  G.equipBag=G.equipBag||[];
+  var owned=G.equipBag.indexOf(id)>=0;
+  if(!owned&&G.roster)for(var k in G.roster){
+   if((G.roster[k].equip||[]).indexOf(id)>=0){owned=true;break;}
+  }
+  if(owned){
+   G.gold=(G.gold||0)+800;
+   if(typeof toast==='function')toast(L('🏆 Rớt lại ','🏆 Duplicate relic ','🏆 重复神器 ')+
+    (it?it.name:id)+L(' — đổi thành 800 vàng',' — converted to 800 gold','——兑换800金'));
+  }else{
+   G.equipBag.push(id);
+   if(typeof toast==='function')toast(L('🏆 THẦN KHÍ RỚT: ','🏆 RELIC DROPPED: ','🏆 神器掉落：')+
+    (it?it.icon+' '+it.name:id)+
+    L(' — vào kho, mặc ở chuẩn bị!',' — in your bag, equip it in preparation!','——已入仓库，备战时装备！'));
+  }
+  if(typeof addFloat==='function')addFloat(u.x,u.y-0.6,'🏆 '+(it?it.name:id),'#ffd873');
+  if(typeof SFX!=='undefined'&&SFX.coin)SFX.coin();
+  if(typeof save==='function')save();
+ }catch(e){}
+}
+
+var forceNext=false;
+try{
+ if(typeof dealDamage==='function'&&!dealDamage._enrageWrapped){
+  var _dealDamageEnrage=dealDamage;
+  var wrapped=function(u,dmg){
+   var wasEligible=false,wasEnraged=false;
+   try{wasEligible=eligible(u);wasEnraged=!!(u&&u._enraged&&!u.dead);}catch(e){}
+   var r=_dealDamageEnrage.apply(this,arguments);
+   try{
+    if(u&&u.dead&&wasEnraged&&!u._relicDropped){
+     u._relicDropped=1;
+     grantRelic(u);
+    }else if(u&&u.dead&&wasEligible){
+     u._enrageRolled=1;
+     var roll=forceNext?0:Math.random();
+     forceNext=false;
+     if(roll<0.5){
+      // hóa điên ngay trong cùng đòn kết liễu: checkEnd chưa chạy nên
+      // boss chưa bị tính chết, trận không thắng sớm oan.
+      u.dead=false;
+      u.maxHp=Math.max(u.maxHp||10,10);
+      u.hp=u.maxHp;
+      u._enraged=1;
+      u._relicId=relicFor(u);
+      u.at=(u.at||0)+3;
+      u.df=Math.max(1,(u.df||0)-2);
+      u.acted=false;
+      u._stunTurns=0;u._poisonTurns=0;u._burnTurns=0;
+      if(u.title&&u.title.indexOf('HÓA ĐIÊN')<0)u.title=u.title+' · 🔥HÓA ĐIÊN';
+      showEnrage(u,u._relicId);
+      if(typeof toast==='function')toast('🔥 '+u.name+
+       L(' HÓA ĐIÊN — biến to, hồi 10/10 HP, +3 Công −2 Thủ!',
+         ' ENRAGED — huge, back to 10/10 HP, +3 AT −2 DF!',
+         ' 狂化——体型暴涨，恢复10/10 HP，+3攻击 −2防御！'));
+      try{_bigForceDraw=true;}catch(e2){}
+      if(typeof drawMap==='function')drawMap();
+      if(typeof save==='function')save();
+     }
+    }
+   }catch(e){}
+   return r;
+  };
+  wrapped._enrageWrapped=1;
+  dealDamage=wrapped;
+ }
+}catch(e){}
+
+// ---------- vẽ boss hóa điên to gấp rưỡi + hào quang đỏ trên bản đồ ----------
+try{
+ if(typeof drawMap==='function'&&!drawMap._enrageWrapped){
+  var _drawMapEnrage=drawMap;
+  var drawWrapped=function(){
+   var r=_drawMapEnrage.apply(this,arguments);
+   try{
+    if(typeof B!=='function'||!B()||!B().units)return r;
+    var enraged=B().units.filter(function(u){return u._enraged&&!u.dead;});
+    if(!enraged.length)return r;
+    var c=document.getElementById('map');if(!c)return r;
+    var ctx=c.getContext('2d');
+    var d=(typeof mapDpr==='function')?mapDpr():1;
+    ctx.save();
+    ctx.setTransform(d,0,0,d,0,0);
+    ctx.translate(-camX,-camY);
+    var pulse=0.5+0.5*Math.sin(performance.now()/280);
+    enraged.forEach(function(u){
+     var cx=((u.rx!==undefined?u.rx:u.x)+0.5)*tile;
+     var cy=((u.ry!==undefined?u.ry:u.y)+0.5)*tile;
+     // vòng lửa dưới chân (vòng, không phải đĩa đặc che đế)
+     ctx.save();
+     ctx.globalAlpha=0.75+0.25*pulse;
+     ctx.strokeStyle='#ff5a26';ctx.lineWidth=Math.max(3,tile*0.09);
+     ctx.beginPath();ctx.ellipse(cx,cy+tile*0.42,tile*0.62,tile*0.22,0,0,7);ctx.stroke();
+     ctx.strokeStyle='rgba(255,190,80,.9)';ctx.lineWidth=Math.max(1.5,tile*0.04);
+     ctx.beginPath();ctx.ellipse(cx,cy+tile*0.42,tile*0.48,tile*0.16,0,0,7);ctx.stroke();
+     ctx.restore();
+     // thân to gấp rưỡi: vẽ thẳng ô sprite dạng cuối phóng lớn,
+     // neo chân giữa ô (lớp chuẩn hóa thường ép cỡ theo ô nên bỏ qua)
+     try{
+      var form=u.classForm||((typeof classFormOf==='function')?classFormOf(u.genId):0);
+      var cell=(form&&window.__classSpriteCell)?window.__classSpriteCell(u.genId,form):null;
+      ctx.save();
+      if(cell&&cell.img){
+       var hh=tile*2.15,ww=hh*cell.sw/cell.sh;
+       ctx.drawImage(cell.img,cell.sx,cell.sy,cell.sw,cell.sh,
+        cx-ww/2,cy+tile*0.48-hh,ww,hh);
+      }else if(typeof IMG!=='undefined'&&IMG.sprites&&typeof spriteRowOf==='function'){
+       var r=spriteRowOf(SPRITE_KEYS,u.sprite);
+       var hh2=tile*1.85,ww2=hh2*SPW/SPH;
+       ctx.drawImage(IMG.sprites,0,r*SPH,SPW,SPH,cx-ww2/2,cy+tile*0.48-hh2,ww2,hh2);
+      }
+      ctx.restore();
+     }catch(e2){}
+     // nhãn + máu rõ trên đầu
+     ctx.save();
+     ctx.font='bold '+Math.max(11,Math.round(tile*0.30))+'px TLSerif';
+     ctx.textAlign='center';
+     ctx.fillStyle='rgba(0,0,0,.72)';
+     var label='🔥'+L('HÓA ĐIÊN','ENRAGED','狂化')+' '+u.hp+'/'+u.maxHp;
+     var tw=ctx.measureText(label).width+10;
+     ctx.fillRect(cx-tw/2,cy-tile*1.28,tw,Math.max(16,tile*0.42));
+     ctx.fillStyle='#ffb03a';
+     ctx.fillText(label,cx,cy-tile*1.28+Math.max(13,tile*0.33));
+     ctx.restore();
+    });
+    ctx.restore();
+   }catch(e){}
+   return r;
+  };
+  drawWrapped._enrageWrapped=1;
+  drawMap=drawWrapped;
+ }
+}catch(e){}
+// nhịp hào quang: vẽ lại đều khi có boss điên trên sân
+setInterval(function(){
+ try{
+  if(document.hidden||typeof B!=='function'||!B()||!B().units)return;
+  if(B().units.some(function(u){return u._enraged&&!u.dead;})){
+   try{_bigForceDraw=true;}catch(e){}
+   if(typeof drawMap==='function')drawMap();
+  }
+ }catch(e){}
+},450);
+
+// ---------- chi tiết tướng địch: báo trước hóa điên / thần khí ----------
+function injectDetail(){
+ try{
+  var card=document.getElementById('talentCard');if(!card)return;
+  if(card.querySelector('[data-enrage]'))return;
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(!u||!u.general||u.faction!=='enemy')return;
+  if(!u._enraged&&!eligible(u))return;
+  var stats=card.querySelector('.stats');if(!stats)return;
+  var it=ITEMS[u._relicId||relicFor(u)];
+  var box=document.createElement('div');
+  box.className='box';box.setAttribute('data-enrage','1');
+  box.innerHTML=u._enraged
+   ?'🔥 <b>'+L('ĐANG HÓA ĐIÊN','ENRAGED','狂化中')+'</b><br>'+
+    L('Biến to, +3 Công −2 Thủ. Hạ được sẽ rớt thần khí ',
+      'Huge, +3 AT −2 DF. Slaying it drops the relic ',
+      '体型暴涨，+3攻击 −2防御。击杀掉落神器 ')+
+    '<b>'+esc(it?it.icon+' '+it.name:'')+'</b> ('+esc(it?it.desc:'')+')'
+   :'🔥 <b>'+L('Boss map cuối — 50% hóa điên khi gục','Final-map boss — 50% enrage on death','最终地图首领——倒下时50%狂化')+'</b><br>'+
+    L('Hóa điên: biến to, hồi đầy 10/10 HP, +3 Công −2 Thủ. Hạ dạng điên rớt thần khí ',
+      'Enraged: huge, back to 10/10 HP, +3 AT −2 DF. Slaying it drops the relic ',
+      '狂化：体型暴涨，恢复10/10 HP，+3攻击 −2防御。击杀掉落神器 ')+
+    '<b>'+esc(it?it.icon+' '+it.name:'')+'</b>';
+  stats.insertAdjacentElement('afterend',box);
+ }catch(e){}
+}
+try{
+ var card0=document.getElementById('talentCard');
+ if(card0)new MutationObserver(function(){injectDetail();})
+  .observe(card0,{childList:true,subtree:true});
+}catch(e){}
+
+window.__ENRAGE={eligible:eligible,relicFor:relicFor,mapNoOf:mapNoOf,
+ force:function(){forceNext=true;},hide:hideEnrage,RELICS:RELICS};
+})();
+</script>
+
 </body></html>
