@@ -4920,7 +4920,7 @@ finishBattle=function(result){const b=B();if(b.over)return;b.over=true;stopLoop(
  $('resultText').textContent=win?ch.end.map(d=>dlgSpeaker(d.who).name+': “'+d.text+'”').join(' ')
   :'Quân ta phải rút lui. Nhận 400 vàng trợ cấp, thuê lại đội hình và thử lại — giữ lính trong vùng chỉ huy, dùng khắc chế!';
  $('resultStats').innerHTML=`Số lượt: <b>${b.turn}/${ch.turns}</b><br>Vàng thưởng: <b>${win?reward:400}</b> · Vàng hiện có: <b>${G.gold}</b>`+
-  (win?`<br>Kinh nghiệm: ${xpLines}<br>${(ch.route!=='common'&&ch.pos===1)?'♻ Map 6 sau chia phe: chơi lại nhận đủ 100% EXP.':'♻ Chơi lại map đã qua chỉ nhận 20% EXP (chống farm). Riêng Map 6 sau chia phe, chơi lại nhận đủ 100% EXP.'}`:'');
+  (win?`<br>Kinh nghiệm: ${xpLines}<br>${(['shu','wei','wu'].includes(ch.route)&&ch.pos===1)?'♻ Map 6 sau chia phe: chơi lại nhận đủ 100% EXP.':'♻ Chơi lại map đã qua chỉ nhận 20% EXP (chống farm). Riêng Map 6 sau chia phe, chơi lại nhận đủ 100% EXP.'}`:'');
  $('btnResultNext').textContent=win?(G.pendingClass.length?'⚜ Chuyển chức ▶':
   (ch.route==='common'&&ch.pos>=5?'⚖ Rẽ phe ▶':(ch.pos>=5?'Thống nhất ▶':'Chương tiếp theo ▶'))):'Về chuẩn bị lại';
  if(win)SFX.win();else SFX.lose();show('result');};
@@ -4931,7 +4931,7 @@ nextAfterResult=function(){ensureRoster();
   if(dest==='prep')showPrep();else showStory();return;}
  const ch=curChapter();
  if(ch.route==='common'&&ch.pos>=5){showBranch();return;}
- if((ch.route==='warlord'&&ch.pos>=1)||(ch.route!=='common'&&ch.pos>=5)){showEnd();return;}
+ if((ch.route==='warlord'&&ch.pos>=5)||(ch.route!=='common'&&ch.route!=='warlord'&&ch.pos>=5)){showEnd();return;}
  G.pos++;
  for(const k in GENS)if(G.roster[k].joined&&!G.hires[k].length)
   G.hires[k]=tdDefaultHires(k);
@@ -12829,9 +12829,15 @@ function enemyLevel(gen){
  if(ch){const num=ch.route==='common'?ch.pos:ch.pos+5;
   // Quần Hùng Map 1 (TINA 2026-12-24): địch đầu game Lv1-5 cân đội
   // Lữ Bố Lv1, không tính như chương 6-9 của tuyến phe.
-  if(ch.route==='warlord'&&ch.pos===1){
-   const wl={kongrong:1,gongsunzan:2,caocao:3,sunce:3,liubei:4,zhangfei:4,guanyu:5,yuanshao:5};
-   if(wl[gen])return wl[gen];return 2;}
+  if(ch.route==='warlord'){
+   const wl=window.__WARLORD_LEVELS&&window.__WARLORD_LEVELS[ch.pos];
+   if(wl&&wl[gen])return wl[gen];
+   const cfgw=ch._dualCfg;
+   const foesw=[...(ch.enemies||[]),...((ch.reinforce&&ch.reinforce.list)||[]),
+    ...((cfgw&&cfgw.stage1Enemies)||[]),...((cfgw&&cfgw.stage2Enemies)||[])];
+   const hitw=foesw.find(e=>e.id===gen);
+   if(hitw&&hitw.lv)return hitw.lv;
+   return [2,6,9,12,15][Math.max(0,Math.min(4,ch.pos-1))];}
   // Map 4 (TINA 2026-12-22): bốn tướng vây Từ Châu Lv12, chuyển
   // chức lần 1, mở skill chuyển chức 1, lính bậc ★ theo nhánh.
   if(ch.route==='common'&&ch.pos===4&&
@@ -22857,7 +22863,7 @@ const CORES={
  wei:['caocao','taonhan','hahoudon','taothuan','xunyu'],
  wu:['sunquan','chudu','ganning','lusu','huanggai'],
  warlord:['lubu','diaochan','huaxiong']};
-const ROUTE_LABEL={common:'⚔️ Tuyến Chung (Map 1–5 · Rẽ 3 Phe)',shu:'🐉 Nhánh Thục Hán (Map 6–10 · 3 Chặng)',wei:'🦅 Nhánh Tào Ngụy (Map 6–10 · 3 Chặng)',wu:'🐯 Nhánh Đông Ngô (Map 6–10 · 3 Chặng)',warlord:'👑 Phe Quần Hùng (Map 1 mẫu)'};
+const ROUTE_LABEL={common:'⚔️ Tuyến Chung (Map 1–5 · Rẽ 3 Phe)',shu:'🐉 Nhánh Thục Hán (Map 6–10 · 3 Chặng)',wei:'🦅 Nhánh Tào Ngụy (Map 6–10 · 3 Chặng)',wu:'🐯 Nhánh Đông Ngô (Map 6–10 · 3 Chặng)',warlord:'👑 Phe Quần Hùng (Map 1–5)'};
 let active=false,snapshot=null,current=null,panel=null,classPanel=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chapters=()=>window.__TUYENDAI&&window.__TUYENDAI.chapters||[];
@@ -29322,11 +29328,11 @@ try{
        spr.style.cssText=classSpriteStyle('lubu',classFormOf('lubu'),0);
       var txt=document.getElementById('endText');
       if(txt)txt.innerHTML='<b style="color:#ffd873">'+
-       L('👑 QUẦN HÙNG MAP 1 — ĐẠI THẮNG!','👑 WARLORDS MAP 1 — VICTORY!','👑 群雄地图1 — 大胜！')+
+       L('👑 QUẦN HÙNG MAP 1–5 — ĐẠI THẮNG!','👑 WARLORDS MAPS 1–5 — VICTORY!','👑 群雄地图1–5 — 大胜！')+
        '</b><br><br>'+
-       L('Lữ Bố đã đoạt ấn Hổ Lao. Đây là bản mẫu Map 1 để duyệt hướng tuyến Quần Hùng Map 1–10; các map tiếp theo chưa mở trong bản này.',
-         'Lu Bu has seized the Hulao seal. This is the Map 1 sample for approving the Warlords route through Maps 1–10; later maps are not open in this build.',
-         '吕布已夺得虎牢印。这是群雄线地图1样板，用于确认地图1–10方向；后续地图尚未在本版开放。')+
+       L('Từ ấn Hổ Lao tới Kinh Châu, Quần Hùng đã đi trọn Map 1–5. Map 6–10 sẽ mở trong bản cập nhật sau.',
+         'From the Hulao seal to Jingzhou, the Warlords have completed Maps 1–5. Maps 6–10 will open in a future update.',
+         '从虎牢印到荆州，群雄已走完地图1–5。地图6–10将在后续更新开放。')+
        '<br><br>'+L('Vàng còn lại','Gold remaining','剩余金币')+': <b>'+G.gold+'</b>';
       renderTitleButton();
       return;
@@ -29344,8 +29350,8 @@ try{
 // ----- Nút màn chính + tiến độ mở khóa -----
 function buttonLabel(){
  var n=progress();
- if(n>=1)return L('👑 PHE QUẦN HÙNG · MAP 1','👑 WARLORDS · MAP 1','👑 群雄势力 · 地图1');
- if(document.body.classList.contains('testUnlocked'))return L('👑 PHE QUẦN HÙNG · MAP 1 (MẸO TEST)','👑 WARLORDS · MAP 1 (TEST TRICK)','👑 群雄势力 · 地图1（测试）');
+ if(n>=1)return L('👑 PHE QUẦN HÙNG · MAP 1–5','👑 WARLORDS · MAPS 1–5','👑 群雄势力 · 地图1–5');
+ if(document.body.classList.contains('testUnlocked'))return L('👑 PHE QUẦN HÙNG · MAP 1–5 (MẸO TEST)','👑 WARLORDS · MAPS 1–5 (TEST TRICK)','👑 群雄势力 · 地图1–5（测试）');
  return L('🔒 QUẦN HÙNG · Xong 1 phe ('+Math.min(n,1)+'/1)','🔒 WARLORDS · Finish 1 route ('+Math.min(n,1)+'/1)','🔒 群雄 · 完成一线（'+Math.min(n,1)+'/1）');
 }
 function startWarlord(){
@@ -29419,6 +29425,452 @@ setTimeout(renderTitleButton,300);
 setTimeout(renderTitleButton,1200);
 try{new MutationObserver(function(){renderTitleButton();}).observe(document.body,{attributes:true,attributeFilter:['class']});}catch(e){}
 window.__WARLORD={progress:progress,unlocked:unlocked,start:startWarlord,core:CORE.slice()};
+})();
+</script>
+
+<script>
+// ===== PHE QUẦN HÙNG — MAP 2-5 ĐẦY ĐỦ (TINA chốt 2026-12-24) =====
+// Dùng địa hình map kép 2-5, thay toàn bộ tướng địch/boss/gia nhập/thoại/
+// cutscene/Quyết Sách/trinh sát/phục kích theo góc nhìn Quần Hùng.
+// Cấp địch tăng dần: Map2 Lv4-9, Map3 Lv7-12, Map4 Lv10-15, Map5 Lv13-18.
+(function(){
+'use strict';
+var lang=(window.__I18N&&window.__I18N.lang)||'vi';
+function L(vi,en,zh){return lang==='en'?en:lang==='zh'?zh:vi;}
+function E(id,x,y,troops,lv){return{id:id,x:x,y:y,troops:troops,lv:lv};}
+function D(who,vi,en,zh){return{who:who,text:L(vi,en,zh)};}
+function A(gen,x,y,troops,lv,trig,names){
+ var o={gen:gen,x:x,y:y,troops:troops,lv:lv,names:names};
+ if(trig.turn)o.turn=trig.turn;else o.anyY=trig.anyY;return o;}
+var LEVELS={1:{kongrong:1,gongsunzan:2,caocao:3,sunce:3,liubei:4,zhangfei:4,guanyu:5,yuanshao:5}};
+var MAPS={
+2:{
+ era:L('LẠC DƯƠNG · NĂM 190','LUOYANG · YEAR 190','洛阳 · 公元190年'),
+ title:L('Quần Hùng 2 (Map 2) — Lạc Dương Lửa Cháy → Ngọc Tỷ','Warlords 2 (Map 2) — Burning Luoyang → Imperial Seal','群雄2（地图2）— 火烧洛阳 → 传国玉玺'),
+ sub:L('Đổng Trác đốt Lạc Dương rút về Trường An. Trương Liêu gia nhập, đoạt ngọc tỷ trước chư hầu.',
+       'Dong Zhuo burns Luoyang and retreats to Chang’an. Zhang Liao joins; seize the Imperial Seal before the lords.',
+       '董卓火烧洛阳，退往长安。张辽加入，赶在诸侯之前夺得传国玉玺。'),
+ join:['zhangliao'],reward:2200,turns:65,
+ s1Label:L('Tiền Đồn Tây Lương','Xiliang Outpost','西凉前哨'),
+ s2Label:L('Đàn Ngọc Tỷ','Imperial Seal Altar','玉玺祭坛'),
+ s1Boss:'dongzhuo',s2Boss:'yuanshao',
+ obj1:L('[2-1] Phá tiền đồn Tây Lương, hạ Đổng Trác mở đường lên đàn ngọc tỷ!',
+        '[2-1] Break the Xiliang outpost and defeat Dong Zhuo to open the road to the seal altar!',
+        '【2-1】突破西凉前哨，击败董卓，打开通往玉玺祭坛之路！'),
+ obj2:L('[2-2] Viên Thiệu đã chiếm đàn ngọc tỷ. Hạ Viên Thiệu, đoạt ngọc tỷ cho Quần Hùng!',
+        '[2-2] Yuan Shao holds the seal altar. Defeat him and claim the Imperial Seal for the Warlords!',
+        '【2-2】袁绍已占据玉玺祭坛。击败袁绍，为群雄夺得传国玉玺！'),
+ gate:L('🔒 MAP 2-2: Hạ Đổng Trác mở đường lên Đàn Ngọc Tỷ','🔒 MAP 2-2: Defeat Dong Zhuo to reach the Seal Altar','🔒 地图2-2：击败董卓，前往玉玺祭坛'),
+ unlockTitle:L('MAP 2-2 MỞ KHÓA: ĐÀN NGỌC TỶ!','MAP 2-2 UNLOCKED: IMPERIAL SEAL ALTAR!','地图2-2开启：玉玺祭坛！'),
+ unlockSub:L('Tiền đồn Tây Lương đã vỡ! Tiếp tế +4 HP, +300 vàng — Viên Thiệu đang giữ ngọc tỷ trên đàn cao!',
+             'The Xiliang outpost has fallen! Resupply +4 HP, +300 gold — Yuan Shao holds the seal on the high altar!',
+             '西凉前哨已破！补给+4 HP、+300金——袁绍正据守高坛上的玉玺！'),
+ s1:[E('lithoi',9,46,['ky','bo'],4),E('quachty',31,46,['ky','cung'],4),
+     E('truongte',20,42,['thuong','bo'],5),E('nguuphu',13,36,['bo','cung'],6),
+     E('dongzhuo',20,34,['ky','bo','cung'],7)],
+ s2:[E('gongsunzan',11,22,['ky','bo'],6),E('kongrong',29,22,['cung','bo'],6),
+     E('caocao',20,14,['ky','thuong'],7),E('sunce',13,8,['thuong','ky'],8),
+     E('yuanshao',20,5,['bo','thuan','cung'],9)],
+ amb:[A('hanmanh2',6,52,['ky','bo','cung'],5,{turn:4},['Hàn Mãnh','Han Meng','韩猛']),
+      A('viendam2',33,44,['ky','bo','cung'],6,{anyY:48},['Viên Đàm','Yuan Tan','袁谭']),
+      A('dongminh',30,24,['ky','bo','thuong'],7,{anyY:30},['Đổng Mân','Dong Min','董旻']),
+      A('lytuc',20,56,['ky','cung','bo'],6,{turn:7},['Lý Túc','Li Su','李肃'])],
+ dlg:[D('diaochan','Lạc Dương cháy rồi. Đổng Trác mang ngọc tỷ rút đi, chư hầu thì đuổi theo như bầy sói ngửi thấy máu.',
+        'Luoyang is burning. Dong Zhuo flees with the Imperial Seal, and the lords chase him like wolves scenting blood.',
+        '洛阳已燃起大火。董卓携玉玺逃走，诸侯如闻到血腥的狼群般追来。'),
+      D('zhangliao','Mạt tướng Trương Liêu xin theo chủ công. Tây Lương còn một tiền đồn chắn đường, để mạt tướng mở lối!',
+        'Zhang Liao asks to serve you, my lord. A Xiliang outpost still blocks the road; let me open the way!',
+        '末将张辽愿随主公。西凉尚有一座前哨挡路，请让末将开路！'),
+      D('lubu','Tốt! Ngọc tỷ vào tay Quần Hùng, thiên hạ sẽ phải nghe tên chúng ta trước cả chư hầu!',
+        'Good! Once the seal is ours, the realm will hear our name before any of the lords!',
+        '好！玉玺入群雄之手，天下将先听见我们的名字，再听诸侯！')],
+ choice:{q:L('Dân Lạc Dương chạy nạn bỏ lại kho lương ven sông.','Refugees from Luoyang left a riverside granary behind.','洛阳难民在河边遗下一座粮仓。'),
+  opts:[{label:L('Thu kho lương','Take the granary','收下粮仓'),desc:L('+400 vàng','+400 gold','+400金'),fx:'gold400'},
+        {label:L('Phát lương cứu dân','Feed the refugees','放粮救民'),desc:L('Toàn tướng +40 XP','All generals +40 XP','全武将+40经验'),fx:'xpall40'}]},
+ end:[D('zhangliao','Ngọc tỷ đã đoạt. Từ nay cờ Quần Hùng không chỉ có dũng tướng, mà còn có danh nghĩa thiên hạ.',
+        'The seal is ours. From now on the Warlords have not only brave generals, but a claim upon the realm.',
+        '玉玺已夺得。从今以后，群雄不只有猛将，更有号令天下的名义。'),
+      D('lubu','Đổng Trác chạy về Trường An, chư hầu sẽ còn đuổi theo. Ta không chạy nữa — ta đánh thẳng tới Trường An!',
+        'Dong Zhuo fled to Chang’an and the lords will pursue. I will not run — I march straight on Chang’an!',
+        '董卓逃往长安，诸侯还会追来。我不再逃——直取长安！')],
+ scout:L('Trinh sát: Đổng Trác giữ tiền đồn Tây Lương; Viên Thiệu, Tào Tháo, Tôn Sách đã lên đàn ngọc tỷ. Coi chừng 4 đạo phục kích hai cánh!',
+         'Scouts: Dong Zhuo holds the Xiliang outpost; Yuan Shao, Cao Cao and Sun Ce are at the seal altar. Beware 4 flank ambushes!',
+         '斥候：董卓守西凉前哨；袁绍、曹操、孙策已到玉玺祭坛。小心两翼4支伏兵！'),
+ cutTitle:L('QUẦN HÙNG II • LẠC DƯƠNG LỬA CHÁY','WARLORDS II • BURNING LUOYANG','群雄二 • 火烧洛阳'),
+ cut:[D('diaochan','Ngọc tỷ không chỉ là một viên ngọc. Ai giữ nó, người ấy có thể nói mình thay trời hành đạo.',
+        'The seal is more than jade. Whoever holds it can claim to act in Heaven’s name.',
+        '玉玺不只是一块玉。谁握有它，谁便能自称替天行道。'),
+      D('zhangliao','Tiền đồn Tây Lương chắn đường, chư hầu đuổi sau lưng. Trận này không được chậm một bước!',
+        'The Xiliang outpost blocks us and the lords pursue behind. We cannot lose a single step!',
+        '西凉前哨挡路，诸侯在后追赶。此战一步也不能慢！'),
+      D('lubu','Vậy thì phá đồn, đoạt tỷ! Để thiên hạ thấy Quần Hùng ra tay nhanh hơn chư hầu!',
+        'Then break the outpost and seize the seal! Let the realm see the Warlords strike faster than the lords!',
+        '那就破哨夺玺！让天下看看，群雄出手比诸侯更快！')]
+},
+3:{
+ era:L('TRƯỜNG AN · NĂM 192','CHANG’AN · YEAR 192','长安 · 公元192年'),
+ title:L('Quần Hùng 3 (Map 3) — Phản Đổng Trác → Đoạt Trường An','Warlords 3 (Map 3) — Against Dong Zhuo → Taking Chang’an','群雄3（地图3）— 反董卓 → 夺取长安'),
+ sub:L('Mã Đằng gia nhập. Phá hẻm Tỷ Thủy, vào Trường An kết liễu Đổng Trác trước chư hầu.',
+       'Ma Teng joins. Force Sishui Pass and enter Chang’an to finish Dong Zhuo before the lords.',
+       '马腾加入。突破汜水关，进入长安，赶在诸侯之前诛灭董卓。'),
+ join:['madeng'],reward:2800,turns:65,
+ s1Label:L('Hẻm Tỷ Thủy','Sishui Pass','汜水关'),
+ s2Label:L('Thành Trường An','Chang’an City','长安城'),
+ s1Boss:'lithoi',s2Boss:'dongzhuo',
+ obj1:L('[3-1] Xuyên hẻm Tỷ Thủy, hạ Lý Thôi mở đại môn Trường An!',
+        '[3-1] Force Sishui Pass and defeat Li Jue to open Chang’an’s great gate!',
+        '【3-1】穿过汜水关，击败李傕，打开长安大门！'),
+ obj2:L('[3-2] Đổng Trác cố thủ quảng trường Trường An. Hạ Đổng Trác, đoạt thành cho Quần Hùng!',
+        '[3-2] Dong Zhuo holds Chang’an plaza. Defeat him and take the city for the Warlords!',
+        '【3-2】董卓固守长安广场。击败董卓，为群雄夺下此城！'),
+ gate:L('🔒 MAP 3-2: Hạ Lý Thôi mở Đại Môn Trường An','🔒 MAP 3-2: Defeat Li Jue to open Chang’an Gate','🔒 地图3-2：击败李傕，打开长安大门'),
+ unlockTitle:L('MAP 3-2 MỞ KHÓA: THÀNH TRƯỜNG AN!','MAP 3-2 UNLOCKED: CHANG’AN CITY!','地图3-2开启：长安城！'),
+ unlockSub:L('Hẻm Tỷ Thủy đã thông! Tiếp tế +4 HP, +350 vàng — Đổng Trác đang cố thủ trong thành!',
+             'Sishui Pass is open! Resupply +4 HP, +350 gold — Dong Zhuo makes his stand inside the city!',
+             '汜水关已通！补给+4 HP、+350金——董卓正据城死守！'),
+ s1:[E('truongte',11,47,['ky','bo'],7),E('quachty',28,47,['ky','cung'],7),
+     E('nguuphu',20,42,['bo','thuong'],8),E('lithoi',20,34,['ky','thuong','cung'],10)],
+ s2:[E('phantru',20,19,['bo','thuan'],9),E('caocao',12,10,['ky','thuong'],10),
+     E('sunce',28,10,['thuong','ky'],10),E('dongzhuo',20,7,['ky','thuan','cung'],12)],
+ amb:[A('lytuc',8,52,['ky','bo','thuong'],8,{turn:4},['Lý Túc','Li Su','李肃']),
+      A('hanmanh2',32,44,['ky','bo','cung'],9,{anyY:48},['Hàn Mãnh','Han Meng','韩猛']),
+      A('kylinh',28,24,['thuong','bo','cung'],10,{anyY:30},['Kỷ Linh','Ji Ling','纪灵']),
+      A('viendam2',20,56,['ky','bo','cung'],9,{turn:7},['Viên Đàm','Yuan Tan','袁谭'])],
+ dlg:[D('madeng','Mã Đằng ở Tây Lương nghe danh Quần Hùng đã lâu. Đổng Trác tàn bạo, hôm nay xin cùng chủ công vào Trường An!',
+        'Ma Teng of Xiliang has long heard of the Warlords. Dong Zhuo is a tyrant; today I march with you on Chang’an!',
+        '西凉马腾久闻群雄之名。董卓残暴，今日愿随主公进取长安！'),
+      D('diaochan','Chư hầu cũng đang kéo tới. Ai giết Đổng Trác trước, người ấy giữ Trường An và lòng dân.',
+        'The lords are coming too. Whoever kills Dong Zhuo first will hold Chang’an and its people.',
+        '诸侯也在赶来。谁先诛灭董卓，谁便握有长安与民心。'),
+      D('lubu','Đổng Trác từng xem ta là con dao trong tay hắn. Hôm nay con dao này quay lại lấy đầu hắn!',
+        'Dong Zhuo treated me as a blade in his hand. Today that blade turns back for his head!',
+        '董卓曾把我当作手中之刀。今日，这把刀要回头取他的首级！')],
+ choice:{q:L('Hàn Toại xin quy thuận nếu Quần Hùng tha quân Tây Lương.','Han Sui will join if the Warlords spare the Xiliang troops.','韩遂表示：若群雄放过西凉军，他愿归顺。'),
+  opts:[{label:L('Nhận Hàn Toại','Accept Han Sui','接纳韩遂'),desc:L('Hàn Toại gia nhập','Han Sui joins','韩遂加入'),fx:'recruit:hansui'},
+        {label:L('Thu quân lương Tây Lương','Take Xiliang supplies','收西凉军粮'),desc:L('+500 vàng','+500 gold','+500金'),fx:'gold500'}]},
+ end:[D('madeng','Trường An đã định. Tây Lương và Quần Hùng từ nay cùng một cờ!',
+        'Chang’an is secured. Xiliang and the Warlords now march under one banner!',
+        '长安定矣。西凉与群雄从今同旗！'),
+      D('lubu','Đổng Trác đã chết, nhưng chư hầu chưa chịu yên. Từ Châu là cửa ngõ Trung Nguyên — ta lấy Từ Châu!',
+        'Dong Zhuo is dead, but the lords will not rest. Xuzhou is the gate to the Central Plains — I will take Xuzhou!',
+        '董卓已死，诸侯却不会罢休。徐州乃中原门户——我要取徐州！')],
+ scout:L('Trinh sát: Lý Thôi giữ hẻm Tỷ Thủy; Đổng Trác, Tào Tháo, Tôn Sách trong Trường An. Coi chừng 4 đạo phục kích hai cánh!',
+         'Scouts: Li Jue holds Sishui Pass; Dong Zhuo, Cao Cao and Sun Ce are inside Chang’an. Beware 4 flank ambushes!',
+         '斥候：李傕守汜水关；董卓、曹操、孙策在长安城内。小心两翼4支伏兵！'),
+ cutTitle:L('QUẦN HÙNG III • ĐOẠT TRƯỜNG AN','WARLORDS III • TAKING CHANG’AN','群雄三 • 夺取长安'),
+ cut:[D('madeng','Kỵ Tây Lương đã sẵn sàng. Chỉ cần chủ công ra lệnh, hẻm Tỷ Thủy sẽ mở!',
+        'The Xiliang cavalry is ready. Give the order, and Sishui Pass will open!',
+        '西凉骑兵已整装待发。主公一声令下，汜水关必开！'),
+      D('diaochan','Giết Đổng Trác chưa đủ. Phải giữ Trường An yên ổn, dân mới tin Quần Hùng khác chư hầu.',
+        'Killing Dong Zhuo is not enough. Hold Chang’an in peace, and its people will believe the Warlords differ from the lords.',
+        '诛董卓还不够。守住长安安定，百姓才会相信群雄不同于诸侯。'),
+      D('lubu','Yên tâm. Thành ta lấy, dân ta giữ. Kẻ nào phá thành, ta phá kẻ ấy trước!',
+        'Rest assured. I take the city and protect its people. Whoever harms it answers to me first!',
+        '放心。城我取，民我护。谁敢祸乱此城，先过我这一关！')]
+},
+4:{
+ era:L('TỪ CHÂU · NĂM 198','XUZHOU · YEAR 198','徐州 · 公元198年'),
+ title:L('Quần Hùng 4 (Map 4) — Đoạt Từ Châu → Đêm Ô Sào','Warlords 4 (Map 4) — Taking Xuzhou → Night at Wuchao','群雄4（地图4）— 夺取徐州 → 夜袭乌巢'),
+ sub:L('Viên Thuật mang quân quy thuận. Đoạt Từ Châu từ Đào Khiêm, rồi tập kích kho lương Tào Tháo ở Ô Sào.',
+       'Yuan Shu brings his army over. Take Xuzhou from Tao Qian, then raid Cao Cao’s Wuchao granaries.',
+       '袁术率军归顺。从陶谦手中夺取徐州，再夜袭曹操乌巢粮仓。'),
+ join:['vienthuat'],reward:3400,turns:65,
+ s1Label:L('Thành Từ Châu','Xuzhou City','徐州城'),
+ s2Label:L('Đêm Ô Sào','Night at Wuchao','乌巢之夜'),
+ s1Boss:'taoqian',s2Boss:'caocao',
+ obj1:L('[4-1] Phá vòng vây Từ Châu, hạ Đào Khiêm giữ cầu đá bắc để sang Ô Sào!',
+        '[4-1] Break Xuzhou’s defenses and defeat Tao Qian at the north bridge to reach Wuchao!',
+        '【4-1】突破徐州防线，击败守北桥的陶谦，前往乌巢！'),
+ obj2:L('[4-2] Tập kích đêm Ô Sào, phá kho lương và hạ Tào Tháo tại doanh bắc!',
+        '[4-2] Raid Wuchao by night, burn the granaries and defeat Cao Cao in the north camp!',
+        '【4-2】夜袭乌巢，焚毁粮仓，在北营击败曹操！'),
+ gate:L('🔒 MAP 4-2: Hạ Đào Khiêm vượt Cầu Đá sang Ô Sào','🔒 MAP 4-2: Defeat Tao Qian and cross to Wuchao','🔒 地图4-2：击败陶谦，过桥前往乌巢'),
+ unlockTitle:L('MAP 4-2 MỞ KHÓA: ĐÊM HỎA CÔNG Ô SÀO!','MAP 4-2 UNLOCKED: NIGHT RAID ON WUCHAO!','地图4-2开启：夜袭乌巢！'),
+ unlockSub:L('Từ Châu đã vào tay Quần Hùng! Tiếp tế +4 HP, +350 vàng — đốt kho lương, hạ Tào Tháo!',
+             'Xuzhou belongs to the Warlords! Resupply +4 HP, +350 gold — burn the granaries and defeat Cao Cao!',
+             '徐州已入群雄之手！补给+4 HP、+350金——焚粮仓，败曹操！'),
+ s1:[E('liubei',7,48,['bo','thuong'],10),E('guanyu',33,48,['thuong','bo'],11),
+     E('zhangfei',20,59,['thuong','bo'],11),E('zhaoyun',14,38,['ky','truongthuong'],12),
+     E('taoqian',20,34,['muu','bo','cung'],13)],
+ s2:[E('guojia',10,14,['muu','bo'],12),E('xunyu',30,14,['muu','cung'],12),
+     E('xuchu',20,14,['chuy','bo'],13),E('dianwei',14,9,['songdao','bo'],14),
+     E('caocao',20,6,['bo','thuan','cung'],15)],
+ amb:[A('trinhduc2',6,52,['muu','cung','bo'],11,{turn:4},['Trình Dục','Cheng Yu','程昱']),
+      A('taohong2',33,44,['bo','thuan','ky'],12,{anyY:44},['Tào Hồng','Cao Hong','曹洪']),
+      A('yujin2',8,20,['bo','thuong','cung'],13,{anyY:24},['Vu Cấm','Yu Jin','于禁']),
+      A('yuejin2',32,18,['ky','ky','cung'],13,{turn:9},['Nhạc Tiến','Yue Jin','乐进'])],
+ dlg:[D('vienthuat','Viên Thuật ta từng xưng đế, nay mới biết thiên hạ không chỉ có một họ Viên. Xin mang quân Hoài Nam theo Quần Hùng!',
+        'I once claimed the throne, yet learned the realm is not the Yuan family’s alone. I bring Huainan’s army to the Warlords!',
+        '袁术曾自称皇帝，如今才知天下并非袁氏一家。愿率淮南军归顺群雄！'),
+      D('diaochan','Từ Châu giàu, Ô Sào là kho lương của Tào Tháo. Lấy cả hai, Trung Nguyên sẽ phải nhìn Quần Hùng bằng con mắt khác.',
+        'Xuzhou is rich and Wuchao feeds Cao Cao’s army. Take both, and the Central Plains will see the Warlords anew.',
+        '徐州富庶，乌巢乃曹操粮仓。两地俱得，中原将对群雄刮目相看。'),
+      D('lubu','Lưu Bị, Quan Vũ, Trương Phi lại chắn đường. Lần này không có ấn để tranh — ta tranh cả Trung Nguyên!',
+        'Liu Bei, Guan Yu and Zhang Fei block us again. This time we fight not for a seal, but for the Central Plains!',
+        '刘备、关羽、张飞又来挡路。这次争的不是一枚印，而是整个中原！')],
+ choice:{q:L('Khổng Dung xin giữ Từ Châu yên ổn dưới cờ Quần Hùng.','Kong Rong offers to keep Xuzhou at peace under the Warlords’ banner.','孔融愿在群雄旗帜下安守徐州。'),
+  opts:[{label:L('Nhận Khổng Dung','Accept Kong Rong','接纳孔融'),desc:L('Khổng Dung gia nhập','Kong Rong joins','孔融加入'),fx:'recruit:kongrong'},
+        {label:L('Thu thuế Từ Châu','Tax Xuzhou','征收徐州税'),desc:L('+600 vàng','+600 gold','+600金'),fx:'gold600'}]},
+ end:[D('vienthuat','Kho Ô Sào cháy, Tào Tháo rút lui. Hoài Nam và Từ Châu nay cùng nhìn về một lá cờ!',
+        'Wuchao burns and Cao Cao retreats. Huainan and Xuzhou now look to one banner!',
+        '乌巢火起，曹操退兵。淮南与徐州今后同望一旗！'),
+      D('lubu','Trung Nguyên đã mở. Nhưng muốn định thiên hạ phải qua Trường Giang — Giang Đông và Kinh Châu đang chờ!',
+        'The Central Plains are open. Yet to settle the realm we must cross the Yangtze — Jiangdong and Jingzhou await!',
+        '中原已开。但要定天下，须渡长江——江东与荆州正在前方！')],
+ scout:L('Trinh sát: Ba anh em Lưu Bị và Triệu Vân giữ Từ Châu; Tào Tháo, Điển Vi, Hứa Chử ở Ô Sào. Coi chừng 4 đạo phục kích!',
+         'Scouts: Liu Bei’s brothers and Zhao Yun hold Xuzhou; Cao Cao, Dian Wei and Xu Chu are at Wuchao. Beware 4 ambushes!',
+         '斥候：刘备三兄弟与赵云守徐州；曹操、典韦、许褚在乌巢。小心4支伏兵！'),
+ cutTitle:L('QUẦN HÙNG IV • ĐOẠT TỪ CHÂU','WARLORDS IV • TAKING XUZHOU','群雄四 • 夺取徐州'),
+ cut:[D('vienthuat','Quân Hoài Nam đã tới. Từ Châu hôm nay không còn là miếng mồi của chư hầu nữa!',
+        'Huainan’s army has arrived. Xuzhou is no longer prey for the lords!',
+        '淮南军已到。徐州今日不再是诸侯的猎物！'),
+      D('diaochan','Đánh Từ Châu phải nhanh, đốt Ô Sào phải bất ngờ. Chậm một đêm, Tào Tháo sẽ khép vòng vây.',
+        'Take Xuzhou swiftly and strike Wuchao by surprise. Delay one night and Cao Cao will close his ring.',
+        '取徐州须快，袭乌巢须奇。慢一夜，曹操便会合围。'),
+      D('lubu','Vậy đêm nay lửa Ô Sào sẽ thay ta tuyên chiến với cả Trung Nguyên!',
+        'Then tonight the flames of Wuchao will declare war on the Central Plains for me!',
+        '那今夜，乌巢之火便替我向整个中原宣战！')]
+},
+5:{
+ era:L('TRƯỜNG GIANG · NĂM 208','YANGTZE RIVER · YEAR 208','长江 · 公元208年'),
+ title:L('Quần Hùng 5 (Map 5) — Thủy Chiến Trường Giang → Tranh Kinh Châu','Warlords 5 (Map 5) — Yangtze Battle → Battle for Jingzhou','群雄5（地图5）— 长江水战 → 争夺荆州'),
+ sub:L('Lưu Biểu dâng Kinh Châu quy thuận. Phá thủy quân Giang Đông, rồi hạ Lưu Bị định đoạt Kinh Châu.',
+       'Liu Biao offers Jingzhou. Break Jiangdong’s fleet, then defeat Liu Bei to decide Jingzhou.',
+       '刘表献荆州归顺。先破江东水军，再败刘备，定夺荆州。'),
+ join:['liubiao'],reward:4200,turns:70,
+ s1Label:L('Trường Giang','Yangtze River','长江'),
+ s2Label:L('Thành Kinh Châu','Jingzhou City','荆州城'),
+ s1Boss:'sunquan',s2Boss:'liubei',
+ obj1:L('[5-1] Đánh xuyên thủy quân Giang Đông, hạ Tôn Quyền đổ bộ bờ bắc!',
+        '[5-1] Break through Jiangdong’s fleet and defeat Sun Quan to land on the north bank!',
+        '【5-1】突破江东水军，击败孙权，登陆北岸！'),
+ obj2:L('[5-2] Tiến công Kinh Châu, hạ Lưu Bị để Quần Hùng giữ trọn Trường Giang!',
+        '[5-2] Advance on Jingzhou and defeat Liu Bei so the Warlords hold the Yangtze!',
+        '【5-2】进取荆州，击败刘备，使群雄掌控长江！'),
+ gate:L('🔒 MAP 5-2: Hạ Tôn Quyền đổ bộ Thành Kinh Châu','🔒 MAP 5-2: Defeat Sun Quan and land at Jingzhou','🔒 地图5-2：击败孙权，登陆荆州'),
+ unlockTitle:L('MAP 5-2 MỞ KHÓA: THÀNH KINH CHÂU!','MAP 5-2 UNLOCKED: JINGZHOU CITY!','地图5-2开启：荆州城！'),
+ unlockSub:L('Thủy quân Giang Đông đã vỡ! Tiếp tế +4 HP, +400 vàng — Lưu Bị đang giữ Kinh Châu!',
+             'Jiangdong’s fleet is broken! Resupply +4 HP, +400 gold — Liu Bei holds Jingzhou!',
+             '江东水军已破！补给+4 HP、+400金——刘备正据守荆州！'),
+ s1:[E('huanggai',10,47,['thuy','hoatien'],13),E('taishici',30,47,['cung','kyxa'],14),
+     E('chudu',20,42,['muu','hoatien'],15),E('sunquan',20,36,['bo','thuy','cung'],16)],
+ s2:[E('zhangfei',12,12,['thuong','bo'],15),E('guanyu',28,12,['thuong','thuan'],16),
+     E('zhugeliang',20,17,['muu','cung'],16),E('liubei',20,7,['bo','thuan','muu'],18)],
+ amb:[A('lumeng',6,52,['thuy','songdao','bo'],14,{turn:4},['Lã Mông','Lu Meng','吕蒙']),
+      A('luxun',33,44,['muu','hoatien','bo'],15,{anyY:46},['Lục Tốn','Lu Xun','陆逊']),
+      A('ganning',8,20,['thuy','songdao','cung'],16,{anyY:24},['Cam Ninh','Gan Ning','甘宁']),
+      A('zhaoyun',32,16,['ky','truongthuong','bo'],16,{turn:9},['Triệu Vân','Zhao Yun','赵云'])],
+ dlg:[D('liubiao','Lưu Biểu ta giữ Kinh Châu nhiều năm, nay xin dâng thành theo Quần Hùng. Chỉ mong dân Kinh Châu được yên.',
+        'I have held Jingzhou for years and now offer it to the Warlords. I ask only peace for its people.',
+        '刘表守荆州多年，今愿献城归顺群雄。只求荆州百姓安宁。'),
+      D('diaochan','Giang Đông chặn sông, Lưu Bị giữ thành. Qua được trận này, Quần Hùng không còn là một phe nữa — mà là một thế lực định thiên hạ.',
+        'Jiangdong blocks the river and Liu Bei holds the city. Win here, and the Warlords become a power that can settle the realm.',
+        '江东扼江，刘备守城。赢下此战，群雄便不再只是一方势力，而是定天下的力量。'),
+      D('lubu','Từ Hổ Lao tới Trường Giang, ta đã đi một đường dài. Hôm nay đánh cho chư hầu biết: thiên hạ này có Quần Hùng!',
+        'From Hulao to the Yangtze, we have come far. Today we show every lord: the Warlords stand in this realm!',
+        '从虎牢到长江，我们已走得很远。今日要让诸侯知道：这天下有群雄！')],
+ choice:{q:L('Viên Thiệu xin mang tàn quân Hà Bắc quy thuận Quần Hùng.','Yuan Shao offers to bring his remaining Hebei army to the Warlords.','袁绍愿率河北残军归顺群雄。'),
+  opts:[{label:L('Nhận Viên Thiệu','Accept Yuan Shao','接纳袁绍'),desc:L('Viên Thiệu gia nhập','Yuan Shao joins','袁绍加入'),fx:'recruit:yuanshao'},
+        {label:L('Thu chiến thuyền Giang Đông','Take Jiangdong warships','收江东战船'),desc:L('+700 vàng','+700 gold','+700金'),fx:'gold700'}]},
+ end:[D('liubiao','Kinh Châu đã yên. Trường Giang từ nay có cờ Quần Hùng trấn giữ!',
+        'Jingzhou is at peace. The Warlords’ banner now guards the Yangtze!',
+        '荆州已安。长江从今由群雄旗帜镇守！'),
+      D('lubu','Map 1 tới Map 5, Quần Hùng đã có đất, có quân, có danh nghĩa. Chặng đường thống nhất còn dài — nhưng không ai còn dám xem thường chúng ta!',
+        'From Map 1 to Map 5, the Warlords have land, armies and a claim. Unification is still far — but no one dares belittle us now!',
+        '从地图1到地图5，群雄已有土地、军队与名义。统一之路仍长——但再无人敢轻视我们！')],
+ scout:L('Trinh sát: Tôn Quyền, Chu Du giữ Trường Giang; Lưu Bị, Quan Vũ, Trương Phi, Gia Cát Lượng ở Kinh Châu. Coi chừng 4 đạo phục kích!',
+         'Scouts: Sun Quan and Zhou Yu hold the Yangtze; Liu Bei, Guan Yu, Zhang Fei and Zhuge Liang are at Jingzhou. Beware 4 ambushes!',
+         '斥候：孙权、周瑜扼守长江；刘备、关羽、张飞、诸葛亮在荆州。小心4支伏兵！'),
+ cutTitle:L('QUẦN HÙNG V • TRANH KINH CHÂU','WARLORDS V • BATTLE FOR JINGZHOU','群雄五 • 争夺荆州'),
+ cut:[D('liubiao','Kinh Châu là cổ họng Trường Giang. Giữ được nơi này, Quần Hùng giữ được nửa thiên hạ.',
+        'Jingzhou is the Yangtze’s throat. Hold it, and the Warlords hold half the realm.',
+        '荆州乃长江咽喉。守住此地，群雄便握有半壁天下。'),
+      D('diaochan','Thủy quân Giang Đông mạnh, nhưng lòng họ chia hai: một nửa muốn đánh, một nửa muốn giữ Giang Đông.',
+        'Jiangdong’s fleet is strong, but divided: half want battle, half want only to guard their home.',
+        '江东水军虽强，人心却分两半：一半主战，一半只想守江东。'),
+      D('lubu','Vậy ta đánh thẳng vào chỗ chia rẽ ấy. Trường Giang hôm nay đổi chủ!',
+        'Then we strike that division. The Yangtze changes masters today!',
+        '那便直击其裂痕。长江今日易主！')]
+}
+};
+function cloneCfg(base,cfg,pos){
+ var c=Object.assign({},base._dualCfg);
+ c.pos=pos;c.title=cfg.title;c.sub=cfg.sub;c.turns=cfg.turns;c.reward=cfg.reward;
+ c.join=cfg.join.slice();c.stage1Label=cfg.s1Label;c.stage2Label=cfg.s2Label;
+ c.stage1Boss=cfg.s1Boss;c.stage2Boss=cfg.s2Boss;c.gateHint=cfg.gate;
+ c.unlockTitle=cfg.unlockTitle;c.unlockSub=cfg.unlockSub;
+ c.obj1=cfg.obj1;c.obj2=cfg.obj2;
+ c.stage1Enemies=cfg.s1.map(function(e){return Object.assign({},e,{troops:e.troops.slice()});});
+ c.stage2Enemies=cfg.s2.map(function(e){return Object.assign({},e,{troops:e.troops.slice()});});
+ c.interactables=(base._dualCfg.interactables||[]).map(function(it){
+  var o=Object.assign({},it);
+  var kind=it.type==='well'?L('Giếng hồi máu','Healing well','疗伤井'):
+   it.type==='chest'?L('Rương báu','Treasure chest','宝箱'):
+   it.type==='drum'?L('Trống trận','War drum','战鼓'):L('Điểm hỏa công','Fire point','火攻点');
+  o.label=kind+' — '+(it.stage===2?cfg.s2Label:cfg.s1Label);return o;});
+ return c;
+}
+try{
+ var chapters=window.__TUYENDAI&&window.__TUYENDAI.chapters;
+ if(chapters){
+  [2,3,4,5].forEach(function(pos){
+   if(chapters.some(function(c){return c.route==='warlord'&&c.pos===pos;}))return;
+   var base=chapters.find(function(c){return c.route==='common'&&c.pos===pos;});
+   var cfg=MAPS[pos];if(!base||!base._dualCfg||!cfg)return;
+   var ch=Object.assign({},base);
+   ch.id=100+pos;ch.route='warlord';ch.pos=pos;
+   ch.era=cfg.era;ch.title=cfg.title;ch.obj=cfg.obj1;ch.sub=cfg.sub;
+   ch.turns=cfg.turns;ch.reward=cfg.reward;ch.join=cfg.join.slice();
+   ch.objType=null;ch.points=null;ch.surviveTurns=null;
+   ch._dualCfg=cloneCfg(base,cfg,pos);
+   ch.enemies=ch._dualCfg.stage1Enemies.map(function(e){
+    return Object.assign({},e,{troops:e.troops.slice()});});
+   ch.reinforce=null;
+   ch.bosses=cfg.s1.concat(cfg.s2).map(function(e){return e.id;});
+   ch.dlg=cfg.dlg;ch.choice=cfg.choice;ch.end=cfg.end;
+   ch._scoutSign=cfg.scout;delete ch._trapSign;
+   chapters.push(ch);
+   LEVELS[pos]={};
+   cfg.s1.concat(cfg.s2).forEach(function(e){LEVELS[pos][e.id]=e.lv;});
+   cfg.amb.forEach(function(e){LEVELS[pos][e.gen]=e.lv;});
+  });
+ }
+}catch(e){console.error('warlord maps2-5',e);}
+window.__WARLORD_LEVELS=LEVELS;
+window.__WARLORD_MAPS=MAPS;
+
+// Cutscene riêng Map 2-5 (key warlord10-13 theo pos+8)
+try{
+ var cut=window.__STORY_CUTSCENE&&window.__STORY_CUTSCENE.CHAPTER_CUTSCENES;
+ var BGD=window.CinematicDirector&&window.CinematicDirector.BACKDROPS;
+ var bgFor=function(pos){return (BGD&&(BGD[pos]||BGD[3]||BGD[1]))||'';};
+ var colors={lubu:'#FF5252',diaochan:'#F9A8D4',huaxiong:'#FFB74D',zhangliao:'#90CAF9',
+  madeng:'#A5D6A7',vienthuat:'#CE93D8',liubiao:'#80CBC4'};
+ var names={lubu:L('Lữ Bố','Lu Bu','吕布'),diaochan:L('Điêu Thuyền','Diaochan','貂蝉'),
+  zhangliao:L('Trương Liêu','Zhang Liao','张辽'),madeng:L('Mã Đằng','Ma Teng','马腾'),
+  vienthuat:L('Viên Thuật','Yuan Shu','袁术'),liubiao:L('Lưu Biểu','Liu Biao','刘表')};
+ if(cut)[2,3,4,5].forEach(function(pos){
+  var key='warlord'+(pos+8);if(cut[key])return;
+  var cfg=MAPS[pos];
+  cut[key]={title:cfg.cutTitle,scenes:[
+   {bgImage:bgFor(pos),camera:'zoomIn',fx:pos===5?'rain_lightning':'wind_sparks',
+    dialogues:cfg.cut.slice(0,2).map(function(d){
+     return{speaker:names[d.who]||d.who,speakerColor:colors[d.who]||'#FFD873',text:d.text};})},
+   {bgImage:bgFor(pos),camera:'impactShake',fx:'lava_embers',flash:true,
+    dialogues:[{speaker:names[cfg.cut[2].who]||cfg.cut[2].who,
+      speakerColor:colors[cfg.cut[2].who]||'#FF5252',shake:true,text:cfg.cut[2].text},
+     {speaker:null,speakerColor:'#CBD5E1',
+      text:L('Cờ Quần Hùng dựng lên. Map '+pos+' bắt đầu!',
+             'The Warlords’ banner rises. Map '+pos+' begins!',
+             '群雄旗帜立起。地图'+pos+'开始！')}]}
+  ]};
+ });
+}catch(e){console.error('warlord cutscenes2-5',e);}
+
+// Mở cutscene Map 3-5 (hệ cũ chỉ tự mở pos<=2 cho route phụ)
+try{
+ if(typeof showStory==='function'&&!showStory._warlord25){
+  var _showStory25=showStory;
+  var wrapped25=function(){
+   try{
+    var ch=typeof curChapter==='function'?curChapter():null;
+    var cut2=window.__STORY_CUTSCENE;
+    if(ch&&ch.route==='warlord'&&ch.pos>=3&&ch.pos<=5&&cut2&&!cut2.playing){
+     var key='warlord'+(ch.pos+8);
+     if(cut2.CHAPTER_CUTSCENES[key]){
+      cut2.play(key,function(){_showStory25();});return;
+     }
+    }
+   }catch(e){}
+   return _showStory25.apply(this,arguments);
+  };
+  wrapped25._warlord25=1;showStory=wrapped25;
+ }
+}catch(e){}
+
+// Tướng gia nhập Quần Hùng theo kịp cấp tuyến
+try{
+ if(typeof recruit==='function'&&!recruit._warlord25){
+  var _recruit25=recruit;
+  var wrappedRecruit=function(gen){
+   var was=typeof G!=='undefined'&&G&&G.roster&&G.roster[gen]&&G.roster[gen].joined;
+   var r=_recruit25.apply(this,arguments);
+   try{
+    if(!was&&G&&G.route==='warlord'&&G.roster[gen]&&G.roster[gen].joined){
+     var target=[1,5,8,11,14][Math.max(0,Math.min(4,G.pos-1))];
+     if(G.roster[gen].level<target){
+      G.roster[gen].level=target;
+      var cum=window.__TALENT&&window.__TALENT.cumXp;
+      if(cum)G.roster[gen].totalXp=Math.max(G.roster[gen].totalXp||0,cum(target));
+     }
+    }
+   }catch(e){}
+   return r;
+  };
+  wrappedRecruit._warlord25=1;recruit=wrappedRecruit;
+ }
+}catch(e){}
+
+// Phục kích riêng Map 2-5: mỗi map 4 đạo, 1 tướng + 3 lính, báo trước
+function ambFree(x,y){
+ var occ={};B().units.forEach(function(u){if(!u.dead)occ[u.x+','+u.y]=1;});
+ for(var r=0;r<7;r++)for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){
+  var nx=x+dx,ny=y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H||occ[nx+','+ny])continue;
+  if(typeof MAP!=='undefined'&&MAP[ny]&&(MAP[ny][nx]==='~'||MAP[ny][nx]==='m'))continue;
+  return[nx,ny];
+ }
+ return[x,y];
+}
+function ambSpawn(ev){
+ var pos=ambFree(ev.x,ev.y);
+ var u=enemyUnit({id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops});
+ u.maxHp=10;u.hp=10;u.cd=2;u._active=true;u._ambush=true;
+ u.level=ev.lv;u.enemyLevel=ev.lv;u._home={x:pos[0],y:pos[1]};
+ var def=typeof ENEMY_DEFS!=='undefined'&&ENEMY_DEFS[ev.gen];
+ if(def&&def.portrait){u.portrait=def.portrait;u.sprite=def.portrait;}
+ B().units.push(u);
+ var before=B().units.length;
+ addEnemyTroops(B().units,{id:ev.gen,x:pos[0],y:pos[1],troops:ev.troops},[[pos[0],pos[1]]]);
+ var added=B().units.slice(before);
+ while(added.length>3){var rm=added.pop();B().units.splice(B().units.indexOf(rm),1);}
+ for(var i=before;i<B().units.length;i++){
+  var t=B().units[i],fp=ambFree(pos[0]+(i-before-1)*2,pos[1]+1);
+  t.x=fp[0];t.y=fp[1];t.maxHp=10;t.hp=10;t._active=true;t._ambush=true;
+  t._home={x:t.x,y:t.y};
+ }
+ var nm=lang==='en'?ev.names[1]:lang==='zh'?ev.names[2]:ev.names[0];
+ try{toast(L('🪤 Phục kích! '+nm+' dẫn quân đánh úp hai cánh! (1 tướng + 3 lính)',
+             '🪤 Ambush! '+nm+' strikes from the flank! (1 general + 3 troop units)',
+             '🪤 伏击！'+nm+'率军从侧翼杀出！（1名武将+3支部队）'));}catch(e){}
+ try{save();}catch(e){}
+}
+setInterval(function(){
+ try{
+  if(typeof G==='undefined'||!G||typeof B!=='function'||!B()||B().test||B().over||B().prep)return;
+  var ch=typeof curChapter==='function'?curChapter():null;
+  if(!ch||ch.route!=='warlord'||ch.pos<2||ch.pos>5)return;
+  var b=B();b._warlordAmb=b._warlordAmb||{fired:{},warned:{}};
+  var events=MAPS[ch.pos].amb;
+  for(var i=0;i<events.length;i++){
+   var ev=events[i],id='w'+ch.pos+'_'+i;
+   if(b._warlordAmb.fired[id])continue;
+   var ready=(ev.turn&&b.turn>=ev.turn)||
+    (ev.anyY&&b.units.some(function(u){
+      return !u.dead&&u.faction==='player'&&u.general&&u.y<=ev.anyY;}));
+   var soon=(ev.turn&&b.turn===ev.turn-1)||
+    (ev.anyY&&b.units.some(function(u){
+      return !u.dead&&u.faction==='player'&&u.general&&u.y<=ev.anyY+6;}));
+   if(soon&&!ready&&!b._warlordAmb.warned[id]){
+    b._warlordAmb.warned[id]=1;
+    try{toast(L('👁 Trinh sát: bụi khói hai cánh — coi chừng phục kích!',
+                '👁 Scouts: dust on the flanks — beware an ambush!',
+                '👁 斥候：两翼尘土飞扬——小心伏兵！'));}catch(e){}
+   }
+   if(ready){b._warlordAmb.fired[id]=b.turn;ambSpawn(ev);break;}
+  }
+ }catch(e){window.__WARLORD_AMB_ERR=String(e&&e.stack||e);}
+},700);
 })();
 </script>
 
