@@ -28944,6 +28944,7 @@ window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra9-2312'};
     beat();
     setInterval(beat,30000);
     document.addEventListener('visibilitychange',beat);
+    window.addEventListener('pagehide',function(){try{fetch(url.replace('/heartbeat?','/leave?'),{keepalive:true}).catch(function(){});}catch(e){}});
   }catch(e){}
 })();
 </script>
