@@ -14269,6 +14269,8 @@ function levelOfUnit(u){
 }
 function skillDef(gen,slot){
  const t=genSkills(gen)[slot];if(!t)return null;
+ if(window.__FORM_ULT&&(slot==='ultC'||slot==='ultK')){
+  const v=window.__FORM_ULT.defFor(gen,slot);if(v)return v;}
  return{slot,name:t[0],shape:t[1],effect:t[2],fx:t[3],range:t[4],
   mp:t[5],cd:t[6],amt:t[7],node:SLOT_NODE[slot]};
 }
@@ -14287,6 +14289,7 @@ function descOf(d,rank){
   (d.range?' · tầm '+d.range+' ô':'')+' · '+d.mp+' MP · hồi chiêu '+cd+' lượt';
 }
 function unlockedSkills(u){
+ if(window.__FORM_ULT)window.__FORM_ULT._unit=u;
  const t=talentOfUnit(u),out=[];
  // skill đầu có sẵn (hệ cũ)
  let baseName='Kỹ năng',baseDesc='';
@@ -14297,6 +14300,13 @@ function unlockedSkills(u){
   const d=skillDef(u.genId,slot),rank=t[d.node]||0;
   const needLv=(slot==='c3'||slot==='k3')?10:(slot==='ultC'||slot==='ultK')?20:1;
   out.push({...d,rank,needLv,unlocked:rank>=1&&levelOfUnit(u)>=needLv,desc:descOf(d,Math.max(1,rank))+(levelOfUnit(u)<needLv?' · cần Lv'+needLv+'/chuyển chức lần '+(needLv>=20?2:1):'')});
+ }
+ // ULT theo dạng cuối Lv20: chỉ hiện 1 ULT của dạng hiện tại
+ const ults=out.filter(s=>s.slot==='ultC'||s.slot==='ultK');
+ if(ults.length>1){
+  const keep=ults.find(s=>s.unlocked)||
+   ults.find(s=>window.__FORM_ULT&&s.slot===window.__FORM_ULT.slotFor(u.genId))||ults[0];
+  return out.filter(s=>!(s.slot==='ultC'||s.slot==='ultK')||s===keep);
  }
  return out;
 }
@@ -29973,6 +29983,238 @@ setInterval(function(){
    if(ready){b._warlordAmb.fired[id]=b.turn;ambSpawn(ev);break;}
   }
  }catch(e){window.__WARLORD_AMB_ERR=String(e&&e.stack||e);}
+},700);
+})();
+</script>
+
+<script>
+// ===== ULT RIÊNG TỪNG DẠNG CUỐI Lv20 + TAB CÂY CHUYỂN CHỨC (TINA 2026-12-24) =====
+// Mỗi tướng 4 dạng cuối Lv20 = 4 ULT cơ chế thật khác nhau:
+//  AA Đại Thống Soái: hỗ trợ toàn đội trong vùng (hồi máu + giải trạng thái)
+//  AB Vô Song (Thống): lao tới mục tiêu, hất lùi phá đội hình
+//  BA Đại Tướng Quân: quét mọi địch kề bên + choáng
+//  BB Vô Song (Mãnh): đơn đấu kết liễu địch yếu máu
+// Tab "⚜ Chuyển chức" trong chi tiết tướng (!) hiện cây đầy đủ:
+// gốc -> Thống/Mãnh Lv10 -> 2 dạng cuối Lv20 mỗi nhánh, kèm lính từng
+// dạng và ULT từng dạng cuối để người chơi xem lựa chọn trước (VI/EN/ZH).
+(function(){
+'use strict';
+function lang(){var l=(document.documentElement.lang||'vi').toLowerCase();
+ return l.indexOf('en')===0?'en':(l.indexOf('zh')===0?'zh':'vi');}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+var MECH={
+ AA:{shape:'A',effect:'cleanse',range:0,mp:6,cd:5,amt:3,
+  suffix:['Quy Tâm Đại Trận','Rally of the Realm','天下归心大阵'],
+  desc:['Đồng minh trong vùng chỉ huy hồi 4 HP + giải trạng thái xấu. 6 MP · hồi chiêu 5 lượt.',
+        'Allies in command range heal 4 HP and cleanse debuffs. 6 MP · 5-turn cooldown.',
+        '指挥范围内的友军回复4点生命并解除负面状态。6 MP · 冷却5回合。']},
+ AB:{shape:'D',effect:'knock',range:3,mp:6,cd:4,amt:3,
+  suffix:['Phá Trận Xuyên Quân','Line-Breaking Charge','破阵穿军'],
+  desc:['Lao tới mục tiêu tầm 3 ô, gây 5 sát thương + hất lùi phá đội hình. 6 MP · hồi chiêu 4 lượt.',
+        'Charge a target within 3 tiles for 5 damage and knock it back. 6 MP · 4-turn cooldown.',
+        '冲向3格内的目标，造成5点伤害并击退破阵。6 MP · 冷却4回合。']},
+ BA:{shape:'J',effect:'stun',range:1,mp:7,cd:4,amt:4,
+  suffix:['Trấn Nhạc Quét Quân','Mountain Sweep','镇岳扫军'],
+  desc:['Quét mọi địch kề bên: 6 sát thương + choáng giảm Công/chậm. 7 MP · hồi chiêu 4 lượt.',
+        'Sweep all adjacent enemies: 6 damage and stun. 7 MP · 4-turn cooldown.',
+        '横扫所有相邻敌人：6点伤害并眩晕。7 MP · 冷却4回合。']},
+ BB:{shape:'S',effect:'execute',range:2,mp:7,cd:4,amt:4,
+  suffix:['Vô Song Tuyệt Kích','Peerless Finishing Strike','无双绝击'],
+  desc:['Đơn đấu 1 mục tiêu tầm 2 ô: 6 sát thương, địch ≤4 HP nhận thêm 2 kết liễu. 7 MP · hồi chiêu 4 lượt.',
+        'Duel one target within 2 tiles: 6 damage, +2 execute vs targets at ≤4 HP. 7 MP · 4-turn cooldown.',
+        '单挑2格内1个目标：6点伤害，目标生命≤4时额外+2斩杀。7 MP · 冷却4回合。']}};
+var SPECIAL={lubu:{
+ AA:'Thiên Hạ Quy Tâm',AB:'Xích Thố Phá Trận',
+ BA:'Phương Thiên Trấn Nhạc',BB:'Nhân Trung Lữ Bố'}};
+function epiOf(gen){
+ try{var sk=window.__SKILLTREE&&window.__SKILLTREE.genSkills(gen);
+  if(sk&&sk.pass&&sk.pass[1])return sk.pass[1];}catch(e){}
+ return (typeof GENS!=='undefined'&&GENS[gen])?GENS[gen].title:gen;}
+function ultName(gen,fk){
+ if(SPECIAL[gen]&&SPECIAL[gen][fk])return SPECIAL[gen][fk];
+ return epiOf(gen)+' '+MECH[fk].suffix[0];}
+function ultNameL(gen,fk){
+ var l=lang();if(l==='vi')return ultName(gen,fk);
+ var gn=(typeof GENS!=='undefined'&&GENS[gen])?GENS[gen].name:gen;
+ return gn+' · '+MECH[fk].suffix[l==='en'?1:2];}
+function ultDesc(fk){var l=lang();return MECH[fk].desc[l==='en'?1:(l==='zh'?2:0)];}
+function enemyForm(gen){
+ var role=(typeof GENS!=='undefined'&&GENS[gen]&&GENS[gen].role)||'war';
+ var command=['strat','str','support','mage','heal','cmd','lord'].indexOf(role)>=0;
+ var h=0;for(var i=0;i<gen.length;i++)h=(h*31+gen.charCodeAt(i))>>>0;
+ return (command?'A':'B')+(h%2?'B':'A');}
+var api={version:'formult-2412',mech:MECH,_unit:null,_casting:null,
+ formOf:function(gen,unit){
+  var u=unit||(api._casting&&api._casting.gen===gen?api._casting.unit:null)
+   ||(api._unit&&api._unit.genId===gen?api._unit:null);
+  if(u&&u.faction==='enemy')return enemyForm(gen);
+  var st=(typeof classStateOf==='function')?classStateOf(gen):null;
+  if(st&&st.branch&&st.tier2)return st.branch+st.tier2;
+  if(st&&st.branch)return st.branch+'A';
+  return null;},
+ slotFor:function(gen){
+  var fk=api.formOf(gen);
+  if(fk)return fk[0]==='A'?'ultK':'ultC';
+  return 'ultK';},
+ defFor:function(gen,slot,formKey){
+  var fk=formKey||api.formOf(gen)||(slot==='ultK'?'AA':'BB');
+  var m=MECH[fk];if(!m)return null;
+  var fx='dragon';
+  try{var sk=window.__SKILLTREE.genSkills(gen);
+   var src=sk[fk[0]==='A'?'ultK':'ultC']||sk.ultC||sk.ultK;
+   if(src&&src[3])fx=src[3];}catch(e){}
+  return{slot:slot,name:ultName(gen,fk),shape:m.shape,effect:m.effect,fx:fx,
+   range:m.range,mp:m.mp,cd:m.cd,amt:m.amt,
+   node:slot==='ultC'?'warlord':'marshal',formKey:fk,desc:ultDesc(fk)};},
+ ultName:ultName,ultNameL:ultNameL,ultDesc:ultDesc,enemyForm:enemyForm,
+ count:function(){
+  var gens=window.__TROOP_ALLOC?Object.keys(window.__TROOP_ALLOC.alloc):[];
+  var names={},total=0,dup=0;
+  gens.forEach(function(g){['AA','AB','BA','BB'].forEach(function(fk){
+   total++;var n=ultName(g,fk);
+   if(names[n])dup++;names[n]=1;});});
+  return{generals:gens.length,ults:total,duplicateNames:dup};}};
+window.__FORM_ULT=api;
+// ghi unit đang cast để địch dùng đúng dạng của địch
+try{
+ if(typeof castSkill==='function'){
+  var _castFU=castSkill;
+  castSkill=async function(u,def,extra){
+   var prev=api._casting;
+   api._casting=u?{gen:u.genId,unit:u}:null;
+   try{return await _castFU.apply(this,arguments);}
+   finally{api._casting=prev;}
+  };
+ }
+}catch(e){}
+// ---------- tab Cây Chuyển Chức trong chi tiết tướng ----------
+var NAME_EN={bo:'Infantry',thuong:'Spearmen',ky:'Cavalry',cung:'Archers',muu:'Strategists',
+ thuan:'Shieldmen',no:'Crossbowmen',kyxa:'Horse Archers',thuy:'Marines',y:'Medics',
+ congthanh:'Siege Engines',tronggiap:'Heavy Armor',phu:'Axemen',chuy:'Macemen',
+ songdao:'Dual Blades',hoatien:'Fire Archers',trong:'Drummers',thichkhach:'Assassins',
+ maybanda:'Catapults',truongthuong:'Pikemen'};
+var NAME_ZH={bo:'步兵',thuong:'枪兵',ky:'骑兵',cung:'弓兵',muu:'谋士',thuan:'盾兵',no:'弩兵',
+ kyxa:'弓骑兵',thuy:'水兵',y:'医者',congthanh:'攻城器械',tronggiap:'重甲兵',phu:'斧兵',
+ chuy:'锤兵',songdao:'双刀兵',hoatien:'火箭兵',trong:'鼓兵',thichkhach:'刺客',
+ maybanda:'投石车',truongthuong:'长枪兵'};
+function tname(t){var l=lang();
+ if(l==='en')return NAME_EN[t]||t;
+ if(l==='zh')return NAME_ZH[t]||t;
+ return (typeof TROOPS!=='undefined'&&TROOPS[t])?TROOPS[t].name:t;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,
+ function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function spriteHtml(gen,battleForm,size){
+ var st='';
+ try{st=classSpriteStyle(gen,battleForm,0);}catch(e){}
+ return '<div style="'+st+';width:'+size+'px;height:'+size+'px;margin:0 auto"></div>';}
+function troopsLine(gen,branch,tier2){
+ var list=window.__TROOP_ALLOC?window.__TROOP_ALLOC.listOf(gen,branch,tier2):null;
+ if(!list)return '';
+ return '⚑ '+list.map(tname).join(' · ');}
+function formLabel(branch,tier2){
+ return window.__TROOP_ALLOC?window.__TROOP_ALLOC.finalLabel(branch,tier2):branch+tier2;}
+function treeHtml(gen){
+ var st=(typeof classStateOf==='function')?classStateOf(gen):null;
+ var curFk=st&&st.branch&&st.tier2?st.branch+st.tier2:null;
+ var curBranch=st?st.branch:null;
+ var port='';
+ try{port=classPortraitStyle(gen,0,64);}catch(e){}
+ function box(inner,cls,cur){
+  return '<div style="flex:1;min-width:0;border:1.5px solid '+(cur?'#ffe17a':cls)+
+   ';border-radius:10px;padding:6px 4px;background:rgba(18,13,8,.72);text-align:center'+
+   (cur?';box-shadow:0 0 12px rgba(255,216,95,.55)':'')+'">'+inner+'</div>';}
+ function finalBox(br,t2){
+  var fk=br+t2,bf={AA:3,AB:4,BA:5,BB:6}[fk];
+  return box('<b style="color:#ffe9a8;font-size:12px">Lv20 · '+esc(formLabel(br,t2))+'</b>'
+   +spriteHtml(gen,bf,62)
+   +'<div style="font-size:11px;color:#d8c9a3;line-height:1.35">'+esc(troopsLine(gen,br,t2))+' ★★</div>'
+   +'<div style="margin-top:4px;border-top:1px solid rgba(201,162,77,.5);padding-top:4px">'
+   +'<b style="color:#ffd873;font-size:12px">✦ ULT · '+esc(ultNameL(gen,fk))+'</b>'
+   +'<div style="font-size:11px;color:#f3e2bc;line-height:1.35">'+esc(ultDesc(fk))+'</div></div>',
+   br==='A'?'#2e8f7a':'#a53a2a',curFk===fk);}
+ function branchBox(br){
+  var bf=br==='A'?1:2;
+  return box('<b style="color:'+(br==='A'?'#7fe0c3':'#ff9a7a')+';font-size:12.5px">Lv10 · '
+   +(br==='A'?L('Thống soái','Commander','统帅'):L('Mãnh tướng','Champion','猛将'))+'</b>'
+   +spriteHtml(gen,bf,58)
+   +'<div style="font-size:11px;color:#d8c9a3;line-height:1.35">'+esc(troopsLine(gen,br,null))+' ★</div>',
+   br==='A'?'#2e8f7a':'#a53a2a',curBranch===br&&!curFk);}
+ var arrow='<div style="text-align:center;color:#c9a24d;font-size:15px;line-height:1.1">▼</div>';
+ return '<div style="font-size:12px;color:#e8d9b0;text-align:center;margin:2px 0 6px">'
+  +L('Gốc → Lv10 chọn 1 nhánh Thống/Mãnh → Lv20 chọn 1 trong 2 dạng cuối. Mỗi dạng cuối có lính riêng + ULT riêng.',
+     'Base → Lv10 pick Commander/Champion → Lv20 pick 1 of 2 final forms. Each final form has its own troops + its own ULT.',
+     '原形 → 10级选统帅/猛将 → 20级选2个最终形态之一。每个最终形态有专属兵种与专属大招。')
+  +'</div>'
+  +'<div style="display:flex;justify-content:center"><div style="width:58%">'
+  +box('<b style="color:#ffe9a8;font-size:12.5px">'+L('Dạng gốc','Base form','原形')+'</b>'
+   +'<div style="'+port+';width:64px;height:64px;margin:2px auto;border-radius:8px"></div>'
+   +'<div style="font-size:11px;color:#d8c9a3;line-height:1.35">'+esc(troopsLine(gen,null,null))+'</div>',
+   '#c9a24d',!curBranch)
+  +'</div></div>'+arrow
+  +'<div style="display:flex;gap:6px">'+branchBox('A')+branchBox('B')+'</div>'+arrow
+  +'<div style="display:flex;gap:6px">'+finalBox('A','A')+finalBox('A','B')+'</div>'
+  +'<div style="height:6px"></div>'
+  +'<div style="display:flex;gap:6px">'+finalBox('B','A')+finalBox('B','B')+'</div>'
+  +'<div style="font-size:11px;color:#cbb78e;margin-top:6px;text-align:center">'
+  +L('ULT mở ở nút vàng cuối cây kỹ năng khi đủ Lv20/chuyển chức lần 2. Ô viền sáng là dạng hiện tại.',
+     'ULT unlocks at the gold end node of the skill tree at Lv20/second promotion. The glowing box is the current form.',
+     '大招在20级/第二次转职时于技能树末端金色节点解锁。发光框为当前形态。')
+  +'</div>';}
+api.treeHtml=treeHtml;
+function injectTab(){
+ try{
+  var card=document.getElementById('talentCard');if(!card)return;
+  var tabs=card.querySelector('.tabs');if(!tabs)return;
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(!u||!u.general)return;
+  if(tabs.querySelector('[data-tab="classtree"]'))return;
+  var btn=document.createElement('button');
+  btn.dataset.tab='classtree';
+  btn.textContent='⚜ '+L('Chuyển chức','Class','转职');
+  tabs.appendChild(btn);
+  btn.onclick=function(){
+   try{SFX.tap();}catch(e){}
+   tabs.querySelectorAll('button').forEach(function(b){b.classList.remove('on');});
+   btn.classList.add('on');
+   var panel=card.querySelector('[data-classtree-panel]');
+   if(!panel){
+    panel=document.createElement('div');
+    panel.setAttribute('data-classtree-panel','1');
+    tabs.insertAdjacentElement('afterend',panel);
+   }
+   panel.innerHTML=treeHtml(u.genId);
+   panel.style.display='block';
+   Array.prototype.forEach.call(card.children,function(ch){
+    if(ch!==tabs&&ch!==panel&&!ch.classList.contains('hd'))
+     ch.style.display='none';});
+   card.scrollTop=0;
+  };
+ }catch(e){}
+}
+try{
+ var card0=document.getElementById('talentCard');
+ if(card0)new MutationObserver(function(){injectTab();})
+  .observe(card0,{childList:true});
+ injectTab();
+}catch(e){}
+// thẻ chọn dạng cuối thật: ghi ULT của dạng đó trước khi chọn
+setInterval(function(){
+ try{
+  var gen=(typeof UI!=='undefined'&&UI.classGen)?UI.classGen:null;
+  if(!gen||UI.classTier!==2)return;
+  var st=(typeof classStateOf==='function')?classStateOf(gen):null;
+  var br=st?st.branch:'A';
+  document.querySelectorAll('#classCards .classCard').forEach(function(card){
+   if(card.querySelector('[data-form-ult]'))return;
+   var t2=card.dataset.branch;if(t2!=='A'&&t2!=='B')return;
+   var fk=br+t2,p=card.querySelector('p');if(!p)return;
+   var div=document.createElement('div');
+   div.setAttribute('data-form-ult','1');
+   div.style.cssText='margin-top:4px;color:#ffd873;font-size:12.5px;line-height:1.4';
+   div.innerHTML='✦ <b>ULT · '+esc(ultNameL(gen,fk))+'</b><br>'+esc(ultDesc(fk));
+   p.appendChild(div);
+  });
+ }catch(e){}
 },700);
 })();
 </script>
