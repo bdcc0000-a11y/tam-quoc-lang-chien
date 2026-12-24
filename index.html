@@ -29183,7 +29183,7 @@ window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra9-2312'};
 </script>
 <script>
 // ===== PHE QUẦN HÙNG — MAP 1 MẪU (TINA duyệt 2026-12-24) =====
-// Mở sau khi hoàn thành đủ Thục/Ngụy/Ngô. Bản mẫu chạy Map 1 riêng:
+// Mở sau khi hoàn thành 1 phe chính bất kỳ (Thục/Ngụy/Ngô). Bản mẫu chạy Map 1 riêng:
 // Lữ Bố chủ công, Điêu Thuyền + Hoa Hùng, thoại/cutscene/Quyết Sách và
 // địch chư hầu viết lại; thắng Map 1 dừng ở màn kết mẫu chờ duyệt nhân rộng.
 (function(){
@@ -29207,7 +29207,7 @@ function inferUnlock(){
  }catch(e){}
 }
 function progress(){inferUnlock();var u=readUnlock();return ['shu','wei','wu'].filter(function(r){return u[r];}).length;}
-function unlocked(){return progress()>=3||document.body.classList.contains('testUnlocked');}
+function unlocked(){return progress()>=1||document.body.classList.contains('testUnlocked');}
 
 // ----- Chương Map 1 Quần Hùng: dùng địa hình Map 1, thay toàn bộ diễn biến -----
 try{
@@ -29304,7 +29304,7 @@ try{
  }
 }catch(e){console.error('warlord cutscene',e);}
 
-// ----- Ghi nhận hoàn thành 3 phe + màn kết mẫu -----
+// ----- Ghi nhận hoàn thành 1 phe chính + màn kết mẫu -----
 try{
  if(typeof showEnd==='function'&&!showEnd._warlordWrapped){
   var _showEnd=showEnd;
@@ -29344,17 +29344,17 @@ try{
 // ----- Nút màn chính + tiến độ mở khóa -----
 function buttonLabel(){
  var n=progress();
- if(n>=3)return L('👑 PHE QUẦN HÙNG · MAP 1','👑 WARLORDS · MAP 1','👑 群雄势力 · 地图1');
+ if(n>=1)return L('👑 PHE QUẦN HÙNG · MAP 1','👑 WARLORDS · MAP 1','👑 群雄势力 · 地图1');
  if(document.body.classList.contains('testUnlocked'))return L('👑 PHE QUẦN HÙNG · MAP 1 (MẸO TEST)','👑 WARLORDS · MAP 1 (TEST TRICK)','👑 群雄势力 · 地图1（测试）');
- return L('🔒 QUẦN HÙNG · Xong 3 phe ('+n+'/3)','🔒 WARLORDS · Finish 3 routes ('+n+'/3)','🔒 群雄 · 完成三线（'+n+'/3）');
+ return L('🔒 QUẦN HÙNG · Xong 1 phe ('+Math.min(n,1)+'/1)','🔒 WARLORDS · Finish 1 route ('+Math.min(n,1)+'/1)','🔒 群雄 · 完成一线（'+Math.min(n,1)+'/1）');
 }
 function startWarlord(){
  if(!unlocked()){
   var n=progress();
   if(typeof toast==='function')toast(L(
-   '🔒 Hoàn thành đủ Thục, Ngụy, Ngô để mở phe Quần Hùng ('+n+'/3).',
-   '🔒 Finish the Shu, Wei, and Wu routes to unlock the Warlords ('+n+'/3).',
-   '🔒 完成蜀、魏、吴三线后开启群雄势力（'+n+'/3）。'));
+   '🔒 Hoàn thành 1 phe chính (Thục/Ngụy/Ngô) để mở phe Quần Hùng ('+Math.min(n,1)+'/1).',
+   '🔒 Finish 1 main route (Shu/Wei/Wu) to unlock the Warlords ('+Math.min(n,1)+'/1).',
+   '🔒 完成一线（蜀/魏/吴任一）后开启群雄势力（'+Math.min(n,1)+'/1）。'));
   return;
  }
  var begin=function(){
