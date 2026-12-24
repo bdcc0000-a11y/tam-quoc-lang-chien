@@ -3008,11 +3008,11 @@ function renderClassTest(){const genId=CT.gen,g=GENS[genId],tree=CLASS_TREE[genI
  th+=`<tr><td>Phép class</td><td>${base.spell}</td><td>${s1?s1.spell:'—'}</td><td>${s2?s2.spell:'—'}</td></tr>`;
  const allowTxt=s=>s?s.allow.map(t=>TROOP_NAMES[t]).join(', '):'—';
  th+=`<tr><td>Binh chủng thuê được</td><td>${allowTxt(base)}</td><td>${allowTxt(s1)}</td><td>${allowTxt(s2)}</td></tr>`;
- const gradeCell=grade=>{const info=troopGradeInfo('bo',grade);
-  return `<b>${info.short}</b><br>${troopNamesForGrade(grade)}<br><span style="color:#a8e69a">Bộ: Máu ${info.maxHp} · Công ${info.at} · Thủ ${info.df} · Đi ${info.move}</span>`;};
- th+=`<tr><td>Đội lính nâng cấp</td><td>${gradeCell({tier:0,branch:null})}</td>
-  <td>${s1?gradeCell({tier:1,branch:CT.branch}):'—'}</td>
-  <td>${s2?gradeCell({tier:2,branch:CT.branch}):'—'}</td></tr>`;
+ const gradeCell=(grade,types)=>{const info=troopGradeInfo((types&&types[0])||'bo',grade);
+  return `<b>${info.short}</b><br>${troopNamesForGrade(grade,types)}<br><span style="color:#a8e69a">${info.name}: Máu ${info.maxHp} · Công ${info.at} · Thủ ${info.df} · Đi ${info.move}</span>`;};
+ th+=`<tr><td>Đội lính nâng cấp</td><td>${gradeCell({tier:0,branch:null},base.allow)}</td>
+  <td>${s1?gradeCell({tier:1,branch:CT.branch},s1.allow):'—'}</td>
+  <td>${s2?gradeCell({tier:2,branch:CT.branch},s2.allow):'—'}</td></tr>`;
  th+=`<tr><td colspan="4" style="text-align:left;color:#cbb98a;font-size:12px">MP, Thủy binh và phép class là dữ liệu xem trước của bản đầy đủ; chương mẫu hiện chưa dùng MP/Thủy binh. Chỉ số gốc lấy theo chương mẫu, phần cộng theo cây class bản đầy đủ.</td></tr>`;
  $('ctTable').innerHTML=th;}
 
@@ -28762,7 +28762,7 @@ window.__SKILL_FX10={version:'fx10-2312',effects:FX,assignments:ASSIGN,counts:co
 })();
 </script>
 <script>
-// ===== PHÂN LÍNH 20 LOẠI CHO 60 TƯỚNG + LÍNH THEO NHÁNH (TINA duyệt 2026-12-23) =====
+// ===== PHÂN LÍNH 20 LOẠI CHO 60 TƯỚNG + LÍNH THEO NHÁNH/DẠNG CUỐI Lv20 (TINA duyệt 2026-12-23, sửa 2026-12-24) =====
 // Mỗi tướng hiện đúng 3 loại lính ở chuẩn bị: chưa chuyển chức = 3 loại gốc
 // hợp vai/lore; chọn Thống soái = 3 loại thiên Bộ/Thuẫn/Trọng giáp/Trường
 // thương/Trống/Công thành/Máy bắn đá; chọn Mãnh tướng = 3 loại thiên
@@ -28837,9 +28837,76 @@ zhangbao:['muu,trong,maybanda','thuan,congthanh,maybanda','no,hoatien,thichkhach
 zhangliang:['muu,cung,thichkhach','muu,congthanh,maybanda','songdao,cung,hoatien'],
 kongrong:['no,y,cung','bo,trong,y','kyxa,no,hoatien'],
 taoqian:['trong,y,thuan','truongthuong,thuan,tronggiap','thuong,phu,cung']};
+// Lính dạng cuối Lv20: AA=Thống→Đại Thống, AB=Thống→Vô Song,
+// BA=Mãnh→Đại Tướng, BB=Mãnh→Vô Song. Mỗi dạng là một lớp khác nên
+// danh sách 3 loại khác dạng Lv10 (tối đa giữ 1 loại chữ ký, ít nhất
+// 2 loại mới) và khác cả 3 dạng cuối còn lại của chính tướng đó.
+var FINAL_RAW={
+liubei:['bo,y,no','bo,ky,thuy','ky,chuy,truongthuong','ky,phu,hoatien'],
+guanyu:['truongthuong,thuan,maybanda','truongthuong,thuong,no','ky,chuy,thuy','ky,thichkhach,cung'],
+zhangfei:['bo,maybanda,no','bo,thuong,kyxa','thuong,cung,trong','thuong,kyxa,hoatien'],
+zhaoyun:['truongthuong,thuan,thuy','truongthuong,thuong,kyxa','thuong,thuan,tronggiap','thuong,cung,thuy'],
+zhugeliang:['muu,thuy,no','muu,hoatien,thuan','truongthuong,thuy,trong','no,kyxa,muu'],
+chuthuong:['y,thuan,trong','bo,ky,hoatien','phu,thuan,truongthuong','phu,cung,thuy'],
+huangzhong:['cung,trong,congthanh','cung,no,hoatien','thuong,phu,cung','kyxa,hoatien,cung'],
+ganning:['thuy,maybanda,no','thuy,kyxa,songdao','cung,tronggiap,thuy','cung,chuy,no'],
+chudu:['trong,maybanda,muu','hoatien,thuong,muu','songdao,thuan,trong','songdao,thichkhach,muu'],
+machao:['truongthuong,maybanda,thuy','truongthuong,cung,no','ky,chuy,thuy','ky,thichkhach,cung'],
+weiyan:['bo,thuan,congthanh','bo,thuong,no','songdao,kyxa,thuy','songdao,thuong,hoatien'],
+pangtong:['muu,thuan,thuy','muu,thuong,cung','ky,chuy,truongthuong','no,ky,muu'],
+fazheng:['no,trong,y','no,kyxa,songdao','kyxa,thuy,trong','hoatien,chuy,kyxa'],
+jiangwei:['bo,congthanh,no','bo,thuong,thuy','ky,thuong,phu','ky,songdao,kyxa'],
+liaohua:['truongthuong,congthanh,y','truongthuong,ky,muu','phu,tronggiap,truongthuong','phu,thichkhach,cung'],
+zhangbao_son:['tronggiap,maybanda,no','muu,thuong,songdao','phu,kyxa,trong','phu,thuong,no'],
+guanxing:['tronggiap,thuan,maybanda','thuong,ky,thuy','songdao,thuong,tronggiap','songdao,hoatien,thuy'],
+caocao:['tronggiap,y,thuy','ky,cung,thuan','ky,chuy,thuan','ky,kyxa,hoatien'],
+taonhan:['bo,tronggiap,trong','bo,cung,thuy','thuong,songdao,thuan','thuong,phu,kyxa'],
+hahoudon:['thuan,congthanh,cung','thuan,ky,songdao','phu,ky,cung','phu,thuong,no'],
+xiahouyuan:['truongthuong,congthanh,y','truongthuong,ky,hoatien','ky,phu,chuy','ky,thuong,hoatien'],
+zhangliao:['truongthuong,tronggiap,cung','truongthuong,ky,songdao','ky,chuy,truongthuong','ky,thichkhach,muu'],
+xuhuang:['tronggiap,maybanda,cung','no,cung,kyxa','thuong,thuan,cung','thuong,kyxa,thuy'],
+zhanghe:['truongthuong,bo,trong','truongthuong,cung,kyxa','thuong,ky,phu','thuong,songdao,kyxa'],
+guojia:['congthanh,muu,thuy','cung,muu,songdao','phu,tronggiap,cung','no,cung,muu'],
+xunyu:['muu,thuan,trong','muu,thuong,no','cung,truongthuong,trong','cung,chuy,thuy'],
+simayi:['muu,tronggiap,y','muu,no,thuy','songdao,phu,chuy','songdao,thichkhach,muu'],
+dianwei:['bo,congthanh,cung','bo,no,songdao','songdao,tronggiap,thuy','songdao,thichkhach,cung'],
+xuchu:['thuan,maybanda,no','thuan,thuong,songdao','songdao,thuy,trong','songdao,thichkhach,kyxa'],
+taothuan:['truongthuong,congthanh,maybanda','truongthuong,kyxa,thuy','ky,thuan,tronggiap','ky,phu,chuy'],
+yujin:['bo,maybanda,cung','bo,no,songdao','phu,cung,trong','phu,chuy,thichkhach'],
+yuejin:['truongthuong,trong,congthanh','truongthuong,kyxa,hoatien','songdao,truongthuong,trong','songdao,kyxa,cung'],
+sunquan:['trong,bo,tronggiap','cung,thuy,thuan','ky,chuy,kyxa','ky,phu,muu'],
+sunce:['tronggiap,maybanda,y','thuy,ky,no','ky,tronggiap,truongthuong','ky,thuong,phu'],
+lusu:['thuan,muu,thuy','thuan,no,kyxa','thuy,chuy,kyxa','thuy,phu,muu'],
+lumeng:['bo,congthanh,cung','bo,hoatien,songdao','cung,thuan,thuy','cung,chuy,no'],
+luxun:['muu,trong,thuy','muu,bo,thuong','thuy,thuong,thuan','thuy,chuy,muu'],
+taishici:['bo,tronggiap,cung','thuy,cung,thuan','thuong,thuan,cung','thuong,no,thuy'],
+huanggai:['bo,tronggiap,truongthuong','bo,thuong,ky','cung,thuong,thuy','cung,ky,phu'],
+chengpu:['truongthuong,congthanh,cung','truongthuong,thuong,kyxa','thuong,kyxa,tronggiap','thuong,phu,no'],
+zhoutai:['thuan,congthanh,y','thuan,hoatien,songdao','songdao,thuan,trong','songdao,thuong,hoatien'],
+lingtong:['thuan,y,no','thuan,thuong,hoatien','songdao,phu,thuy','songdao,chuy,thichkhach'],
+dingfeng:['thuan,maybanda,cung','thuan,ky,no','phu,tronggiap,truongthuong','phu,thichkhach,thuy'],
+sunshangxiang:['thuy,tronggiap,cung','thuy,songdao,truongthuong','songdao,truongthuong,cung','songdao,chuy,no'],
+buzhi:['truongthuong,muu,cung','thuan,muu,kyxa','thuong,kyxa,tronggiap','thuong,cung,muu'],
+lubu:['truongthuong,congthanh,y','truongthuong,ky,thuy','ky,chuy,tronggiap','ky,hoatien,no'],
+diaochan:['muu,tronggiap,thuy','muu,ky,hoatien','songdao,tronggiap,truongthuong','no,chuy,muu'],
+yuanshao:['trong,cung,no','cung,kyxa,thuy','kyxa,truongthuong,cung','kyxa,chuy,thuy'],
+vienthuat:['trong,bo,thuy','bo,cung,hoatien','cung,chuy,truongthuong','cung,hoatien,thuy'],
+dongzhuo:['bo,y,no','bo,cung,thuan','ky,thuong,kyxa','ky,hoatien,no'],
+huaxiong:['tronggiap,trong,muu','cung,muu,thuy','songdao,kyxa,cung','songdao,no,thuy'],
+gongsunzan:['bo,congthanh,no','bo,ky,thuy','ky,tronggiap,trong','ky,chuy,hoatien'],
+madeng:['bo,maybanda,thuy','bo,ky,hoatien','ky,phu,thuan','ky,chuy,hoatien'],
+hansui:['truongthuong,maybanda,thuy','truongthuong,thuong,kyxa','thuong,thuan,trong','thuong,hoatien,thuy'],
+liubiao:['bo,thuan,tronggiap','bo,muu,no','songdao,kyxa,thuan','songdao,chuy,thichkhach'],
+zhangjiao:['muu,trong,no','muu,kyxa,songdao','songdao,kyxa,trong','songdao,phu,muu'],
+zhangbao:['thuan,y,muu','thuan,kyxa,hoatien','chuy,kyxa,thuy','no,kyxa,muu'],
+zhangliang:['muu,thuan,y','muu,cung,songdao','songdao,chuy,kyxa','songdao,thichkhach,muu'],
+kongrong:['bo,cung,no','bo,hoatien,thuan','kyxa,phu,thuan','kyxa,chuy,thichkhach'],
+taoqian:['truongthuong,trong,y','truongthuong,hoatien,songdao','thuong,chuy,trong','thuong,thichkhach,kyxa']};
 var ALLOC={};
 Object.keys(ALLOC_RAW).forEach(function(k){
- ALLOC[k]={base:ALLOC_RAW[k][0].split(','),A:ALLOC_RAW[k][1].split(','),B:ALLOC_RAW[k][2].split(',')};});
+ ALLOC[k]={base:ALLOC_RAW[k][0].split(','),A:ALLOC_RAW[k][1].split(','),B:ALLOC_RAW[k][2].split(','),
+  final:{AA:FINAL_RAW[k][0].split(','),AB:FINAL_RAW[k][1].split(','),
+   BA:FINAL_RAW[k][2].split(','),BB:FINAL_RAW[k][3].split(',')}};});
 var NAME_EN={bo:'Infantry',thuong:'Spearmen',ky:'Cavalry',cung:'Archers',muu:'Strategists',
  thuan:'Shieldmen',no:'Crossbowmen',kyxa:'Horse Archers',thuy:'Marines',y:'Medics',
  congthanh:'Siege Engines',tronggiap:'Heavy Armor',phu:'Axemen',chuy:'Macemen',
@@ -28856,26 +28923,44 @@ function tname(t){var l=lang();
  if(l==='zh')return NAME_ZH[t]||t;
  return (typeof TROOPS!=='undefined'&&TROOPS[t])?TROOPS[t].name:t;}
 function tnames(list){return list.map(tname).join(' · ');}
-function listOf(k,branch){
+function finalKey(branch,tier2){return branch&&tier2?branch+tier2:null;}
+function listOf(k,branch,tier2){
  var a=ALLOC[k];if(!a)return null;
+ var fk=finalKey(branch,tier2);
+ if(fk&&a.final[fk])return a.final[fk];
  return branch==='A'?a.A:(branch==='B'?a.B:a.base);}
 function curList(k){
  var st=(typeof classStateOf==='function')?classStateOf(k):null;
- return listOf(k,st?st.branch:null);}
+ return listOf(k,st?st.branch:null,st?st.tier2:null);}
 function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
 function branchLabel(br){return br==='A'
  ?L('Thống soái','Commander','统帅'):L('Mãnh tướng','Champion','猛将');}
+function finalLabel(branch,tier2){
+ if(branch==='A'&&tier2==='A')return L('Đại Thống Soái','Grand Commander','大统帅');
+ if(branch==='A'&&tier2==='B')return L('Vô Song (Thống)','Peerless (Commander)','无双（统帅）');
+ if(branch==='B'&&tier2==='A')return L('Đại Tướng Quân','Grand General','大将军');
+ return L('Vô Song','Peerless','无双');}
+function finalPreview(k,branch){
+ return '<b>Lv20 '+finalLabel(branch,'A')+':</b> '+tnames(listOf(k,branch,'A'))
+  +' · <b>Lv20 '+finalLabel(branch,'B')+':</b> '+tnames(listOf(k,branch,'B'));}
 function previewHtml(k){
  var a=ALLOC[k];if(!a)return '';
  var st=(typeof classStateOf==='function')?classStateOf(k):null;
  if(!st||!st.branch)
   return '⚜ '+L('Chuyển chức Lv10 mở lính','Lv10 promotion troops','10级转职兵种')
    +' — <b>'+branchLabel('A')+':</b> '+tnames(a.A)
-   +' · <b>'+branchLabel('B')+':</b> '+tnames(a.B);
- var other=st.branch==='A'?'B':'A';
+   +' · <b>'+branchLabel('B')+':</b> '+tnames(a.B)
+   +'<br>⚜ '+L('Dạng cuối Lv20 đổi lính','Lv20 final forms change troops','20级最终形态更换兵种')
+   +' — '+branchLabel('A')+': '+finalPreview(k,'A')
+   +' · '+branchLabel('B')+': '+finalPreview(k,'B');
+ if(st.tier2)
+  return '⚜ '+L('Lính dạng cuối','Final-form troops','最终形态兵种')
+   +' <b>Lv20 '+finalLabel(st.branch,st.tier2)+':</b> '
+   +tnames(listOf(k,st.branch,st.tier2));
  return '⚜ '+L('Lính nhánh','Branch troops','分支兵种')+' <b>'+branchLabel(st.branch)
   +':</b> '+tnames(listOf(k,st.branch))
-  +' <small>('+branchLabel(other)+': '+tnames(listOf(k,other))+')</small>';}
+  +'<br>⚜ '+L('Lên Lv20 đổi lính theo dạng cuối','At Lv20 troops change by final form','20级按最终形态更换兵种')
+  +' — '+finalPreview(k,st.branch);}
 // --- chuẩn bị trên map: đúng 3 loại theo nhánh hiện tại ---
 if(typeof p6Spec==='function'){
  p6Spec=function(k){
@@ -28913,7 +28998,7 @@ if(typeof ctStats==='function'){
  var _ctStats=ctStats;
  ctStats=function(genId,branch,tier2){
   var s=_ctStats(genId,branch,tier2);
-  var list=listOf(genId,branch);
+  var list=listOf(genId,branch,tier2);
   if(list)s.allow=list.slice();
   return s;};
 }
@@ -28924,7 +29009,10 @@ if(typeof makeTroopUnit==='function'){
   try{
    if(faction==='enemy'&&ALLOC[genId]&&!(typeof B==='function'&&B()&&B().test)){
     var grade=(typeof troopGradeFor==='function')?troopGradeFor(genId,'enemy'):{tier:0,branch:null};
-    var list=listOf(genId,grade.branch);
+    var et2=null;
+    if(grade.tier>=2){var eh=0;for(var ei=0;ei<genId.length;ei++)eh=(eh*31+genId.charCodeAt(ei))>>>0;
+     et2=eh%2?'B':'A';}
+    var list=listOf(genId,grade.branch,et2);
     if(list&&list.indexOf(type)<0){
      var pool=list;
      if(!grade.tier){
@@ -28948,13 +29036,15 @@ function paintClassCards(gen,tier){
      +':</b> '+tnames(listOf(gen,id));
     html=html.replace(/Mở:[^<]*(<br>|$)/,line+'$1');
     if(html.indexOf(line)<0)html=html.replace('<br>', '<br>'+line+'<br>');
+    html+='<br>⚜ <b>'+L('Lv20 đổi lính theo dạng cuối','Lv20 troops by final form','20级按最终形态更换兵种')
+     +':</b> '+finalPreview(gen,id);
    }else if(tier===2){
     var st=(typeof classStateOf==='function')?classStateOf(gen):null;
     var br=st?st.branch:'A';
     html=html.replace(/mở mọi binh chủng[^<.]*/,
-     L('lính giữ theo nhánh, nâng bậc ★★','troops stay with your branch, upgraded ★★','兵种保持分支，升为★★'));
-    html+='<br>⚜ <b>'+L('Lính theo nhánh','Branch troops','分支兵种')+' '
-     +branchLabel(br)+':</b> '+tnames(listOf(gen,br))
+     L('dạng cuối đổi hẳn danh sách lính, nâng bậc ★★','the final form changes the troop list, upgraded ★★','最终形态更换兵种名单，升为★★'));
+    html+='<br>⚜ <b>'+L('Lính dạng cuối','Final-form troops','最终形态兵种')+' Lv20 '
+     +finalLabel(br,id)+':</b> '+tnames(listOf(gen,br,id))
      +' · '+L('nâng bậc ★★','upgraded ★★','升为★★');
    }
    p.innerHTML=html;});
@@ -28984,21 +29074,27 @@ if(typeof renderClassTest==='function'){
       if(p.classList.contains('mini')&&p.textContent.indexOf('★')>=0)
        p.innerHTML='★ '+L('Lính nâng cấp','Upgraded troops','升级兵种')+': '
         +listOf(gen,br).map(function(t){
-          return troopGradeInfo(t,{tier:1,branch:br}).name;}).join(' · ');
+          return troopGradeInfo(t,{tier:1,branch:br}).name;}).join(' · ')
+        +'<br>⚜ <b>'+L('Lv20 đổi lính theo dạng cuối','Lv20 troops by final form','20级按最终形态更换兵种')
+        +':</b> '+finalPreview(gen,br);
      });});
     document.querySelectorAll('[data-cttier2]').forEach(function(card){
      var br=(typeof CT!=='undefined'&&CT.branch)?CT.branch:'A';
+     var t2=card.dataset.cttier2;
      card.querySelectorAll('p').forEach(function(p){
+      if(p.innerHTML.indexOf('mở mọi binh chủng')>=0)
+       p.innerHTML=p.innerHTML.replace(/mở mọi binh chủng[^<.]*/,
+        L('dạng cuối đổi hẳn danh sách lính','the final form changes the troop list','最终形态更换兵种名单'));
       if(p.classList.contains('mini')&&p.textContent.indexOf('★★')>=0)
        p.innerHTML='★★ '+L('Lính nâng cấp','Upgraded troops','升级兵种')+': '
-        +listOf(gen,br).map(function(t){
+        +listOf(gen,br,t2).map(function(t){
           return troopGradeInfo(t,{tier:2,branch:br}).name;}).join(' · ');
      });
      var first=card.querySelector('p');
      if(first&&card.innerHTML.indexOf('data-troop-alloc')<0)
       first.insertAdjacentHTML('afterend',
-       '<p data-troop-alloc="1">⚜ <b>'+L('Lính theo nhánh','Branch troops','分支兵种')
-       +' '+branchLabel(br)+':</b> '+tnames(listOf(gen,br))+'</p>');
+       '<p data-troop-alloc="1">⚜ <b>'+L('Lính dạng cuối','Final-form troops','最终形态兵种')
+       +' Lv20 '+finalLabel(br,t2)+':</b> '+tnames(listOf(gen,br,t2))+'</p>');
     });
    }
   }catch(e){}
@@ -29011,7 +29107,8 @@ if(typeof playClassCeremony==='function'){
   try{
    if(o&&o.gen&&ALLOC[o.gen]&&o.gainHtml){
     var grade=o.troopGrade||{tier:0,branch:null};
-    var list=listOf(o.gen,grade.branch);
+    var ct2=grade.tier>=2?({4:'A',5:'B',6:'A',7:'B'}[o.toForm]||null):null;
+    var list=listOf(o.gen,grade.branch,ct2);
     var names=list.map(function(t){return troopGradeInfo(t,grade).name;}).join(' · ');
     o.gainHtml=o.gainHtml.replace(
      /(Đội lính nâng cấp:<\/b>\s*(?:<span[^>]*>[^<]*<\/span>\s*)?)[^<]*/,
@@ -29093,12 +29190,18 @@ if(typeof renderPrep==='function'){
   return r;};
 }
 window.__TROOP_ALLOC={alloc:ALLOC,listOf:listOf,curList:curList,paintPrep:paintPrep,
- previewHtml:previewHtml,version:'troopalloc-2312',
+ previewHtml:previewHtml,finalLabel:finalLabel,version:'troopfinal-2412',
  counts:function(){
   var c={};Object.keys(ALLOC).forEach(function(k){
    ['base','A','B'].forEach(function(br){
     ALLOC[k][br].forEach(function(t){c[t]=(c[t]||0)+1;});});});
-  return c;}};
+  return c;},
+ countsFinal:function(){
+  var out={};['AA','AB','BA','BB'].forEach(function(fk){
+   var c={};Object.keys(ALLOC).forEach(function(k){
+    ALLOC[k].final[fk].forEach(function(t){c[t]=(c[t]||0)+1;});});
+   out[fk]=c;});
+  return out;}};
 })();
 </script>
 <script>
