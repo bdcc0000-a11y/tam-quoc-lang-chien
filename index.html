@@ -22704,7 +22704,7 @@ function install(opts){
         const curCh = env('curChapter', () => null)();
         attachBattleAtmosphere($('mapWrap'), curCh || 1);
         const fireStartBark = () => {
-          const units = env('alive', () => [])();
+          let units=[];try{units=env('alive', () => [])()||[];}catch(e){return;}
           const lead = units.find(u => u.faction === 'player' && u.general);
           if (lead) showBark(lead, 'Ba quân tiến lên! Trận này quyết thắng!');
         };
@@ -22714,7 +22714,7 @@ function install(opts){
           // Wait until user actually clicks "Bắt đầu trận" to exit Prep!
           const iv = setInterval(() => {
             const stillPrep = !!(global.__BIG5 && global.__BIG5.prep && global.__BIG5.prep.active);
-            const b = env('B', () => null)();
+            let b=null;try{b=env('B', () => null)();}catch(e){}
             if (!b || b.over) { clearInterval(iv); return; }
             if (!stillPrep) { clearInterval(iv); setTimeout(fireStartBark, 320); }
           }, 250);
@@ -22728,7 +22728,7 @@ function install(opts){
   const origChapterEvent = env('chapterEvent', null);
   if (typeof origChapterEvent === 'function'){
     const wrappedChEvent = function(){
-      const b = env('B', () => null)();
+      let b=null;try{b=env('B', () => null)();}catch(e){}
       const ch = env('curChapter', () => null)();
       if (!enabled || !b || b.test || b.eventDone || !ch) return origChapterEvent.apply(this, arguments);
 
@@ -22850,12 +22850,14 @@ const CORES={
  common:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang'],
  shu:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang'],
  wei:['caocao','taonhan','hahoudon','taothuan','xunyu'],
- wu:['sunquan','chudu','ganning','lusu','huanggai']};
-const ROUTE_LABEL={common:'⚔️ Tuyến Chung (Map 1–5 · Rẽ 3 Phe)',shu:'🐉 Nhánh Thục Hán (Map 6–10 · 3 Chặng)',wei:'🦅 Nhánh Tào Ngụy (Map 6–10 · 3 Chặng)',wu:'🐯 Nhánh Đông Ngô (Map 6–10 · 3 Chặng)'};
+ wu:['sunquan','chudu','ganning','lusu','huanggai'],
+ warlord:['lubu','diaochan','huaxiong']};
+const ROUTE_LABEL={common:'⚔️ Tuyến Chung (Map 1–5 · Rẽ 3 Phe)',shu:'🐉 Nhánh Thục Hán (Map 6–10 · 3 Chặng)',wei:'🦅 Nhánh Tào Ngụy (Map 6–10 · 3 Chặng)',wu:'🐯 Nhánh Đông Ngô (Map 6–10 · 3 Chặng)',warlord:'👑 Phe Quần Hùng (Map 1 mẫu)'};
 let active=false,snapshot=null,current=null,panel=null,classPanel=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chapters=()=>window.__TUYENDAI&&window.__TUYENDAI.chapters||[];
-const overall=c=>c.route==='common'?c.pos:5+c.pos;
+const overall=c=>(c.route==='common'||c.route==='warlord')?c.pos:5+c.pos;
+const stageCount=c=>c._triStage40x96?3:(c._dualStage40x64?2:1);
 const unlocked=()=>document.body.classList.contains('testUnlocked');
 
 const css=document.createElement('style');
@@ -22877,6 +22879,8 @@ body:not(.testUnlocked) #btnTestChapterSelect{display:none!important}
 .tcMap b{display:block;font-size:14.5px;color:#ffe9a8}
 .tcMap span{display:block;font-size:11.5px;color:#cbb98a;margin-top:3px}
 .tcMap.on{outline:2px solid #ffd86b}
+.tcStages{display:flex;gap:5px;margin-top:6px}
+.tcStages button{flex:1;min-height:38px;padding:4px 2px;font-size:12px;font-weight:800}
 .tcFoot{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));
  border-top:1px solid rgba(200,155,75,.45);background:rgba(18,13,9,.98)}
 .tcFoot button{flex:1;min-height:48px}
@@ -22936,17 +22940,25 @@ function renderMaps(){
   html+='<div class="tcGroup">'+ROUTE_LABEL[route]+'</div><div class="tcGrid">';
   for(const c of list){
    const on=current&&current.route===c.route&&current.pos===c.pos;
-   const cleanT=c.title.replace(/^(Chương \d+ — |(?:Thục|Ngụy|Ngô) \d+ \(Map \d+[^)]*\) — |(?:Thục|Ngụy|Ngô) \d+ — )/,'');
-   const label='Map '+overall(c)+(overall(c)===10?' 🏆':'')+' — '+cleanT;
-   html+='<button class="btn tcMap'+(on?' on':'')+'" data-route="'+c.route+'" data-pos="'+c.pos+'">'+
-    '<b>'+esc(label)+'</b><span>'+esc(c.obj||'')+'</span></button>';
+   const cleanT=c.title.replace(/^(Chương \d+ — |(?:Thục|Ngụy|Ngô|Quần Hùng) \d+ \(Map \d+[^)]*\) — |(?:Thục|Ngụy|Ngô) \d+ — )/,'');
+   const label='Map '+overall(c)+(overall(c)===10&&c.route!=='warlord'?' 🏆':'')+' — '+cleanT;
+   const stages=stageCount(c);
+   html+='<div class="btn tcMap'+(on?' on':'')+'" data-route="'+c.route+'" data-pos="'+c.pos+'" role="button" tabindex="0">'+
+    '<b>'+esc(label)+'</b><span>'+esc(c.obj||'')+'</span>'+
+    (stages>1?'<div class="tcStages">'+Array.from({length:stages},(_,i)=>'<button class="btn small" data-stage-route="'+c.route+'" data-stage-pos="'+c.pos+'" data-stage="'+(i+1)+'">▶ Chặng '+(i+1)+'</button>').join('')+'</div>':'')+
+    '</div>';
   }
   html+='</div>';
  }
  body.innerHTML=html;
- body.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{
+ body.querySelectorAll('[data-route]').forEach(b=>b.onclick=e=>{
+  if(e.target.closest('[data-stage]'))return;
   try{SFX.tap();}catch(e){}
   startChapter(b.dataset.route,+b.dataset.pos);
+ });
+ body.querySelectorAll('[data-stage]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();try{SFX.tap();}catch(err){}
+  startChapter(b.dataset.stageRoute,+b.dataset.stagePos,+b.dataset.stage);
  });
 }
 function openMaps(){
@@ -22990,7 +23002,22 @@ function makeTestGame(ch){
   _officialMapRong15:1,_officialMapRong610:1,_testChapter:1
  };
 }
-function startChapter(route,pos){
+function placeAtStage(ch,stage){
+ const b=G&&G.battle;if(!b||!b.units)return;
+ const cy=ch._triStage40x96?(stage===3?30:62):30;
+ const players=b.units.filter(u=>u.faction==='player'&&!u.dead);
+ if(!players.length)return;
+ const cx=players.reduce((s,u)=>s+u.x,0)/players.length;
+ const cyy=players.reduce((s,u)=>s+u.y,0)/players.length;
+ for(const u of players){
+  u.x=Math.max(0,Math.min(39,Math.round(20+(u.x-cx))));
+  u.y=Math.max(0,Math.min(ch._triStage40x96?95:63,Math.round(cy+(u.y-cyy))));
+  u._home={x:u.x,y:u.y};
+ }
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+ try{if(typeof updateTop==='function')updateTop();}catch(e){}
+}
+function startChapter(route,pos,stage){
  const ch=chapters().find(c=>c.route===route&&c.pos===pos);
  if(!ch)return false;
  if(!active){snapshot=snapshotAll();active=true;}
@@ -23007,7 +23034,26 @@ function startChapter(route,pos){
  G.gold=99999;
  refreshUnits();
  refreshPrep();
- toast('🧪 Test '+ch.title+' — tướng Lv30, menu ☰ để đổi map/chuyển chức');
+ if(stage&&stage>1){
+  // Vào thẳng chặng để xem: xuất quân luôn, mở các chặng trước đó và
+  // đưa đội ta tới cửa chặng đích (chỉ trong test, không đụng save chính).
+  try{startBattle();}catch(e){}
+  const jump=()=>{
+   try{
+    if(ch._triStage40x96&&window.__TRI_STAGE){
+     if(stage>=2)window.__TRI_STAGE.advanceTriStage(2);
+     if(stage>=3)setTimeout(()=>{try{window.__TRI_STAGE.advanceTriStage(3);placeAtStage(ch,3);}catch(e){}},450);
+    }else if(ch._dualStage40x64&&window.__DUAL_CAMPAIGN){
+     window.__DUAL_CAMPAIGN.unlockDualStage2();
+    }
+    placeAtStage(ch,stage);
+   }catch(e){console.error('test stage jump',e);}
+  };
+  setTimeout(jump,120);
+  toast('🧪 Test '+ch.title+' · Chặng '+stage+' — tướng Lv30');
+ }else{
+  toast('🧪 Test '+ch.title+' — tướng Lv30, menu ☰ để đổi map/chuyển chức');
+ }
  return true;
 }
 function refreshPrep(){
@@ -23206,7 +23252,7 @@ new MutationObserver(()=>addButtons()).observe(document.body,{childList:true,sub
 setInterval(addButtons,1200);
 window.__TEST_CHAPTER={open:openMaps,openClass,start:startChapter,setForm,ceremonySetForm,exit:exitTest,
  get active(){return active;},get current(){return current;},
- chapters:()=>chapters().map(c=>({route:c.route,pos:c.pos,overall:overall(c),title:c.title}))};
+ chapters:()=>chapters().map(c=>({route:c.route,pos:c.pos,overall:overall(c),stages:stageCount(c),title:c.title}))};
 })();
 </script>
 
@@ -23981,7 +24027,7 @@ function unlockDualStage2(){
   setTimeout(() => {
     smoothPanTo(ptx, pty, 1250, () => {
       setTimeout(() => {
-        const pg = alive().filter(u => u.faction === 'player' && u.general);
+        const pg = (typeof G!=='undefined'&&G&&G.battle?alive():[]).filter(u => u.faction === 'player' && u.general);
         const cx = pg.length ? pg.reduce((s, u) => s + u.x, 0) / pg.length : 20;
         const cy = pg.length ? pg.reduce((s, u) => s + u.y, 0) / pg.length : 34;
         smoothPanTo(cx, Math.max(26, cy - 3), 900);
@@ -25283,7 +25329,7 @@ function advanceTriStage(nextStage){
   setTimeout(() => {
     smoothPanTo(20, panY, 1200, () => {
       setTimeout(() => {
-        const pg = alive().filter(u => u.faction === 'player' && u.general);
+        const pg = (typeof G!=='undefined'&&G&&G.battle?alive():[]).filter(u => u.faction === 'player' && u.general);
         const cx = pg.length ? pg.reduce((s, u) => s + u.x, 0) / pg.length : 20;
         const cy = pg.length ? pg.reduce((s, u) => s + u.y, 0) / pg.length : (nextStage === 2 ? 64 : 32);
         smoothPanTo(cx, Math.max(panY, cy - 3), 900);
@@ -29156,7 +29202,7 @@ function inferUnlock(){
  }catch(e){}
 }
 function progress(){inferUnlock();var u=readUnlock();return ['shu','wei','wu'].filter(function(r){return u[r];}).length;}
-function unlocked(){return progress()>=3;}
+function unlocked(){return progress()>=3||document.body.classList.contains('testUnlocked');}
 
 // ----- Chương Map 1 Quần Hùng: dùng địa hình Map 1, thay toàn bộ diễn biến -----
 try{
@@ -29294,6 +29340,7 @@ try{
 function buttonLabel(){
  var n=progress();
  if(n>=3)return L('👑 PHE QUẦN HÙNG · MAP 1','👑 WARLORDS · MAP 1','👑 群雄势力 · 地图1');
+ if(document.body.classList.contains('testUnlocked'))return L('👑 PHE QUẦN HÙNG · MAP 1 (MẸO TEST)','👑 WARLORDS · MAP 1 (TEST TRICK)','👑 群雄势力 · 地图1（测试）');
  return L('🔒 QUẦN HÙNG · Xong 3 phe ('+n+'/3)','🔒 WARLORDS · Finish 3 routes ('+n+'/3)','🔒 群雄 · 完成三线（'+n+'/3）');
 }
 function startWarlord(){
@@ -29365,6 +29412,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else renderTitleButton();
 setTimeout(renderTitleButton,300);
 setTimeout(renderTitleButton,1200);
+try{new MutationObserver(function(){renderTitleButton();}).observe(document.body,{attributes:true,attributeFilter:['class']});}catch(e){}
 window.__WARLORD={progress:progress,unlocked:unlocked,start:startWarlord,core:CORE.slice()};
 })();
 </script>
