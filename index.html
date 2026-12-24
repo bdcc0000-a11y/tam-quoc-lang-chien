@@ -30219,4 +30219,122 @@ setInterval(function(){
 })();
 </script>
 
+
+<script>
+// ENEMY_EQUIP_2412 — tướng địch trang bị vũ khí/giáp như bên ta
+// (TINA 2026-12-24): theo cấp/map, boss đồ mạnh hơn địch thường,
+// hiện rõ trong chi tiết tướng địch, trang bị không cộng HP.
+(function(){
+'use strict';
+var BOSS_IDS=['zhangbao','zhangjiao','lubu','yuanshao','taothuan','xiahouyuan',
+ 'xuhuang','zhangliao','caocao','guanyu','liubei','lumeng','huangzhong',
+ 'machao','zhaoyun','zhangfei','dongzhuo','yuanshu','sunquan','simayi',
+ 'zhugeliang','zhouyu','luxun','zhaoyun'];
+function hash(str){var h=0;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return h;}
+function isBoss(u){
+ try{
+  var ch=(typeof curChapter==='function')?curChapter():null;
+  var cfg=ch&&ch._triCfg;
+  if(cfg&&[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss].indexOf(u.genId)>=0)return true;
+ }catch(e){}
+ return BOSS_IDS.indexOf(u.genId)>=0;
+}
+function levelOf(u){
+ var lv=u.enemyLevel||u.level||0;
+ if(!lv){try{lv=window.__TALENT?__TALENT.enemyLevel(u.genId):1;}catch(e){lv=1;}}
+ return Math.max(1,Math.min(30,lv||1));
+}
+// bộ món theo bậc cấp: [vũ khí, giáp, món thứ ba]
+var SETS={
+ early:[['tiepkiem','thietgiap'],['tiepkiem','ngocboi'],['thietgiap','chienma']],
+ mid:[['duongcung','kimchungthuan','ngocboi'],['songkich','thietgiap','chienma'],
+      ['tiepkiem','huyenwugiap','lenhbai']],
+ high:[['xamau','huyenwugiap','chienma'],['thanhlongdao','kimchungthuan','lenhbai'],
+       ['vuquat','hoaphunggiap','ngocboi'],['khaihoaphu','huyenwugiap','dichloma']],
+ late:[['thanhcongkiem','minhquanggiap','lenhbai'],['xamau','phungxikhoi','dichloma'],
+       ['thanhlongdao','hoaphunggiap','thanhlongan'],['songkiem','minhquanggiap','ngocboi']],
+ final:[['phuongthien','kimchungthuan','ngocty'],['longdamthuong','phungxikhoi','xichtho'],
+        ['thanhcongkiem','minhquanggiap','lenhbai'],['xamau','hoaphunggiap','ngocty']]
+};
+function equipFor(u){
+ var lv=levelOf(u),boss=isBoss(u),tier,count;
+ if(lv>=25){tier='final';count=3;}
+ else if(lv>=20){tier='late';count=3;}
+ else if(lv>=15){tier='high';count=3;}
+ else if(lv>=10){tier='high';count=2;}
+ else if(lv>=5){tier='mid';count=boss?3:2;}
+ else{tier='early';count=boss?2:1;}
+ var sets=SETS[tier];
+ var set=sets[hash(u.genId+'@'+tier)%sets.length];
+ return set.slice(0,count).filter(function(id){
+  return typeof ITEMS==='object'&&ITEMS[id]&&ITEMS[id].kind==='equip';});
+}
+function applyUnit(u){
+ if(!u||!u.general||u.faction!=='enemy'||u.dead)return false;
+ if(u._enemyEquipApplied)return false;
+ var ids=equipFor(u);
+ if(!ids.length)return false;
+ ids.forEach(function(id){
+  var it=ITEMS[id];if(!it)return;
+  if(it.at)u.at=(u.at||0)+it.at;
+  if(it.df)u.df=(u.df||0)+it.df;
+  if(it.move)u.move=(u.move||4)+it.move;
+  if(it.aura)u.aura=(u.aura||2)+it.aura;
+  if(it.mp){u.maxMp=(u.maxMp||8)+it.mp;u.mp=Math.min(u.maxMp,(u.mp==null?u.maxMp:u.mp)+it.mp);}
+  // không cộng HP: HP địch giữ thang 10 như cũ
+ });
+ u.equip=ids.slice();
+ u._enemyEquipApplied=1;
+ u._enemyEquipLevel=levelOf(u);
+ u._enemyBoss=isBoss(u)?1:0;
+ return true;
+}
+function sweep(){
+ try{
+  if(typeof G==='undefined'||!G||!G.battle||!G.battle.units)return 0;
+  var n=0;
+  G.battle.units.forEach(function(u){if(applyUnit(u))n++;});
+  return n;
+ }catch(e){return 0;}
+}
+sweep();
+setInterval(sweep,400);
+// hiện trang bị trong chi tiết tướng địch
+function lang(){try{return localStorage.getItem('tqlc_lang')||'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function injectDetail(){
+ try{
+  var card=document.getElementById('talentCard');if(!card)return;
+  if(card.querySelector('[data-enemy-equip]'))return;
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(!u||!u.general||u.faction!=='enemy')return;
+  applyUnit(u);
+  if(!u.equip||!u.equip.length)return;
+  var stats=card.querySelector('.stats');if(!stats)return;
+  var box=document.createElement('div');
+  box.className='box';box.setAttribute('data-enemy-equip','1');
+  var items=u.equip.map(function(id){
+   var it=ITEMS[id];if(!it)return '';
+   return esc(it.icon+' '+it.name)+' <span style="color:#cbb78e">('+esc(it.desc||'')+')</span>';
+  }).filter(Boolean).join(' · ');
+  box.innerHTML='🎒 <b>'+L('Trang bị địch','Enemy equipment','敌方装备')+
+   (u._enemyBoss?' · '+L('boss','boss','首领'):'')+'</b><br>'+items+
+   '<br><span style="color:#cbb78e">'+
+   L('Chỉ số Công/Thủ/MP ở trên đã gồm trang bị. Trang bị không cộng HP.',
+     'AT/DF/MP above already include equipment. Equipment adds no HP.',
+     '上方攻击/防御/MP已包含装备。装备不加HP。')+'</span>';
+  stats.insertAdjacentElement('afterend',box);
+ }catch(e){}
+}
+try{
+ var card0=document.getElementById('talentCard');
+ if(card0)new MutationObserver(function(){injectDetail();})
+  .observe(card0,{childList:true,subtree:true});
+}catch(e){}
+window.__ENEMY_EQUIP={sweep:sweep,equipFor:equipFor,applyUnit:applyUnit};
+})();
+</script>
+
 </body></html>
