@@ -4598,7 +4598,7 @@ window.__resetFactionLv10=function(k){if(!G||!G.roster||!G.roster[k])return;
  if(G.classState)delete G.classState[k];};
 function tdChapters(route){return TD_CHAPTERS.filter(c=>c.route===route);}
 function tdLord(){return ROUTE_LORD[(G&&G.route)||'common']||'liubei';}
-function tdProgress(){if(!G)return 1;return G.route==='common'?G.pos:8+G.pos;}
+function tdProgress(){if(!G)return 1;return (G.route==='common'||G.route==='warlord')?G.pos:8+G.pos;}
 function tdDeployMax(){return 6;} // TINA 2026-12-22: mỗi trận tối đa 6 tướng ta
 curChapter=function(){const route=(G&&G.route)||'common',pos=(G&&G.pos)||1;
  return tdChapters(route).find(c=>c.pos===pos)||TD_CHAPTERS[0];};
@@ -12827,6 +12827,11 @@ function enemyLevel(gen){
  // tuyến phe) để địch tăng cây + chuyển chức Lv10 như người chơi,
  // không theo region bản đồ (region nhảy 4/6/5/3/2 làm cấp tụt)
  if(ch){const num=ch.route==='common'?ch.pos:ch.pos+5;
+  // Quần Hùng Map 1 (TINA 2026-12-24): địch đầu game Lv1-5 cân đội
+  // Lữ Bố Lv1, không tính như chương 6-9 của tuyến phe.
+  if(ch.route==='warlord'&&ch.pos===1){
+   const wl={kongrong:1,gongsunzan:2,caocao:3,sunce:3,liubei:4,zhangfei:4,guanyu:5,yuanshao:5};
+   if(wl[gen])return wl[gen];return 2;}
   // Map 4 (TINA 2026-12-22): bốn tướng vây Từ Châu Lv12, chuyển
   // chức lần 1, mở skill chuyển chức 1, lính bậc ★ theo nhánh.
   if(ch.route==='common'&&ch.pos===4&&
@@ -29221,15 +29226,15 @@ try{
            '吕布为君主，貂蝉、华雄随行。过桥时保持阵型，勿让刘备三兄弟合围。');
   ch.turns=55;ch.reward=1800;ch.join=[];ch.objType='rout';
   ch.enemies=[
-   {id:'kongrong',x:4,y:20,troops:['cung','bo']},
-   {id:'gongsunzan',x:20,y:20,troops:['ky','thuong']},
-   {id:'caocao',x:6,y:14,troops:['ky','bo']},
-   {id:'sunce',x:18,y:14,troops:['thuong','ky']},
-   {id:'liubei',x:5,y:5,troops:['bo','cung']},
-   {id:'zhangfei',x:19,y:5,troops:['thuong','bo']},
-   {id:'guanyu',x:12,y:3,troops:['thuong','cung']}
+   {id:'kongrong',x:4,y:20,troops:['cung'],lv:1},
+   {id:'gongsunzan',x:20,y:20,troops:['ky'],lv:2},
+   {id:'caocao',x:6,y:14,troops:['ky','bo'],lv:3},
+   {id:'sunce',x:18,y:14,troops:['thuong'],lv:3},
+   {id:'liubei',x:5,y:5,troops:['bo'],lv:4},
+   {id:'zhangfei',x:19,y:5,troops:['thuong','bo'],lv:4},
+   {id:'guanyu',x:12,y:3,troops:['thuong','cung'],lv:5}
   ];
-  ch.reinforce={turn:16,list:[{id:'yuanshao',x:12,y:0,troops:['bo','thuong','cung']}]};
+  ch.reinforce={turn:16,list:[{id:'yuanshao',x:12,y:0,troops:['bo','cung'],lv:5}]};
   ch.bosses=ch.enemies.map(function(e){return e.id;}).concat(['yuanshao']);
   ch.dlg=[
    {who:'diaochan',text:L('Chư hầu miệng nói trừ gian, mắt lại nhìn chằm chằm chiếc ấn Hổ Lao. Ai giữ ấn, người ấy giữ cửa vào Lạc Dương.',
