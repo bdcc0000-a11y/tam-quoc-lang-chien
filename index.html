@@ -28926,4 +28926,24 @@ apply();
 window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra9-2312'};
 })();
 </script>
+<!-- Hidden online-presence heartbeat: no UI, random session id only, no personal data.
+     Insert before </body> in the LIVE index.html (keep GoatCounter script intact). -->
+<script>
+(function(){
+  try{
+    var sid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():
+      's'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+    var url='https://ntfy.sh/tqlc-online-fdbf389e6d3994fcd3bf9f97';
+    function beat(){
+      try{
+        if(document.visibilityState==='hidden')return;
+        fetch(url,{method:'POST',body:sid,keepalive:true,mode:'no-cors'}).catch(function(){});
+      }catch(e){}
+    }
+    beat();
+    setInterval(beat,30000);
+    document.addEventListener('visibilitychange',beat);
+  }catch(e){}
+})();
+</script>
 </body></html>
