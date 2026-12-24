@@ -254,20 +254,23 @@ function reactionForChoice(fx, ch){
     const G = env('G', null);
     const hasZgl = !!(G && G.roster && G.roster.zhugeliang && G.roster.zhugeliang.joined);
     const chNum = Number((ch && (ch.pos || ch.id)) || 1);
-    const who = (ch && ch.route === 'wei') ? 'caocao'
+    const who = (ch && ch.route === 'warlord') ? 'diaochan'
+      : (ch && ch.route === 'wei') ? 'caocao'
       : (ch && ch.route === 'wu') ? 'chudu'
       : (hasZgl || (ch && ch.route === 'shu') || chNum >= 7) ? 'zhugeliang' : 'guanyu';
     return {
       who,
       tag: `Mưu Lược +15 · +${amt} Vàng`,
       color: '#ffd873',
-      line: who === 'guanyu'
+      line: who === 'diaochan'
+        ? 'Xe lương đã vào tay ta. Chư hầu mất lương, lòng quân của họ sẽ tự rạn trước khi ta ra tay.'
+        : who === 'guanyu'
         ? 'Quân lương đã đủ, ba quân vững dạ — Quan mỗ sẵn sàng làm tiên phong!'
         : 'Binh mã chưa động, lương thảo đã đầy kho — ba quân yên tâm tiến đánh!'
     };
   }
   if (/^xpall/.test(fx)){
-    const who = (ch && ch.route === 'wei') ? 'zhangliao' : (ch && ch.route === 'wu') ? 'ganning' : 'zhangfei';
+    const who = (ch && ch.route === 'warlord') ? 'huaxiong' : (ch && ch.route === 'wei') ? 'zhangliao' : (ch && ch.route === 'wu') ? 'ganning' : 'zhangfei';
     return {
       who,
       tag: 'Hào Khí Ba Quân +15',
@@ -748,7 +751,7 @@ function renderStoryCinema(opts){
     const doneKey = 'choice' + (ch.id || chKey);
     const chosenFx = G.flags[doneKey + '_fx'];
     const done = !!G.flags[doneKey];
-    const lordId = ch.route === 'wei' ? 'caocao' : ch.route === 'wu' ? 'sunquan' : 'liubei';
+    const lordId = ch.route === 'wei' ? 'caocao' : ch.route === 'wu' ? 'sunquan' : ch.route === 'warlord' ? 'lubu' : 'liubei';
     spkEl.textContent = '⚖ QUYẾT SÁCH QUÂN CHỦ';
     dotsEl.textContent = 'Lựa chọn nhập vai';
     applyPortrait(stage.querySelector('#cineActLPort'), lordId, 104);
