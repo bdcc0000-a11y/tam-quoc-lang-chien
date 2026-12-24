@@ -30350,37 +30350,77 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
 
 // ---------- thần khí: chỉ rớt từ boss hóa điên, không bán ở cửa hàng ----------
 var RELICS={
- relic_phuongthien:{name:'Phương Thiên Thần Kích',icon:'🔱',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_ythien:{name:'Ỷ Thiên Thần Kiếm',icon:'🗡',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_thanhlong:{name:'Thanh Long Yển Nguyệt',icon:'🐉',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_songco:{name:'Song Cổ Thần Kiếm',icon:'⚔',at:2,df:2,desc:'Thần khí · +2 Công +2 Thủ'},
- relic_xamau:{name:'Trượng Bát Thần Mâu',icon:'🐯',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_longdam:{name:'Long Đảm Thần Thương',icon:'🐲',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_vuphien:{name:'Vũ Phiến Thần Cơ',icon:'🪶',at:2,df:1,mp:4,desc:'Thần khí · +2 Công +1 Thủ +4 MP'},
- relic_hoaphung:{name:'Hỏa Phụng Thần Cung',icon:'🔥',at:3,df:1,desc:'Thần khí · +3 Công +1 Thủ'},
- relic_huyenvu:{name:'Huyền Vũ Thần Giáp',icon:'🐢',at:1,df:3,desc:'Thần khí · +1 Công +3 Thủ'},
- relic_xichtho:{name:'Xích Thố Thần Mã',icon:'🐎',at:2,df:1,move:1,desc:'Thần khí · +2 Công +1 Thủ +1 Di chuyển'},
- relic_ngocty:{name:'Truyền Quốc Ngọc Tỷ',icon:'👑',at:2,df:2,aura:1,desc:'Thần khí · +2 Công +2 Thủ, vùng chỉ huy +1'},
- relic_thienma:{name:'Thiên Ma Thần Kích',icon:'☠',at:4,df:0,desc:'Thần khí · +4 Công'}
+ relic_liubei:{name:'Thư Hùng Thần Kiếm',icon:'⚔',owner:'liubei',ownerName:'Lưu Bị',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_guanyu:{name:'Thanh Long Yển Nguyệt Thần Đao',icon:'🐉',owner:'guanyu',ownerName:'Quan Vũ',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_zhangfei:{name:'Trượng Bát Thần Mâu',icon:'🐯',owner:'zhangfei',ownerName:'Trương Phi',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_zhaoyun:{name:'Long Đảm Thần Thương',icon:'🐲',owner:'zhaoyun',ownerName:'Triệu Vân',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_zhugeliang:{name:'Vũ Phiến Thần Cơ',icon:'🪶',owner:'zhugeliang',ownerName:'Gia Cát Lượng',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_huangzhong:{name:'Bách Bộ Thần Cung',icon:'🏹',owner:'huangzhong',ownerName:'Hoàng Trung',at:8,df:3,mp:4,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ +4 MP'},
+ relic_machao:{name:'Tây Lương Thần Thương',icon:'🐎',owner:'machao',ownerName:'Mã Siêu',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_weiyan:{name:'Tử Ngọ Thần Đao',icon:'🗡',owner:'weiyan',ownerName:'Ngụy Diên',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_pangtong:{name:'Phượng Sồ Thần Phiến',icon:'🔥',owner:'pangtong',ownerName:'Bàng Thống',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_fazheng:{name:'Kỳ Mưu Thần Sách',icon:'📜',owner:'fazheng',ownerName:'Pháp Chính',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_jiangwei:{name:'Cửu Phạt Thần Thương',icon:'⚜',owner:'jiangwei',ownerName:'Khương Duy',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_liaohua:{name:'Tiên Phong Thần Đao',icon:'🛡',owner:'liaohua',ownerName:'Liêu Hóa',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_zhangbao_son:{name:'Yến Nhân Thần Mâu',icon:'🐯',owner:'zhangbao_son',ownerName:'Trương Bào',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_guanxing:{name:'Thanh Long Nhị Thế Đao',icon:'🐉',owner:'guanxing',ownerName:'Quan Hưng',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_chuthuong:{name:'Hộ Chủ Thần Đao',icon:'🛡',owner:'chuthuong',ownerName:'Chu Thương',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_caocao:{name:'Ỷ Thiên Thần Kiếm',icon:'🗡',owner:'caocao',ownerName:'Tào Tháo',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_taonhan:{name:'Bát Môn Thần Thuẫn',icon:'🛡',owner:'taonhan',ownerName:'Tào Nhân',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_hahoudon:{name:'Manh Hạ Thần Thương',icon:'👁',owner:'hahoudon',ownerName:'Hạ Hầu Đôn',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_xiahouyuan:{name:'Thiên Lý Thần Cung',icon:'🏹',owner:'xiahouyuan',ownerName:'Hạ Hầu Uyên',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_zhangliao:{name:'Tiêu Dao Thần Kích',icon:'🔱',owner:'zhangliao',ownerName:'Trương Liêu',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_xuhuang:{name:'Trường Phủ Thần Binh',icon:'🪓',owner:'xuhuang',ownerName:'Từ Hoảng',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_zhanghe:{name:'Xảo Biến Thần Thương',icon:'⚜',owner:'zhanghe',ownerName:'Trương Cáp',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_guojia:{name:'Quỷ Tài Thần Sách',icon:'📜',owner:'guojia',ownerName:'Quách Gia',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_xunyu:{name:'Vương Tá Thần Ấn',icon:'👑',owner:'xunyu',ownerName:'Tuân Úc',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_simayi:{name:'Ẩn Nhẫn Thần Phiến',icon:'🪶',owner:'simayi',ownerName:'Tư Mã Ý',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_dianwei:{name:'Song Kích Thần Binh',icon:'⚔',owner:'dianwei',ownerName:'Điển Vi',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_xuchu:{name:'Hổ Si Thần Chùy',icon:'🐯',owner:'xuchu',ownerName:'Hứa Chử',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_taothuan:{name:'Hổ Báo Thần Kích',icon:'🐆',owner:'taothuan',ownerName:'Tào Thuần',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_yujin:{name:'Nghiêm Quân Thần Thuẫn',icon:'🛡',owner:'yujin',ownerName:'Vu Cấm',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_yuejin:{name:'Tiên Đăng Thần Đao',icon:'🗡',owner:'yuejin',ownerName:'Nhạc Tiến',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_sunquan:{name:'Giang Đông Thần Ấn',icon:'👑',owner:'sunquan',ownerName:'Tôn Quyền',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_sunce:{name:'Bá Vương Thần Thương',icon:'🔱',owner:'sunce',ownerName:'Tôn Sách',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_chudu:{name:'Hỏa Phụng Thần Phiến',icon:'🔥',owner:'chudu',ownerName:'Chu Du',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_lusu:{name:'Tháp Thượng Thần Sách',icon:'📜',owner:'lusu',ownerName:'Lỗ Túc',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_lumeng:{name:'Bạch Y Thần Đao',icon:'🌊',owner:'lumeng',ownerName:'Lã Mông',at:7,df:4,mp:0,move:1,aura:0,desc:'Thần khí · +7 Công +4 Thủ +1 Di chuyển'},
+ relic_luxun:{name:'Di Lăng Thần Phiến',icon:'🔥',owner:'luxun',ownerName:'Lục Tốn',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_ganning:{name:'Cẩm Phàm Thần Kích',icon:'⚓',owner:'ganning',ownerName:'Cam Ninh',at:7,df:4,mp:0,move:1,aura:0,desc:'Thần khí · +7 Công +4 Thủ +1 Di chuyển'},
+ relic_taishici:{name:'Thần Tiễn Giang Đông',icon:'🏹',owner:'taishici',ownerName:'Thái Sử Từ',at:8,df:3,mp:4,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ +4 MP'},
+ relic_huanggai:{name:'Hỏa Thuyền Thần Chùy',icon:'🔥',owner:'huanggai',ownerName:'Hoàng Cái',at:7,df:4,mp:0,move:1,aura:0,desc:'Thần khí · +7 Công +4 Thủ +1 Di chuyển'},
+ relic_chengpu:{name:'Thiết Tích Thần Mâu',icon:'🐍',owner:'chengpu',ownerName:'Trình Phổ',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_zhoutai:{name:'Hộ Chủ Thần Đao Giang Đông',icon:'🛡',owner:'zhoutai',ownerName:'Chu Thái',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_lingtong:{name:'Cẩm Phàm Thiếu Niên Kích',icon:'🌊',owner:'lingtong',ownerName:'Lăng Thống',at:7,df:4,mp:0,move:1,aura:0,desc:'Thần khí · +7 Công +4 Thủ +1 Di chuyển'},
+ relic_dingfeng:{name:'Tuyết Dạ Thần Đao',icon:'❄',owner:'dingfeng',ownerName:'Đinh Phụng',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_sunshangxiang:{name:'Cung Yêu Thần Cung',icon:'🏹',owner:'sunshangxiang',ownerName:'Tôn Thượng Hương',at:8,df:3,mp:4,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ +4 MP'},
+ relic_buzhi:{name:'An Nam Thần Ấn',icon:'⚜',owner:'buzhi',ownerName:'Bộ Chất',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_lubu:{name:'Phương Thiên Thần Kích',icon:'🔱',owner:'lubu',ownerName:'Lữ Bố',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_diaochan:{name:'Liên Hoàn Thần Phiến',icon:'🌸',owner:'diaochan',ownerName:'Điêu Thuyền',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_yuanshao:{name:'Hà Bắc Thần Ấn',icon:'👑',owner:'yuanshao',ownerName:'Viên Thiệu',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_vienthuat:{name:'Ngọc Tỷ Thần Ấn',icon:'👑',owner:'vienthuat',ownerName:'Viên Thuật',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_dongzhuo:{name:'Thiên Ma Thần Kích',icon:'☠',owner:'dongzhuo',ownerName:'Đổng Trác',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_huaxiong:{name:'Tây Lương Thần Đao',icon:'🗡',owner:'huaxiong',ownerName:'Hoa Hùng',at:8,df:3,mp:0,move:0,aura:0,desc:'Thần khí · +8 Công +3 Thủ'},
+ relic_gongsunzan:{name:'Bạch Mã Thần Thương',icon:'🐎',owner:'gongsunzan',ownerName:'Công Tôn Toản',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_madeng:{name:'Tây Lương Thiết Thần Kích',icon:'🔱',owner:'madeng',ownerName:'Mã Đằng',at:8,df:3,mp:0,move:1,aura:0,desc:'Thần khí · +8 Công +3 Thủ +1 Di chuyển'},
+ relic_hansui:{name:'Cửu Khúc Thần Ấn',icon:'⚜',owner:'hansui',ownerName:'Hàn Toại',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_liubiao:{name:'Kinh Châu Thần Ấn',icon:'👑',owner:'liubiao',ownerName:'Lưu Biểu',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'},
+ relic_zhangjiao:{name:'Thái Bình Thần Trượng',icon:'⚡',owner:'zhangjiao',ownerName:'Trương Giác',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_zhangbao:{name:'Địa Công Thần Trượng',icon:'⚡',owner:'zhangbao',ownerName:'Trương Bảo',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_zhangliang:{name:'Nhân Công Thần Trượng',icon:'🌪',owner:'zhangliang',ownerName:'Trương Lương',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_kongrong:{name:'Nhân Nghĩa Thần Sách',icon:'📜',owner:'kongrong',ownerName:'Khổng Dung',at:6,df:4,mp:8,move:0,aura:0,desc:'Thần khí · +6 Công +4 Thủ +8 MP'},
+ relic_taoqian:{name:'Từ Châu Thần Ấn',icon:'⚜',owner:'taoqian',ownerName:'Đào Khiêm',at:6,df:6,mp:4,move:0,aura:1,desc:'Thần khí · +6 Công +6 Thủ +4 MP vùng chỉ huy +1'}
 };
-var RELIC_OF={
- lubu:'relic_phuongthien',caocao:'relic_ythien',guanyu:'relic_thanhlong',
- liubei:'relic_songco',zhangfei:'relic_xamau',zhaoyun:'relic_longdam',
- zhugeliang:'relic_vuphien',zhouyu:'relic_hoaphung',luxun:'relic_hoaphung',
- sunquan:'relic_ngocty',dongzhuo:'relic_thienma',yuanshao:'relic_ngocty',
- yuanshu:'relic_ngocty',zhangjiao:'relic_vuphien',zhangbao:'relic_vuphien',
- simayi:'relic_vuphien',machao:'relic_longdam',huangzhong:'relic_hoaphung',
- zhangliao:'relic_ythien',xiahouyuan:'relic_hoaphung',xuhuang:'relic_huyenvu',
- lumeng:'relic_huyenvu',ganning:'relic_songco',taishici:'relic_hoaphung'
-};
+var RELIC_OF={};
+Object.keys(RELICS).forEach(function(id){RELIC_OF[RELICS[id].owner]=id;});
 var RELIC_POOL=Object.keys(RELICS);
 try{
  if(typeof ITEMS==='object'){
   RELIC_POOL.forEach(function(id){
    if(!ITEMS[id])ITEMS[id]={name:RELICS[id].name,icon:RELICS[id].icon,
-    kind:'relic',slot:'relic',price:0,at:RELICS[id].at||0,df:RELICS[id].df||0,
+    kind:'relic',slot:'relic',price:0,owner:RELICS[id].owner,ownerName:RELICS[id].ownerName,at:RELICS[id].at||0,df:RELICS[id].df||0,
     mp:RELICS[id].mp||0,move:RELICS[id].move||0,aura:RELICS[id].aura||0,
-    desc:RELICS[id].desc+' · '+L('chỉ rớt từ boss hóa điên','drops only from enraged bosses','仅由狂化首领掉落')};
+    desc:RELICS[id].desc+' · '+L('chỉ '+RELICS[id].ownerName+' đeo được','only '+RELICS[id].ownerName+' can equip','仅'+RELICS[id].ownerName+'可装备')};
   });
  }
 }catch(e){}
@@ -30437,11 +30477,8 @@ function eligible(u){
  if(mapNoOf()<8)return false;
  return isStageBoss(u)||levelOf(u)>=20;
 }
-function relicFor(u){
- if(RELIC_OF[u.genId])return RELIC_OF[u.genId];
- var h=0;for(var i=0;i<u.genId.length;i++)h=(h*31+u.genId.charCodeAt(i))>>>0;
- return RELIC_POOL[h%RELIC_POOL.length];
-}
+function relicFor(u){return RELIC_OF[u.genId]||RELIC_POOL[0];}
+function randomRelic(){return RELIC_POOL[Math.floor(Math.random()*RELIC_POOL.length)];}
 function portraitCss(u){
  try{
   if(u.classForm!==undefined&&typeof classPortraitStyle==='function')
@@ -30493,10 +30530,9 @@ function showEnrage(u,relicId){
   setTimeout(function(){
    if(u._enraged&&!u.dead)u.hp=u.maxHp;
    var it=ITEMS[relicId];
-   sub.innerHTML=L('Biến to, hồi đầy <b>10/10 HP</b> · <b>+3 Công −2 Thủ</b><br>Hạ dạng điên này sẽ rớt thần khí <b>',
-     'Grows huge, restored to <b>10/10 HP</b> · <b>+3 AT −2 DF</b><br>Slay this enraged form to claim the relic <b>',
-     '体型暴涨，恢复 <b>10/10 HP</b> · <b>+3 攻击 −2 防御</b><br>击杀狂化形态掉落神器 <b>')+
-    esc(it?it.icon+' '+it.name:relicId)+'</b>';
+   sub.innerHTML=L('Biến to, hồi đầy <b>10/10 HP</b> · <b>+3 Công −2 Thủ</b><br>Hạ dạng điên: <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b> (chỉ đúng tướng chủ nhân đeo được)',
+     'Grows huge, restored to <b>10/10 HP</b> · <b>+3 AT −2 DF</b><br>Slay it: <b>50% chance to drop 1 random relic of 60</b> (owner only)',
+     '体型暴涨，恢复 <b>10/10 HP</b> · <b>+3 攻击 −2 防御</b><br>击杀后 <b>50% 随机掉落60件神器之一</b>（仅主人可装备）');
    tap.textContent=L('Chạm để tiếp tục','Tap to continue','点击继续');
    tap.style.opacity='1';
   },3400);
@@ -30509,8 +30545,8 @@ function hideEnrage(){
  try{if(typeof drawMap==='function')drawMap();}catch(e){}
 }
 
-function grantRelic(u){
- var id=u._relicId||relicFor(u),it=ITEMS[id];
+function grantRelic(u,forcedId){
+ var id=forcedId||randomRelic(),it=ITEMS[id];
  try{
   if(typeof G==='undefined'||!G)return;
   G.equipBag=G.equipBag||[];
@@ -30526,7 +30562,7 @@ function grantRelic(u){
    G.equipBag.push(id);
    if(typeof toast==='function')toast(L('🏆 THẦN KHÍ RỚT: ','🏆 RELIC DROPPED: ','🏆 神器掉落：')+
     (it?it.icon+' '+it.name:id)+
-    L(' — vào kho, mặc ở chuẩn bị!',' — in your bag, equip it in preparation!','——已入仓库，备战时装备！'));
+    L(' — chỉ '+(it?it.ownerName:'')+' đeo được, vào kho mặc ở chuẩn bị!',' — owner only, equip it in preparation!','——仅主人可装备，已入仓库！'));
   }
   if(typeof addFloat==='function')addFloat(u.x,u.y-0.6,'🏆 '+(it?it.name:id),'#ffd873');
   if(typeof SFX!=='undefined'&&SFX.coin)SFX.coin();
@@ -30534,7 +30570,7 @@ function grantRelic(u){
  }catch(e){}
 }
 
-var forceNext=false;
+var forceNext=false,forceDrop=null;
 try{
  if(typeof dealDamage==='function'&&!dealDamage._enrageWrapped){
   var _dealDamageEnrage=dealDamage;
@@ -30545,7 +30581,10 @@ try{
    try{
     if(u&&u.dead&&wasEnraged&&!u._relicDropped){
      u._relicDropped=1;
-     grantRelic(u);
+     var dropRoll=(forceDrop===null)?Math.random():(forceDrop?0:0.99);
+     forceDrop=null;
+     if(dropRoll<0.5)grantRelic(u);
+     else if(typeof toast==='function')toast(L('Boss hóa điên đã gục — lần này không rớt thần khí (50%)','Enraged boss slain — no relic this time (50%)','狂化首领已倒下——本次未掉落神器（50%）'));
     }else if(u&&u.dead&&wasEligible){
      u._enrageRolled=1;
      var roll=forceNext?0:Math.random();
@@ -30671,15 +30710,13 @@ function injectDetail(){
   box.className='box';box.setAttribute('data-enrage','1');
   box.innerHTML=u._enraged
    ?'🔥 <b>'+L('ĐANG HÓA ĐIÊN','ENRAGED','狂化中')+'</b><br>'+
-    L('Biến to, +3 Công −2 Thủ. Hạ được sẽ rớt thần khí ',
-      'Huge, +3 AT −2 DF. Slaying it drops the relic ',
-      '体型暴涨，+3攻击 −2防御。击杀掉落神器 ')+
-    '<b>'+esc(it?it.icon+' '+it.name:'')+'</b> ('+esc(it?it.desc:'')+')'
+    L('Biến to, +3 Công −2 Thủ. Hạ được có <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b>, chỉ đúng tướng chủ nhân đeo được.',
+      'Huge, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 random relic of 60</b>, owner only.',
+      '体型暴涨，+3攻击 −2防御。击杀后<b>50%随机掉落60件神器之一</b>，仅主人可装备。')
    :'🔥 <b>'+L('Boss map cuối — 50% hóa điên khi gục','Final-map boss — 50% enrage on death','最终地图首领——倒下时50%狂化')+'</b><br>'+
-    L('Hóa điên: biến to, hồi đầy 10/10 HP, +3 Công −2 Thủ. Hạ dạng điên rớt thần khí ',
-      'Enraged: huge, back to 10/10 HP, +3 AT −2 DF. Slaying it drops the relic ',
-      '狂化：体型暴涨，恢复10/10 HP，+3攻击 −2防御。击杀掉落神器 ')+
-    '<b>'+esc(it?it.icon+' '+it.name:'')+'</b>';
+    L('Hóa điên: biến to, hồi đầy 10/10 HP, +3 Công −2 Thủ. Hạ dạng điên có <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b>, chỉ đúng tướng chủ nhân đeo được.',
+      'Enraged: huge, back to 10/10 HP, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 random relic of 60</b>, owner only.',
+      '狂化：体型暴涨，恢复10/10 HP，+3攻击 −2防御。击杀后<b>50%随机掉落60件神器之一</b>，仅主人可装备。');
   stats.insertAdjacentElement('afterend',box);
  }catch(e){}
 }
@@ -30689,8 +30726,54 @@ try{
   .observe(card0,{childList:true,subtree:true});
 }catch(e){}
 
+
+// ---------- thần khí chỉ đúng chủ nhân đeo; ván cũ tự trả về kho ----------
+var OLD_RELIC={relic_phuongthien:'relic_lubu',relic_ythien:'relic_caocao',
+ relic_thanhlong:'relic_guanyu',relic_songco:'relic_liubei',relic_xamau:'relic_zhangfei',
+ relic_longdam:'relic_zhaoyun',relic_vuphien:'relic_zhugeliang',relic_hoaphung:'relic_chudu',
+ relic_huyenvu:'relic_taonhan',relic_xichtho:'relic_lubu',relic_ngocty:'relic_vienthuat',
+ relic_thienma:'relic_dongzhuo'};
+function sanitizeRelics(){
+ try{
+  if(typeof G==='undefined'||!G)return;
+  G.equipBag=G.equipBag||[];
+  G.equipBag=G.equipBag.map(function(id){return OLD_RELIC[id]||id;})
+   .filter(function(id,i,a){return a.indexOf(id)===i;});
+  if(G.roster)for(var gen in G.roster){
+   var eq=G.roster[gen].equip||[];
+   G.roster[gen].equip=eq.filter(function(id){
+    id=OLD_RELIC[id]||id;
+    var it=ITEMS[id];
+    if(it&&it.kind==='relic'&&it.owner!==gen){
+     if(G.equipBag.indexOf(id)<0)G.equipBag.push(id);
+     return false;
+    }
+    return true;
+   }).map(function(id){return OLD_RELIC[id]||id;});
+  }
+ }catch(e){}
+}
+sanitizeRelics();setInterval(sanitizeRelics,2000);
+document.addEventListener('click',function(ev){
+ try{
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-p5wear]'):null;
+  if(!b)return;
+  var it=ITEMS[b.getAttribute('data-p5wear')];
+  if(!it||it.kind!=='relic')return;
+  var sel=null;
+  try{sel=(typeof P5!=='undefined'&&P5)?P5.sel:null;}catch(e){}
+  if(!sel&&typeof UI!=='undefined')sel=UI.selGen;
+  if(sel&&it.owner!==sel){
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   if(typeof toast==='function')toast(L('🔒 '+it.name+' chỉ '+it.ownerName+' đeo được',
+    '🔒 '+it.name+' can only be equipped by '+it.ownerName,
+    '🔒 '+it.name+' 仅'+it.ownerName+'可装备'));
+  }
+ }catch(e){}
+},true);
 window.__ENRAGE={eligible:eligible,relicFor:relicFor,mapNoOf:mapNoOf,
- force:function(){forceNext=true;},hide:hideEnrage,RELICS:RELICS};
+ force:function(){forceNext=true;},forceDrop:function(v){forceDrop=!!v;},
+ hide:hideEnrage,RELICS:RELICS,RELIC_OF:RELIC_OF,sanitizeRelics:sanitizeRelics};
 })();
 </script>
 
