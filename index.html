@@ -1209,7 +1209,7 @@ function spriteFilter(faction,tier){
   ?`brightness(${b}) saturate(${s}) contrast(1.06) hue-rotate(10deg)`
   :`brightness(${b}) saturate(${s+0.08}) contrast(1.06)`;}
 function gradedCell(img,sx,sy,sw,sh,tier,faction){if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return null;
- const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+ const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh+'_'+(tier||0)+'_'+(faction||'');
  let c=GRADE_CACHE[key];
  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;
@@ -1217,7 +1217,7 @@ function gradedCell(img,sx,sy,sw,sh,tier,faction){if(!img||!img.complete||!img.n
   g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);GRADE_CACHE[key]=c;}
  return c;}
 function silhouetteCell(img,sx,sy,sw,sh){if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return null;
- const key='sil'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+ const key='sil'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh;
  let c=GRADE_CACHE[key];
  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;
@@ -5233,7 +5233,10 @@ if(GA){
  for(const k of GA.portraitKeys)if(!PORTRAIT_KEYS.includes(k))PORTRAIT_KEYS.push(k);
  for(const k of GA.spriteKeys){if(!SPRITE_KEYS.includes(k))SPRITE_KEYS.push(k);
   if(!BSPRITE_KEYS.includes(k))BSPRITE_KEYS.push(k);}
- const swap=(name,src)=>{const im=new Image();im.onload=()=>{IMG[name]=im;};im.src=src;};
+ const swap=(name,src)=>{const im=new Image();im.onload=()=>{IMG[name]=im;
+   // Atlas thật thay atlas chờ: bỏ đệm ô cũ để không giữ ô trống/sai hàng.
+   try{if(typeof GRADE_CACHE!=='undefined')for(const k in GRADE_CACHE)delete GRADE_CACHE[k];}catch(e){}
+   try{window.__stageFogUntil=performance.now()+1200;if(typeof drawMap==='function')drawMap();}catch(e){}};im.src=src;};
  swap('portraits',GA.portraits);swap('sprites',GA.sprites);swap('battle_sprites',GA.battleSprites);
 }
 // chân dung: đúng ô riêng từng tướng; dạng class phủ hào quang/áo choàng màu nhánh
@@ -10749,7 +10752,7 @@ if(typeof GRADE_CACHE!=='undefined')
  for(const k in GRADE_CACHE)delete GRADE_CACHE[k];
 gradedCell=function(img,sx,sy,sw,sh,tier,faction){
  if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return null;
- const key='v4'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+ const key='v4'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh+'_'+(tier||0)+'_'+(faction||'');
  let c=GRADE_CACHE[key];
  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;
@@ -10783,7 +10786,7 @@ drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,t
   ctx.beginPath();ctx.moveTo(cx+dw*0.24,by-dh*0.1);
   ctx.lineTo(cx+dw*0.4,by-dh*0.72);ctx.stroke();
   ctx.restore();return;}
- const okey='v4o'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+ const okey='v4o'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh+'_'+(tier||0)+'_'+(faction||'');
  let oc=GRADE_CACHE[okey];
  if(!oc){
@@ -10929,7 +10932,7 @@ drawMap=function(){
  const big=W>=20&&B()&&!B().test;
  if(!big){_drawMapBig();return;}
  const now=performance.now();
- if(!_bigForceDraw&&now-_bigLastDraw<900){
+ if(!_bigForceDraw&&now-_bigLastDraw<900&&!(window.__stageFogUntil&&now<window.__stageFogUntil)){
   let sig=Math.round(camX)+','+Math.round(camY)+','+tile+','+
    (UI.selected?UI.selected.uid:0)+','+(UI.mode||'')+','+
    (UI.moveTiles?Object.keys(UI.moveTiles).length:0)+','+
@@ -19595,7 +19598,7 @@ function hsl2rgb(h,s,l){
 }
 // Nhuộm một ô sprite theo bậc/nhánh, đệm lại dùng cho mọi khung hình.
 function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction,troopType){
- const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')
+ const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh+'_'+grade.tier+grade.branch+'_'+(faction||'')+'_'+(troopType||'');
  let c=CACHE[key];if(c)return c;
  c=document.createElement('canvas');c.width=sw;c.height=sh;
@@ -24104,10 +24107,12 @@ function unlockDualStage2(){
   fogFading = true;
   const fadeStart = performance.now();
   function fadeStep(now){
-    fogAlpha = Math.max(0, 1 - (now - fadeStart) / 1100);
+    // Sương mở chặng chỉ làm mờ nền, không phủ kín thân lính vừa xuất hiện.
+    fogAlpha = 0.42 * Math.max(0, 1 - (now - fadeStart) / 750);
+    window.__stageFogUntil = performance.now() + 1400;
     try { drawMap(); } catch (e) {}
     if (fogAlpha > 0) requestAnimationFrame(fadeStep);
-    else fogFading = false;
+    else { fogFading = false; window.__stageFogUntil = performance.now() + 1400; try { drawMap(); } catch (e) {} }
   }
   requestAnimationFrame(fadeStep);
 
@@ -25409,10 +25414,12 @@ function advanceTriStage(nextStage){
   fogFading = true;
   const f0 = performance.now();
   function fStep(now){
-    fogAlpha = Math.max(0, 1 - (now - f0) / 1000);
+    // Sương mở chặng chỉ làm mờ nền, không phủ kín thân lính vừa xuất hiện.
+    fogAlpha = 0.42 * Math.max(0, 1 - (now - f0) / 750);
+    window.__stageFogUntil = performance.now() + 1400;
     try { drawMap(); } catch (e) {}
     if (fogAlpha > 0) requestAnimationFrame(fStep);
-    else { fogFading = false; fogAlpha = 1.0; }
+    else { fogFading = false; fogAlpha = 1.0; window.__stageFogUntil = performance.now() + 1400; try { drawMap(); } catch (e) {} }
   }
   requestAnimationFrame(fStep);
 
