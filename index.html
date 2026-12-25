@@ -307,7 +307,26 @@ button,input,select,textarea{font-family:inherit}
 #panelInfo{font-size:13px;line-height:1.38}
 
 </style></head>
-<body><div id="bootLoad" style="position:fixed;inset:0;z-index:99999;background:#10131d;color:#ffd76a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div style="font-size:26px;font-weight:800">⚔ Tam Quốc Lang Chiến</div><div style="width:180px;height:8px;border:1px solid #d4af37;border-radius:99px;overflow:hidden"><div id="bootBar" style="height:100%;width:35%;background:#d4af37;transition:width .4s"></div></div><div id="bootTxt" style="font-size:14px;color:#e8e2cf">Đang tải chiến trường…</div></div><script>(function(){var b=document.getElementById('bootBar'),t=document.getElementById('bootTxt');setTimeout(function(){if(b)b.style.width='72%';if(t)t.textContent='Đang dựng bản đồ và tướng…';},350);function done(){if(b)b.style.width='100%';setTimeout(function(){var e=document.getElementById('bootLoad');if(e)e.remove();},180);}if(document.readyState==='complete')done();else window.addEventListener('load',done);setTimeout(done,9000);})();</script><div id="app">
+<body><div id="gameIntro" style="position:fixed;inset:0;z-index:100000;background:#000;overflow:hidden;transition:opacity .45s">
+<video id="gameIntroVideo" src="intro.mp4?v=intro2512" playsinline webkit-playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;display:block;background:#000"></video>
+<div style="position:absolute;inset:auto 0 0 0;height:110px;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none"></div>
+<button id="gameIntroSound" type="button" style="position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:10px 16px;border:1px solid rgba(255,215,106,.75);border-radius:999px;background:rgba(0,0,0,.58);color:#ffe9a8;font:700 15px system-ui,sans-serif;cursor:pointer">🔊 Bật tiếng</button>
+<button id="gameIntroSkip" type="button" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:10px 18px;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(0,0,0,.58);color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer">Bỏ qua ›</button>
+</div>
+<script>(function(){
+var box=document.getElementById('gameIntro'),v=document.getElementById('gameIntroVideo'),skip=document.getElementById('gameIntroSkip'),sound=document.getElementById('gameIntroSound'),done=false;
+try{var lang=localStorage.getItem('tqlc_lang');if(lang==='en'){skip.textContent='Skip ›';sound.textContent='🔊 Sound on';}else if(lang==='zh'){skip.textContent='跳过 ›';sound.textContent='🔊 打开声音';}}catch(e){}
+function close(){if(done)return;done=true;try{v.pause();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
+skip.addEventListener('click',close);
+sound.addEventListener('click',function(){v.muted=false;v.volume=1;sound.style.display='none';var p=v.play();if(p&&p.catch)p.catch(function(){});});
+v.addEventListener('ended',close);v.addEventListener('error',close);
+setTimeout(function(){if(!done&&v.readyState<2)close();},4500);
+setTimeout(close,12500);
+v.muted=false;var p=v.play();
+if(p&&p.then)p.then(function(){sound.style.display='none';}).catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(close);});
+else sound.style.display='none';
+})();</script>
+<div id="bootLoad" style="position:fixed;inset:0;z-index:99999;background:#10131d;color:#ffd76a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div style="font-size:26px;font-weight:800">⚔ Tam Quốc Lang Chiến</div><div style="width:180px;height:8px;border:1px solid #d4af37;border-radius:99px;overflow:hidden"><div id="bootBar" style="height:100%;width:35%;background:#d4af37;transition:width .4s"></div></div><div id="bootTxt" style="font-size:14px;color:#e8e2cf">Đang tải chiến trường…</div></div><script>(function(){var b=document.getElementById('bootBar'),t=document.getElementById('bootTxt');setTimeout(function(){if(b)b.style.width='72%';if(t)t.textContent='Đang dựng bản đồ và tướng…';},350);function done(){if(b)b.style.width='100%';setTimeout(function(){var e=document.getElementById('bootLoad');if(e)e.remove();},180);}if(document.readyState==='complete')done();else window.addEventListener('load',done);setTimeout(done,9000);})();</script><div id="app">
 
 <section class="screen" id="scr-title">
  <div id="titleShade"></div>
