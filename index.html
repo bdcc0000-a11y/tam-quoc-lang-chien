@@ -31640,4 +31640,500 @@ setInterval(paintAll,900);
 window.__DOT1={version:'dot1-2512',paintHelp:paintHelp,paintGuide:paintGuide,paintCounter:paintCounter,paintEnd:paintEnd};
 })();
 </script>
+<script>
+// ===== TRANG BỊ ĐỈNH + DUYÊN PHẬN + BỘ/THƯƠNG/PHỦ (2026-12-25) =====
+// Mẫu vừa đủ, cơ chế thật: 6 món đỉnh, 9 cặp/nhóm duyên phận,
+// Bộ giữ đội hình, Thương chống xung kích kỵ, Phủ phá giáp nặng.
+// Không +HP/khiên chắn, không hút máu, mỗi tướng chỉ hưởng 1 duyên
+// phận mạnh nhất đang kích hoạt để tránh cộng dồn vô hạn.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function units(){try{return (typeof B==='function'&&B()&&B().units)||[];}catch(e){return[];}}
+function aliveU(){return units().filter(function(u){return u&&!u.dead;});}
+function distU(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
+
+// ---------- 1) Trang bị đỉnh có hiệu ứng thật ----------
+var EQUIP_FX={
+ minhquanggiap:{skillResist:15,txt:['✦ Kháng skill +15%','✦ Skill resistance +15%','✦ 技能抗性+15%']},
+ binhphap:{cdCut:1,txt:['✦ Giảm hồi chiêu skill 1 lượt (tối thiểu 1)','✦ Skill cooldown -1 turn (minimum 1)','✦ 技能冷却-1回合（最低1）']},
+ thaibinhyeuthuat:{mpKill:2,txt:['✦ Hạ địch hồi 2 MP','✦ Defeating an enemy restores 2 MP','✦ 击败敌人恢复2点MP']},
+ xichtho:{dodge:8,txt:['✦ Né đòn thường +8%','✦ Normal-attack dodge +8%','✦ 普通攻击闪避+8%']},
+ phuongthien:{crit:8,txt:['✦ Chí mạng +8%','✦ Critical chance +8%','✦ 暴击率+8%']},
+ ngocty:{statusResist:50,txt:['✦ Kháng trạng thái xấu 50%','✦ 50% chance to resist debuffs','✦ 50%概率抵抗负面状态']}
+};
+function equipIdsOf(u){
+ if(!u||!u.general)return [];
+ if(u.equip&&u.equip.length)return u.equip;
+ try{
+  if(u.faction==='player'&&typeof G!=='undefined'&&G.roster&&G.roster[u.genId])
+   return G.roster[u.genId].equip||[];
+ }catch(e){}
+ return [];
+}
+function hasFx(u,id){return equipIdsOf(u).indexOf(id)>=0;}
+function fxText(id){var f=EQUIP_FX[id];return f?L(f.txt[0],f.txt[1],f.txt[2]):'';}
+try{
+ Object.keys(EQUIP_FX).forEach(function(id){
+  var it=(typeof ITEMS!=='undefined')&&ITEMS[id];if(!it)return;
+  delete it.hp;delete it.shield;
+ });
+}catch(e){}
+
+// ---------- 2) Duyên phận / sĩ khí ----------
+var BONDS=[
+ {id:'daovien',gens:['liubei','guanyu','zhangfei'],need:3,at:1,df:1,
+  name:['Đào Viên Kết Nghĩa','Peach Garden Oath','桃园结义'],
+  txt:['+1 Công +1 Thủ','+1 AT +1 DF','攻击+1 防御+1']},
+ {id:'longtrung',gens:['liubei','zhugeliang'],at:0,df:1,mpKill:1,
+  name:['Long Trung Đối Sách','Longzhong Plan','隆中对'],
+  txt:['+1 Thủ, hạ địch hồi 1 MP','+1 DF, defeating an enemy restores 1 MP','防御+1，击败敌人恢复1点MP']},
+ {id:'sudo',gens:['zhugeliang','jiangwei'],crit:6,skillResist:8,
+  name:['Sư Đồ Truyền Thừa','Master and Disciple','师徒传承'],
+  txt:['Chí mạng +6%, kháng skill +8%','Critical +6%, skill resistance +8%','暴击+6%，技能抗性+8%']},
+ {id:'hove',gens:['caocao','xuchu'],df:1,statusResist:40,
+  name:['Hổ Vệ Hộ Chủ','Tiger Guard','虎卫护主'],
+  txt:['+1 Thủ, kháng trạng thái 40%','+1 DF, 40% debuff resistance','防御+1，40%概率抵抗负面状态']},
+ {id:'muuchu',gens:['caocao','guojia'],crit:6,mpKill:1,
+  name:['Mưu Chủ Tào Doanh','Cao Camp Strategist','曹营谋主'],
+  txt:['Chí mạng +6%, hạ địch hồi 1 MP','Critical +6%, defeating an enemy restores 1 MP','暴击+6%，击败敌人恢复1点MP']},
+ {id:'giangdong',gens:['sunce','chudu'],at:1,crit:6,
+  name:['Giang Đông Song Bích','Twin Jewels of Jiangdong','江东双璧'],
+  txt:['+1 Công, chí mạng +6%','+1 AT, critical +6%','攻击+1，暴击+6%']},
+ {id:'dongngo',gens:['sunquan','lumeng'],df:1,skillResist:8,
+  name:['Đông Ngô Trụ Cột','Pillars of Eastern Wu','东吴栋梁'],
+  txt:['+1 Thủ, kháng skill +8%','+1 DF, skill resistance +8%','防御+1，技能抗性+8%']},
+ {id:'phungnghi',gens:['lubu','diaochan'],at:1,crit:6,
+  name:['Phụng Nghi Đình','Fengyi Pavilion','凤仪亭'],
+  txt:['+1 Công, chí mạng +6%','+1 AT, critical +6%','攻击+1，暴击+6%']},
+ {id:'luongchau',gens:['madeng','hansui'],at:1,df:0,
+  name:['Lương Châu Kết Nghĩa','Liangzhou Oath','凉州结义'],
+  txt:['+1 Công','+1 AT','攻击+1']}
+];
+function bondScore(b){return (b.at||0)+(b.df||0)+((b.crit||0)/6)+((b.skillResist||0)/8)+
+ ((b.statusResist||0)/40)+(b.mpKill||0);}
+function activeBond(u){
+ if(!u||!u.general||u.dead)return null;
+ var best=null;
+ BONDS.forEach(function(b){
+  if(b.gens.indexOf(u.genId)<0)return;
+  var partners=b.gens.filter(function(g){return g!==u.genId;}).map(function(g){
+   return aliveU().find(function(t){return t.general&&t.genId===g&&t.faction===u.faction;});
+  });
+  if(partners.some(function(t){return !t;}))return;
+  // Cùng ra trận và đứng gần (<=3 ô) mới kích hoạt.
+  if(partners.some(function(t){return distU(u,t)>3;}))return;
+  if(!best||bondScore(b)>bondScore(best))best=b;
+ });
+ return best;
+}
+function bondText(u){
+ var b=activeBond(u);if(!b)return '';
+ return '💞 '+L(b.name[0],b.name[1],b.name[2])+' · '+L(b.txt[0],b.txt[1],b.txt[2]);
+}
+function bondListText(genId){
+ var list=BONDS.filter(function(b){return b.gens.indexOf(genId)>=0;});
+ if(!list.length)return '';
+ return list.map(function(b){
+  var names=b.gens.map(function(g){
+   try{return (typeof GENS!=='undefined'&&GENS[g]&&GENS[g].name)||g;}catch(e){return g;}
+  }).join(' + ');
+  return '💞 <b>'+esc(L(b.name[0],b.name[1],b.name[2]))+'</b> ('+esc(names)+'): '+
+   esc(L(b.txt[0],b.txt[1],b.txt[2]))+' · '+
+   esc(L('cùng ra trận, đứng cách nhau tối đa 3 ô','deploy together within 3 tiles','共同出战且相距不超过3格'));
+ }).join('<br>');
+}
+
+// ---------- 3) Chất riêng Bộ / Thương / Phủ ----------
+var TROOP_FX={
+ bo:['🛡 Giữ đội hình: kề đồng đội +2 Thủ; đồng đội kề Bộ binh +1 Thủ (không cộng dồn).',
+     '🛡 Hold formation: +2 DF beside an ally; allies beside Infantry gain +1 DF (no stacking).',
+     '🛡 保持阵型：邻近友军时防御+2；邻近步兵的友军防御+1（不叠加）。'],
+ thuong:['† Chống xung kích: đấu Kỵ/Kỵ Xạ +2 Công +3 Thủ.',
+     '† Anti-charge: +2 AT +3 DF against Cavalry/Horse Archers.',
+     '† 抗冲锋：对骑兵/骑射攻击+2、防御+3。'],
+ phu:['斧 Phá giáp nặng: đấu Thuẫn/Trọng Giáp/Trường Thương +2 Công và trúng đòn phá 1 Thủ lượt sau; hụt đà trước quân nhanh (Kỵ/Song Đao/Thích Khách/Kỵ Xạ) −2 Thủ.',
+     '斧 Armor breaker: +2 AT vs Shield/Heavy Armor/Pikemen and hits reduce DF by 1 next turn; -2 DF vs fast troops.',
+     '斧 破重甲：对盾兵/重甲/长枪攻击+2，命中使防御-1（下回合）；对快速部队防御-2。']
+};
+function troopFxText(type){var t=TROOP_FX[type];return t?L(t[0],t[1],t[2]):'';}
+try{
+ Object.keys(TROOP_FX).forEach(function(type){
+  var tr=(typeof TROOPS!=='undefined')&&TROOPS[type];if(!tr)return;
+  if(String(tr.desc||'').indexOf('Giữ đội hình')<0&&
+     String(tr.desc||'').indexOf('Chống xung kích')<0&&
+     String(tr.desc||'').indexOf('Phá giáp nặng')<0)
+   tr.desc=String(tr.desc||'')+' · '+TROOP_FX[type][0];
+ });
+}catch(e){}
+function adjacentAlly(u){
+ return aliveU().some(function(t){return t!==u&&t.faction===u.faction&&distU(t,u)<=1;});
+}
+function adjacentBo(u){
+ return aliveU().some(function(t){return t!==u&&!t.general&&t.faction===u.faction&&t.type==='bo'&&distU(t,u)<=1;});
+}
+
+// Công/Thủ hiệu dụng: duyên phận + Bộ/Thương/Phủ (dự báo & AI cùng thấy)
+if(typeof effAt==='function'&&!effAt._fx2512){
+ var _effAt=effAt;
+ var wrappedEffAt=function(u,foe){
+  var v=_effAt(u,foe);
+  try{
+   var b=activeBond(u);if(b&&b.at)v+=b.at;
+   if(u&&foe){
+    if(!u.general&&u.type==='thuong'&&!foe.general&&(foe.type==='ky'||foe.type==='kyxa'))v+=2;
+    if(!u.general&&u.type==='phu'&&!foe.general&&['thuan','tronggiap','truongthuong'].indexOf(foe.type)>=0)v+=2;
+   }
+  }catch(e){}
+  return v;
+ };
+ wrappedEffAt._fx2512=1;effAt=wrappedEffAt;
+}
+if(typeof effDf==='function'&&!effDf._fx2512){
+ var _effDf=effDf;
+ var wrappedEffDf=function(u,foe){
+  var v=_effDf(u,foe);
+  try{
+   var b=activeBond(u);if(b&&b.df)v+=b.df;
+   if(u&&!u.general&&u.type==='bo'&&adjacentAlly(u))v+=2;
+   else if(u&&adjacentBo(u))v+=1;
+   if(u&&foe){
+    if(!u.general&&u.type==='thuong'&&!foe.general&&(foe.type==='ky'||foe.type==='kyxa'))v+=3;
+    if(!u.general&&u.type==='phu'&&!foe.general&&['ky','songdao','thichkhach','kyxa'].indexOf(foe.type)>=0)v-=2;
+   }
+  }catch(e){}
+  return Math.max(0,v);
+ };
+ wrappedEffDf._fx2512=1;effDf=wrappedEffDf;
+}
+// Chí mạng trang bị + duyên phận, có trần
+if(typeof dmgRange==='function'&&!dmgRange._fx2512){
+ var _dmgRange=dmgRange;
+ var wrappedDmgRange=function(att,def,attHp,opts){
+  var r=_dmgRange(att,def,attHp,opts);
+  try{
+   if(r&&r.critP!==undefined){
+    var add=0;
+    if(hasFx(att,'phuongthien'))add+=0.08;
+    var b=activeBond(att);if(b&&b.crit)add+=b.crit/100;
+    if(add)r.critP=Math.min(0.35,r.critP+add);
+   }
+  }catch(e){}
+  return r;
+ };
+ wrappedDmgRange._fx2512=1;dmgRange=wrappedDmgRange;
+}
+// Né Xích Thố trong đòn thường/đánh trả
+if(typeof rollForecast==='function'&&!rollForecast._fx2512){
+ var _roll=rollForecast;
+ var wrappedRoll=function(f){
+  var r=_roll(f);
+  try{
+   var att=f&&(f.att||f.attacker),def=f&&(f.def||f.defender||f.target);
+   if(def&&r.dmg>0&&hasFx(def,'xichtho')&&Math.random()<0.08){
+    r.dmg=0;r.dodged=true;
+    if(typeof addFloat==='function')setTimeout(function(){addFloat(def.x,def.y,'💨 NÉ','#bfe8ff');},350);
+   }
+   if(att&&r.counter>0&&hasFx(att,'xichtho')&&Math.random()<0.08){
+    r.counter=0;r.counterDodged=true;
+    if(typeof addFloat==='function')setTimeout(function(){addFloat(att.x,att.y,'💨 NÉ','#bfe8ff');},700);
+   }
+  }catch(e){}
+  return r;
+ };
+ wrappedRoll._fx2512=1;rollForecast=wrappedRoll;
+}
+
+// Ngữ cảnh người gây sát thương: hạ địch hồi MP, kháng skill, Phủ phá giáp
+var dmgCtx=null;
+function mpKillOf(u){
+ var n=hasFx(u,'thaibinhyeuthuat')?2:0;
+ var b=activeBond(u);if(b&&b.mpKill)n+=b.mpKill;
+ return n;
+}
+if(typeof dealDamage==='function'&&!dealDamage._fx2512){
+ var _deal=dealDamage;
+ var wrappedDeal=function(u,dmg){
+  var wasDead=u&&u.dead,before=u?u.hp:0,skillResist=0;
+  try{
+   if(dmgCtx&&dmgCtx.skill&&dmg>0&&u&&u.faction!==dmgCtx.caster.faction&&!u.dead){
+    skillResist=(hasFx(u,'minhquanggiap')?15:0);
+    var b=activeBond(u);if(b&&b.skillResist)skillResist+=b.skillResist;
+    skillResist=Math.min(35,skillResist);
+    if(skillResist>=15&&u.hp>1&&dmg>=u.hp)dmg=u.hp-1;
+   }
+  }catch(e){}
+  var r=_deal(u,dmg);
+  try{
+   if(skillResist>0&&u&&!u.dead){
+    var lost=before-u.hp;
+    var heal=Math.floor(lost*skillResist/100);
+    if(heal<1&&lost>=3)heal=1;
+    if(heal>0){
+     u.hp=Math.min(u.maxHp||10,u.hp+heal);
+     if(typeof addFloat==='function')
+      addFloat(u.x,u.y-0.5,'🔮 '+L('kháng','resist','抗性')+' -'+heal,'#c9a8ff');
+    }
+   }
+  }catch(e){}
+  try{
+   if(dmgCtx&&u&&!wasDead&&before>0&&u.dead&&u.faction!==dmgCtx.caster.faction){
+    var gain=mpKillOf(dmgCtx.caster);
+    if(gain>0&&dmgCtx.caster.general&&!dmgCtx.caster.dead&&dmgCtx.caster.mp!==undefined){
+     var old=dmgCtx.caster.mp;
+     dmgCtx.caster.mp=Math.min(dmgCtx.caster.maxMp||10,old+gain);
+     if(dmgCtx.caster.mp>old&&typeof addFloat==='function')
+      addFloat(dmgCtx.caster.x,dmgCtx.caster.y,'🔮+'+(dmgCtx.caster.mp-old)+' MP','#b7f28a');
+    }
+   }
+  }catch(e){}
+  return r;
+ };
+ wrappedDeal._fx2512=1;dealDamage=wrappedDeal;
+}
+function statusSnapshot(){
+ var m={};
+ aliveU().forEach(function(u){
+  m[u.uid]={u:u,atkDown:u.atkDown||0,defDown:u.defDown||0,burn:u.burn||0,
+   silenced:u._silencedTurn||0,slow:u._slowTurn||0};
+ });
+ return m;
+}
+function resistStatuses(caster,before){
+ Object.keys(before).forEach(function(uid){
+  var s=before[uid],u=s.u;
+  if(!u||u.dead||u.faction===caster.faction)return;
+  var chance=(hasFx(u,'ngocty')?50:0);
+  var b=activeBond(u);if(b&&b.statusResist)chance+=b.statusResist;
+  chance=Math.min(70,chance);
+  if(!chance)return;
+  var changed=(u.atkDown||0)>s.atkDown||(u.defDown||0)>s.defDown||
+   (u.burn||0)>s.burn||(u._silencedTurn||0)>s.silenced||(u._slowTurn||0)>s.slow;
+  if(changed&&Math.random()*100<chance){
+   u.atkDown=s.atkDown;u.defDown=s.defDown;u.burn=s.burn;
+   u._silencedTurn=s.silenced;u._slowTurn=s.slow;
+   if(typeof addFloat==='function')
+    addFloat(u.x,u.y-0.5,'✨ '+L('kháng trạng thái','debuff resisted','抵抗负面状态'),'#b7f28a');
+  }
+ });
+}
+// Skill: giảm hồi chiêu Binh Pháp + kháng trạng thái + hạ địch hồi MP
+if(typeof castSkill==='function'&&!castSkill._fx2512){
+ var _cast=castSkill;
+ var wrappedCast=async function(u,def,extra){
+  var beforeCd=u?Object.assign({},u._skillCd||{}):{};
+  var beforeMainCd=u?(u.cd||0):0;
+  var beforeStatus=statusSnapshot();
+  var prev=dmgCtx;dmgCtx={caster:u,skill:true};
+  try{
+   var r=await _cast(u,def,extra);
+   try{
+    resistStatuses(u,beforeStatus);
+    if(u&&hasFx(u,'binhphap')){
+     var cut=false;
+     if(u._skillCd)Object.keys(u._skillCd).forEach(function(k){
+      if((u._skillCd[k]||0)>(beforeCd[k]||0)&&u._skillCd[k]>1){u._skillCd[k]--;cut=true;}
+     });
+     if((u.cd||0)>beforeMainCd&&u.cd>1){u.cd--;cut=true;}
+     if(cut&&typeof addFloat==='function')
+      addFloat(u.x,u.y-0.5,'📜 '+L('hồi chiêu -1','cooldown -1','冷却-1'),'#ffe9a8');
+    }
+   }catch(e){}
+   return r;
+  }finally{dmgCtx=prev;}
+ };
+ wrappedCast._fx2512=1;castSkill=wrappedCast;
+}
+// Đòn thường: hạ địch hồi MP + Phủ trúng đòn phá giáp
+if(typeof playDuel==='function'&&!playDuel._fx2512){
+ var _duel=playDuel;
+ var wrappedDuel=async function(att,def,f,skillName,skillOpts){
+  var prev=dmgCtx;
+  if(!skillOpts)dmgCtx={caster:att,skill:false};
+  try{
+   var r=await _duel(att,def,f,skillName,skillOpts);
+   try{
+    if(!skillOpts){
+     [[att,def,f&&f.dmg],[def,att,f&&f.counter]].forEach(function(pair){
+      var a=pair[0],d=pair[1],dmg=pair[2];
+      if(a&&d&&!a.general&&!d.general&&a.type==='phu'&&dmg>0&&!d.dead&&
+         ['thuan','tronggiap','truongthuong'].indexOf(d.type)>=0){
+       d.defDown=Math.max(d.defDown||0,1);
+       if(typeof addFloat==='function')
+        addFloat(d.x,d.y-0.5,'斧 '+L('phá giáp -1 Thủ','armor break -1 DF','破甲-1防御'),'#ffb03a');
+      }
+     });
+    }
+   }catch(e){}
+   return r;
+  }finally{dmgCtx=prev;}
+ };
+ wrappedDuel._fx2512=1;playDuel=wrappedDuel;
+}
+
+// ---------- Hiện rõ cho người chơi ----------
+function unitNotes(u,foe){
+ var notes=[];
+ if(!u)return notes;
+ var bt=bondText(u);if(bt)notes.push(bt);
+ equipIdsOf(u).forEach(function(id){var t=fxText(id);if(t)notes.push(t);});
+ if(!u.general&&TROOP_FX[u.type])notes.push(troopFxText(u.type));
+ if(!u.general&&u.type==='bo'&&adjacentAlly(u))
+  notes.push(L('🛡 Đang giữ đội hình: +2 Thủ','🛡 Holding formation: +2 DF','🛡 保持阵型：防御+2'));
+ else if(adjacentBo(u))
+  notes.push(L('🛡 Kề Bộ binh: +1 Thủ','🛡 Beside Infantry: +1 DF','🛡 邻近步兵：防御+1'));
+ if(foe&&!u.general&&!foe.general&&u.type==='thuong'&&(foe.type==='ky'||foe.type==='kyxa'))
+  notes.push(L('† Chống xung kích đang kích hoạt: +2 Công +3 Thủ','† Anti-charge active: +2 AT +3 DF','† 抗冲锋生效：攻击+2、防御+3'));
+ if(foe&&!u.general&&!foe.general&&u.type==='phu'&&['thuan','tronggiap','truongthuong'].indexOf(foe.type)>=0)
+  notes.push(L('斧 Phá giáp nặng đang kích hoạt: +2 Công, trúng đòn phá 1 Thủ','斧 Armor breaker active: +2 AT, hits reduce DF by 1','斧 破重甲生效：攻击+2，命中防御-1'));
+ if(foe&&!u.general&&!foe.general&&u.type==='phu'&&['ky','songdao','thichkhach','kyxa'].indexOf(foe.type)>=0)
+  notes.push(L('斧 Hụt đà trước quân nhanh: −2 Thủ','斧 Too slow vs fast troops: -2 DF','斧 对快速部队防御-2'));
+ return notes;
+}
+function appendPanelNotes(htmlNotes){
+ var el=document.getElementById('panelInfo');if(!el||!htmlNotes.length)return;
+ if(el.querySelector('[data-fx2512]'))return;
+ var div=document.createElement('div');
+ div.setAttribute('data-fx2512','1');
+ div.style.cssText='margin-top:3px;color:#ffe9a8;line-height:1.35';
+ div.innerHTML=htmlNotes.map(esc).join('<br>');
+ el.appendChild(div);
+}
+if(typeof panelUnit==='function'&&!panelUnit._fx2512){
+ var _panelUnit=panelUnit;
+ var wrappedPanelUnit=function(u){
+  var r=_panelUnit(u);
+  try{appendPanelNotes(unitNotes(u));}catch(e){}
+  return r;
+ };
+ wrappedPanelUnit._fx2512=1;panelUnit=wrappedPanelUnit;
+}
+if(typeof panelForecast==='function'&&!panelForecast._fx2512){
+ var _panelForecast=panelForecast;
+ var wrappedPanelForecast=function(att,def){
+  var r=_panelForecast(att,def);
+  try{
+   var notes=unitNotes(att,def).concat(unitNotes(def,att).map(function(t){
+    return L('Địch: ','Enemy: ','敌方：')+t;
+   }));
+   appendPanelNotes(notes);
+  }catch(e){}
+  return r;
+ };
+ wrappedPanelForecast._fx2512=1;panelForecast=wrappedPanelForecast;
+}
+// Cửa hàng + chi tiết + bảng chuẩn bị: observer chỉ trên từng hộp nhỏ,
+// không quét toàn trang (giữ hiệu năng vừa sửa).
+function paintItemCells(root){
+ if(!root)return;
+ root.querySelectorAll('.cell,.troopRow').forEach(function(cell){
+  if(cell.querySelector('[data-fx2512-item]'))return;
+  var id=null;
+  var btn=cell.querySelector('[data-p5buy],[data-buy],[data-p5wear],[data-p5uneq]');
+  if(btn)id=btn.dataset.p5buy||btn.dataset.buy||btn.dataset.p5wear||btn.dataset.p5uneq;
+  if(!id){
+   var txt=cell.textContent||'';
+   id=Object.keys(EQUIP_FX).find(function(k){
+    return typeof ITEMS!=='undefined'&&ITEMS[k]&&txt.indexOf(ITEMS[k].name)>=0;
+   });
+  }
+  if(!id||!EQUIP_FX[id])return;
+  var span=document.createElement('div');
+  span.setAttribute('data-fx2512-item',id);
+  span.style.cssText='color:#ffe9a8;font-size:12px;font-weight:700;line-height:1.3;margin-top:2px';
+  span.textContent=fxText(id);
+  (cell.querySelector('.sub')||cell.children[1]||cell).appendChild(span);
+ });
+}
+function paintDetail(){
+ var card=document.getElementById('talentCard');if(!card)return;
+ if(card.querySelector('[data-fx2512-detail]'))return;
+ var u=window.__TALENT&&window.__TALENT.curUnit;if(!u)return;
+ var lines=[];
+ if(u.general){
+  equipIdsOf(u).forEach(function(id){
+   if(EQUIP_FX[id])lines.push(esc(ITEMS[id].name)+': '+esc(fxText(id)));
+  });
+  var bt=bondText(u);
+  lines.push(bt?esc(bt):'');
+  var bl=bondListText(u.genId);if(bl)lines.push(bl);
+ }else if(TROOP_FX[u.type]){
+  lines.push(esc(troopFxText(u.type)));
+ }
+ lines=lines.filter(Boolean);
+ if(!lines.length)return;
+ var box=document.createElement('div');
+ box.className='box';box.setAttribute('data-fx2512-detail','1');
+ box.innerHTML='<b>'+esc(L('Hiệu ứng đặc biệt','Special effects','特殊效果'))+'</b><br>'+lines.join('<br>');
+ var stats=card.querySelector('.stats');
+ if(stats)stats.insertAdjacentElement('afterend',box);else card.appendChild(box);
+}
+function paintPrepTroop(root){
+ if(!root)return;
+ var txt=root.textContent||'';
+ Object.keys(TROOP_FX).forEach(function(type){
+  var name=(typeof TROOPS!=='undefined'&&TROOPS[type]&&TROOPS[type].name)||'';
+  if(name&&txt.indexOf(name)>=0&&!root.querySelector('[data-fx2512-troop="'+type+'"]')){
+   var sub=root.querySelector('.sub');
+   if(sub&&sub.textContent.indexOf(troopFxText(type).slice(0,12))<0){
+    var div=document.createElement('div');
+    div.setAttribute('data-fx2512-troop',type);
+    div.style.cssText='color:#ffe9a8;margin-top:3px;line-height:1.35';
+    div.textContent=troopFxText(type);
+    sub.appendChild(div);
+   }
+  }
+ });
+}
+function observeBox(id,fn){
+ var el=document.getElementById(id);if(!el||el._fx2512Obs)return;
+ el._fx2512Obs=1;
+ new MutationObserver(function(){try{fn(el);}catch(e){}})
+  .observe(el,{childList:true,subtree:true});
+ try{fn(el);}catch(e){}
+}
+function bindPaint(){
+ observeBox('big5PrepSheet',function(el){paintItemCells(el);paintPrepTroop(el);});
+ observeBox('shopList',paintItemCells);
+ observeBox('talentCard',paintDetail);
+ observeBox('skillConfirm',function(el){
+  if(!el||el.style.display==='none'||el.querySelector('[data-fx2512-skill]'))return;
+  var u=(typeof UI!=='undefined'&&UI.selected)||null;if(!u)return;
+  var notes=[];
+  if(hasFx(u,'binhphap'))notes.push(fxText('binhphap'));
+  if(hasFx(u,'thaibinhyeuthuat'))notes.push(fxText('thaibinhyeuthuat'));
+  var bt=bondText(u);if(bt)notes.push(bt);
+  if(!notes.length)return;
+  var div=document.createElement('div');
+  div.setAttribute('data-fx2512-skill','1');
+  div.style.cssText='margin-top:5px;color:#ffe9a8;font-size:12.5px;line-height:1.35';
+  div.textContent=notes.join(' · ');
+  el.insertBefore(div,el.lastElementChild);
+ });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindPaint);
+else bindPaint();
+// Chữ nổi khi duyên phận vừa kích hoạt (kiểm tra nhẹ 900ms, chỉ trong trận)
+var seenBonds={};
+setInterval(function(){
+ try{
+  if(document.hidden||!units().length)return;
+  var now={};
+  aliveU().filter(function(u){return u.general;}).forEach(function(u){
+   var b=activeBond(u);if(!b)return;
+   var key=u.faction+'/'+b.id;now[key]=1;
+   if(!seenBonds[key]&&typeof addFloat==='function')
+    addFloat(u.x,u.y-0.6,'💞 '+L(b.name[0],b.name[1],b.name[2]),'#ffb0d8');
+  });
+  seenBonds=now;
+ }catch(e){}
+},900);
+window.__FX2512={version:'fx2512',EQUIP_FX:EQUIP_FX,BONDS:BONDS,TROOP_FX:TROOP_FX,
+ activeBond:activeBond,bondText:bondText,equipIdsOf:equipIdsOf,unitNotes:unitNotes};
+})();
+</script>
+
 </body></html>
