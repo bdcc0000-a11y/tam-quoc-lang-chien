@@ -3700,8 +3700,9 @@ $('btnContinue').onclick=()=>{SFX.tap();startMusic();
  else showStory();};
 $('btnPreset').onclick=()=>{ensureRoster();
  for(const k of G.deploy){const allow=genClassStats(k).allow;
-  const want=['bo','thuong','ky','cung','muu','thuan'];
-  G.hires[k]=want.filter(t=>allow.includes(t)).slice(0,Math.min(4,genClassStats(k).cap));}
+  const want=['bo','thuong','ky','cung','muu','thuan','no','kyxa','thuy','truongthuong','songdao','phu','chuy','hoatien','trong','y','thichkhach','tronggiap','congthanh','maybanda'];
+  const pool=want.filter(t=>allow.includes(t));
+  G.hires[k]=[];for(let i=0;G.hires[k].length<Math.min(4,genClassStats(k).cap)&&pool.length;i++)G.hires[k].push(pool[i%pool.length]);}
  while(hireCost()>G.gold){const k=G.deploy.find(x=>G.hires[x].length>2);
   if(!k)break;G.hires[k].pop();}
  SFX.coin();save();renderPrep();};
@@ -18601,6 +18602,10 @@ function nameOf(genId,fallback){
  return fallback||genId;
 }
 function linesFor(genId,name){
+ try{const ch=(typeof curChapter==='function')?curChapter():null;
+  if(ch&&ch.route==='warlord')return [name+' ta dẫn quân chư hầu đánh úp hai cánh! Quần Hùng các ngươi chạy đâu cho thoát?',
+   'Vòng vây đã khép, ấn tín và thành trì hôm nay không thuộc về các ngươi!',
+   'Ha ha! Đừng nhìn sau lưng nữa, phục binh của ta đã tới rồi!'];}catch(e){}
  if(SPECIFIC[genId])return SPECIFIC[genId].slice();
  do{genIdx=(genIdx+1)%GENERIC.length;}while(genIdx===lastGen&&GENERIC.length>1);
  lastGen=genIdx;
@@ -18724,6 +18729,9 @@ if(typeof startBattle==='function'){
   try{const b=battle();if(b)known.set(b,new Set((b.units||[]).map(u=>u.uid)));}catch(e){}
   return r;};
 }
+setInterval(()=>{try{const b=battle();const scr=document.getElementById('scr-battle');
+ if(!b||b.over||b.prep||(scr&&!scr.classList.contains('on'))){
+  if(showing||queue.length){clearTimeout(timer);showing=null;queue=[];card.style.display='none';}}}catch(e){}},600);
 window.__AMBUSH_DLG={show,scan,linesFor,
  get shown(){return shownCount;},get last(){return lastShown;},
  get queue(){return queue.length;},get showing(){return !!showing;},
@@ -24247,7 +24255,7 @@ function installHooks(){
       if (cfg) {
         const b = B();
         if (b && !b.over && !b.test) {
-          const lordAlive = alive().some(u => u.faction === 'player' && u.general);
+          const _route=(curChapter()||{}).route;const _lordId=_route==='warlord'?'lubu':_route==='wei'?'caocao':_route==='wu'?'sunquan':'liubei';const lordAlive = alive().some(u => u.faction === 'player' && u.general && u.genId === _lordId);
           if (!lordAlive) return 'lose';
           if (b.turn > (curChapter().turns || 65)) return 'lose';
 
@@ -27341,15 +27349,15 @@ var DEFS={
  hanxiem:{portrait:'dengmou',name:'Hàn Xiêm',title:'Tướng Khăn Vàng',hp:29,at:12,df:8,move:5,aura:2,skill:'Hoàng Cân Xung Phong',skillDesc:'Xung phong phá đội hình'},
  hoangthieu:{portrait:'zhangbao',name:'Hoàng Thiệu',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
  dongminh:{portrait:'lithoi',name:'Đổng Mân',title:'Tướng Tây Lương',hp:29,at:11,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
- nguuphu:{portrait:'huaxiong',name:'Ngưu Phụ',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:5,aura:2,skill:'Tây Lương Xung Phong',skillDesc:'Xung phong hẻm núi'},
+ nguuphu:{portrait:'dongzhuo',name:'Ngưu Phụ',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:5,aura:2,skill:'Tây Lương Xung Phong',skillDesc:'Xung phong hẻm núi'},
  tuvinh:{portrait:'lithoi',name:'Từ Vinh',title:'Tướng Tây Lương',hp:30,at:12,df:9,move:6,aura:2,skill:'Kỵ Binh Truy Kích',skillDesc:'Kỵ binh truy kích sau lưng'},
  haman:{portrait:'trinhvienchi',name:'Hà Mạn',title:'Tướng Khăn Vàng',hp:28,at:11,df:8,move:5,aura:2,skill:'Hoàng Cân Phục Kích',skillDesc:'Đánh úp bờ sông'},
  bocky:{portrait:'zhangliang',name:'Bốc Kỷ',title:'Tướng Khăn Vàng',hp:28,at:11,df:9,move:4,aura:2,skill:'Hoàng Cân Phù Chú',skillDesc:'Bùa vàng quấy rối'},
- lytuc:{portrait:'huaxiong',name:'Lý Túc',title:'Tướng Tây Lương',hp:29,at:12,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
- kylinh:{portrait:'huaxiong',name:'Kỷ Linh',title:'Đại Tướng Viên Thuật',hp:30,at:12,df:9,move:5,aura:2,skill:'Tam Tiêm Lưỡng Nhận',skillDesc:'Kích ba mũi phá tuyến'},
+ lytuc:{portrait:'lithoi',name:'Lý Túc',title:'Tướng Tây Lương',hp:29,at:12,df:9,move:5,aura:2,skill:'Tây Lương Phục Kích',skillDesc:'Kỵ binh đánh úp'},
+ kylinh:{portrait:'vienthuat',name:'Kỷ Linh',title:'Đại Tướng Viên Thuật',hp:30,at:12,df:9,move:5,aura:2,skill:'Tam Tiêm Lưỡng Nhận',skillDesc:'Kích ba mũi phá tuyến'},
  caothuan2:{portrait:'lubu',name:'Cao Thuận',title:'Hãm Trận Doanh',hp:31,at:12,df:10,move:5,aura:2,skill:'Hãm Trận Xung Phong',skillDesc:'Hãm Trận Doanh xung phong'},
  hanmanh2:{portrait:'hahoudon',name:'Hàn Mãnh',title:'Tướng Hà Bắc',hp:29,at:12,df:8,move:6,aura:2,skill:'Phi Kỵ Đột Kích',skillDesc:'Kỵ binh phi nhanh đánh úp'},
- viendam2:{portrait:'vienthuat',name:'Viên Đàm',title:'Trưởng Tử Viên Thiệu',hp:29,at:11,df:9,move:5,aura:2,skill:'Cứu Kho Xung Phong',skillDesc:'Xung phong cứu kho lương'},
+ viendam2:{portrait:'yuanshao',name:'Viên Đàm',title:'Trưởng Tử Viên Thiệu',hp:29,at:11,df:9,move:5,aura:2,skill:'Cứu Kho Xung Phong',skillDesc:'Xung phong cứu kho lương'},
  trinhduc2:{portrait:'xunyu',name:'Trình Dục',title:'Mưu Sĩ Tào Doanh',hp:27,at:10,df:9,move:4,aura:3,skill:'Thập Diện Mai Phục',skillDesc:'Phục binh hai cánh đánh úp'},
  taohong2:{portrait:'taonhan',name:'Tào Hồng',title:'Tướng Tào Doanh',hp:30,at:11,df:10,move:5,aura:2,skill:'Hộ Giá Xung Phong',skillDesc:'Xung phong phá tuyến địch'},
  yujin2:{portrait:'yujin',name:'Vu Cấm',title:'Tướng Tào Doanh',hp:29,at:11,df:10,move:5,aura:2,skill:'Thiết Kỷ Trận',skillDesc:'Trận kỷ luật vững chắc'},
@@ -28128,10 +28136,10 @@ var PH=[["🔒 mở chương ","🔒 unlocks in Chapter "],["mở chương ","un
 ["Chiếm làng được thưởng thêm.","Capture villages for bonus rewards."],
 ["Mỗi tướng dẫn tối đa 4 đội lính — lính trong","Each general leads up to 4 troop units — troops inside the"],
 ["vùng chỉ huy","command aura"],["được cộng Công/Thủ.","gain ATK/DEF."],
-["KHẮC CHẾ +50–60% sát thương","COUNTERS +50–60% damage"],["bị khắc −35%","countered −35%"],
+["KHẮC CHẾ +50–60% sát thương","COUNTERS +50–60% damage"],["KHẮC CHẾ","COUNTERS"],["sát thương","damage"],["bị khắc −35%","countered −35%"],["Giới hạn ","Turn limit "],[" lượt · Độ khó "," turns · Difficulty "],["chạm ⭐ để chọn/bỏ","tap ⭐ to select/remove"],["loại lính","troop types"],["loại troops","troop types"],["sợ ","weak to "],["cận chiến áp sát","melee closing in"],[" trên map — đầu trận chỉ có "," on the map — only generals at first, tap a general to "],["chạm tướng thuê lính","hire troops"],["chạm general hire troops","tap a general to hire troops"],
 ["20 loại lính","20 troop types"],["cận chiến áp sát","melee closing in"],["▶ Tiếp tục — ","▶ Continue — "],
 ["↩ Điểm lưu tay — ","↩ Manual Save — "],["Còn ",""],[" đội chưa hành động. Kết thúc lượt luôn?"," units have not acted yet. End turn anyway?"],[" luôn?"," anyway?"]];
-var PHZ=[["🔒 mở chương ","🔒 第"],["mở chương ","第"],["Toàn tướng ","全体武将 "],["Toàn general ","全体武将 "],["Chương ","第"],["Lượt ","回合 "],[" lượt"," 回合"],["Toàn tướng +","全体武将 +"],[" vàng"," 金币"],["Vàng ","金币 "],[" ô"," 格"],[" quân"," 部队"],[" cấp "," 级 "],[" điểm"," 点"],["Không đủ MP cho ","MP不足，无法使用 "],[" (cần ","（需要 "],[" hồi chiêu còn "," 冷却剩余 "],["Mục tiêu: ","目标："],["Tối đa ","最多 "],[" tướng ra trận"," 名武将出战"],[" general ra trận"," 名武将出战"],["Ra trận tối đa ","最多出战 "],["⚠ Viện binh địch: ","⚠ 敌方援军："],[" gia nhập!"," 加入！"],[" lên cấp "," 升至 "],["Đại thắng! ","大胜！"],["Chạm địch để tung ","点击敌人释放 "],["Không có địch trong tầm ","范围内没有敌人 "],["đang có ×","拥有 ×"],[" · Thủ "," · 防御 "],[" · Đi "," · 移动 "],[" Vô Song"," 无双"],[" Đại Thống Soái"," 大统帅"],[" Đại Tướng Quân"," 大将军"],["Hạ ","击败 "],["Chiếm làng được thưởng thêm.","占领村庄可获额外奖励。"],["Mỗi tướng dẫn tối đa 4 đội lính — lính trong","每名武将最多率领4支部队——位于"],["vùng chỉ huy","指挥范围"],["được cộng Công/Thủ.","内可获得攻击/防御加成。"],["KHẮC CHẾ +50–60% sát thương","克制 +50–60% 伤害"],["bị khắc −35%","被克制 −35%"],["20 loại lính","20种兵种"],["cận chiến áp sát","近战贴身"],["▶ Tiếp tục — ","▶ 继续 — "],["↩ Điểm lưu tay — ","↩ 手动存档 — "],["Còn ","还有 "],[" đội chưa hành động. Kết thúc lượt luôn?"," 支部队尚未行动。仍要结束回合吗？"],[" luôn?","吗？"]];
+var PHZ=[["🔒 mở chương ","🔒 第"],["mở chương ","第"],["Toàn tướng ","全体武将 "],["Toàn general ","全体武将 "],["Chương ","第"],["Lượt ","回合 "],[" lượt"," 回合"],["Toàn tướng +","全体武将 +"],[" vàng"," 金币"],["Vàng ","金币 "],[" ô"," 格"],[" quân"," 部队"],[" cấp "," 级 "],[" điểm"," 点"],["Không đủ MP cho ","MP不足，无法使用 "],[" (cần ","（需要 "],[" hồi chiêu còn "," 冷却剩余 "],["Mục tiêu: ","目标："],["Tối đa ","最多 "],[" tướng ra trận"," 名武将出战"],[" general ra trận"," 名武将出战"],["Ra trận tối đa ","最多出战 "],["⚠ Viện binh địch: ","⚠ 敌方援军："],[" gia nhập!"," 加入！"],[" lên cấp "," 升至 "],["Đại thắng! ","大胜！"],["Chạm địch để tung ","点击敌人释放 "],["Không có địch trong tầm ","范围内没有敌人 "],["đang có ×","拥有 ×"],[" · Thủ "," · 防御 "],[" · Đi "," · 移动 "],[" Vô Song"," 无双"],[" Đại Thống Soái"," 大统帅"],[" Đại Tướng Quân"," 大将军"],["Hạ ","击败 "],["Chiếm làng được thưởng thêm.","占领村庄可获额外奖励。"],["Mỗi tướng dẫn tối đa 4 đội lính — lính trong","每名武将最多率领4支部队——位于"],["vùng chỉ huy","指挥范围"],["được cộng Công/Thủ.","内可获得攻击/防御加成。"],["KHẮC CHẾ +50–60% sát thương","克制 +50–60% 伤害"],["KHẮC CHẾ","克制"],["sát thương","伤害"],["bị khắc −35%","被克制 −35%"],["20 loại lính","20种兵种"],["loại lính","种兵种"],["Giới hạn ","回合上限 "],[" lượt · Độ khó "," 回合 · 难度 "],["Độ khó","难度"],["chạm ⭐ để chọn/bỏ","点击⭐选择/取消"],["sợ ","惧"],["cận chiến áp sát","近战贴身"],[" trên map — đầu trận chỉ có "," 在地图上——开局只有"],["chạm tướng thuê lính","点击武将招募士兵"],["chạm 武将 招募 士兵","点击武将招募士兵"],["▶ Tiếp tục — ","▶ 继续 — "],["↩ Điểm lưu tay — ","↩ 手动存档 — "],["Còn ","还有 "],[" đội chưa hành động. Kết thúc lượt luôn?"," 支部队尚未行动。仍要结束回合吗？"],[" luôn?","吗？"]];
 if(lang==='zh')PH=PHZ;
 var keys=Object.keys(D).sort(function(a,b){return b.length-a.length;});
 var longKeys=keys.filter(function(k){return k.length>40;});
@@ -29387,9 +29395,9 @@ try{
      'One seal cannot hold the realm. But from today, no one will treat the Warlords as another man’s pieces.',
      '一枚印还不足以定天下。但从今日起，再无人敢把群雄当作别人的棋子。')}
   ];
-  ch._scoutSign=L('Trinh sát: Lưu Bị, Quan Vũ, Trương Phi giữ trại bắc; Tào Tháo và Tôn Sách chẹn hai cánh. Viên Thiệu đang kéo viện binh tới sau lưng trại bắc!',
-    'Scouts report: Liu Bei, Guan Yu, and Zhang Fei hold the north camp; Cao Cao and Sun Ce guard the flanks. Yuan Shao is bringing reinforcements behind the camp!',
-    '斥候来报：刘备、关羽、张飞守北营，曹操与孙策扼守两翼。袁绍正率援军赶到北营之后！');
+  ch._scoutSign=L('Trinh sát: Lưu Bị, Quan Vũ, Trương Phi giữ trại bắc; Tào Tháo và Tôn Sách chẹn hai cánh. Viên Thiệu kéo viện binh tới sau lưng trại bắc. Coi chừng 4 đạo phục kích hai cánh!',
+    'Scouts report: Liu Bei, Guan Yu, and Zhang Fei hold the north camp; Cao Cao and Sun Ce guard the flanks. Yuan Shao brings reinforcements behind the camp. Beware 4 flank ambushes!',
+    '斥候来报：刘备、关羽、张飞守北营，曹操与孙策扼守两翼。袁绍率援军赶到北营之后。小心两翼4支伏兵！');
   delete ch._trapSign;
   chapters.push(ch);
  }
@@ -29487,7 +29495,7 @@ function startWarlord(){
   var oldShowStory=window.showStory;
   window.showStory=function(){};
   try{newGame();}finally{window.showStory=oldShowStory;}
-  G.route='warlord';G.pos=1;G.chapter=1;G.gold=1300;G.phase='story';
+  G.route='warlord';G.pos=1;G.chapter=1;G.gold=2200;G.phase='story';
   G.deploy=CORE.slice();G.flags={};G.pendingClass=[];G.battle=null;
   G.clearedMaps={};G.classState={};G.inventory={hoixuan:2};
   for(var k in GENS){
@@ -29496,6 +29504,7 @@ function startWarlord(){
    r.branch=null;r.tier2=null;r.talent={};
    G.hires[k]=[];
   }
+  G.hires.lubu=['ky','truongthuong','bo'];G.hires.diaochan=['muu','cung','y'];G.hires.huaxiong=['thuong','bo','phu'];
   if(typeof UI!=='undefined'){UI.dlg=0;UI.selGen='lubu';}
   if(typeof save==='function')save();
   if(typeof toast==='function')toast(L('👑 Phe Quần Hùng — Lữ Bố là chủ công!',
@@ -29564,6 +29573,10 @@ function A(gen,x,y,troops,lv,trig,names){
  if(trig.turn)o.turn=trig.turn;else o.anyY=trig.anyY;return o;}
 var LEVELS={1:{kongrong:1,gongsunzan:2,caocao:3,sunce:3,liubei:4,zhangfei:4,guanyu:5,yuanshao:5}};
 var MAPS={
+1:{amb:[A('kylinh',3,21,['thuong','bo','cung'],2,{turn:4},['Kỷ Linh','Ji Ling','纪灵']),
+      A('hanmanh2',21,18,['ky','bo','cung'],3,{anyY:18},['Hàn Mãnh','Han Meng','韩猛']),
+      A('taohong2',5,9,['bo','thuan','ky'],4,{anyY:11},['Tào Hồng','Cao Hong','曹洪']),
+      A('viendam2',20,24,['ky','bo','cung'],4,{turn:7},['Viên Đàm','Yuan Tan','袁谭'])]},
 2:{
  era:L('LẠC DƯƠNG · NĂM 190','LUOYANG · YEAR 190','洛阳 · 公元190年'),
  title:L('Quần Hùng 2 (Map 2) — Lạc Dương Lửa Cháy → Ngọc Tỷ','Warlords 2 (Map 2) — Burning Luoyang → Imperial Seal','群雄2（地图2）— 火烧洛阳 → 传国玉玺'),
@@ -29856,6 +29869,7 @@ try{
   });
  }
 }catch(e){console.error('warlord maps2-5',e);}
+MAPS[1].amb.forEach(function(e){LEVELS[1][e.gen]=e.lv;});
 window.__WARLORD_LEVELS=LEVELS;
 window.__WARLORD_MAPS=MAPS;
 
@@ -29969,7 +29983,7 @@ setInterval(function(){
  try{
   if(typeof G==='undefined'||!G||typeof B!=='function'||!B()||B().test||B().over||B().prep)return;
   var ch=typeof curChapter==='function'?curChapter():null;
-  if(!ch||ch.route!=='warlord'||ch.pos<2||ch.pos>5)return;
+  if(!ch||ch.route!=='warlord'||ch.pos<1||ch.pos>5||!MAPS[ch.pos]||!MAPS[ch.pos].amb)return;
   var b=B();b._warlordAmb=b._warlordAmb||{fired:{},warned:{}};
   var events=MAPS[ch.pos].amb;
   for(var i=0;i<events.length;i++){
@@ -30243,6 +30257,9 @@ function isBoss(u){
   var ch=(typeof curChapter==='function')?curChapter():null;
   var cfg=ch&&ch._triCfg;
   if(cfg&&[cfg.s1Boss,cfg.s2Boss,cfg.s3Boss].indexOf(u.genId)>=0)return true;
+  var dc=ch&&ch._dualCfg;
+  if(dc&&[dc.stage1Boss,dc.stage2Boss].indexOf(u.genId)>=0)return true;
+  if(ch&&ch.route==='warlord')return ch.pos===1&&['guanyu','yuanshao'].indexOf(u.genId)>=0;
  }catch(e){}
  return BOSS_IDS.indexOf(u.genId)>=0;
 }
@@ -31384,4 +31401,59 @@ window.__ULT240={version:'ult240-2512',roster:ROSTER,peak:PEAK,families:FAM,
 })();
 </script>
 
+
+<script>
+// ===== WARLORD AUDIT FIX 2026-12-25 (TINA: check kỹ map Quần Hùng) =====
+(function(){
+'use strict';
+function lang(){try{return localStorage.getItem('tqlc_lang')||'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:l==='zh'?zh:vi;}
+// Tải ván giữa chặng 2: khôi phục mục tiêu/theme chặng 2 (chapter object không lưu)
+function restoreStage(){
+ try{
+  if(typeof G==='undefined'||!G||!G.battle)return;
+  var ch=(typeof curChapter==='function')?curChapter():null;
+  if(ch&&ch._dualCfg&&G.battle._dualStage===2){
+   ch.obj=ch._dualCfg.obj2;ch._activeTheme=ch._dualCfg.stage2Theme;
+   if(typeof updateTop==='function')updateTop();
+  }
+ }catch(e){}
+}
+if(typeof loadSave==='function'&&!loadSave._wlAudit){
+ var _load=loadSave;
+ var wrappedLoad=function(){var r=_load.apply(this,arguments);restoreStage();return r;};
+ wrappedLoad._wlAudit=1;loadSave=wrappedLoad;
+}
+setInterval(restoreStage,1500);
+// Thắng Map 5 Quần Hùng: vào màn kết tuyến luôn, không bắt chuyển chức tướng dự bị trước
+if(typeof nextAfterResult==='function'&&!nextAfterResult._wlAudit){
+ var _next=nextAfterResult;
+ var wrappedNext=function(){
+  try{
+   if(typeof G!=='undefined'&&G&&G.route==='warlord'&&G.pos>=5&&G.phase==='result'){
+    G.pendingClass=[];if(typeof showEnd==='function'){showEnd();return;}
+   }
+  }catch(e){}
+  return _next.apply(this,arguments);
+ };
+ wrappedNext._wlAudit=1;nextAfterResult=wrappedNext;
+}
+// Nút kết quả Map 5 + nút Tiếp tục ghi đúng Quần Hùng
+setInterval(function(){
+ try{
+  var b=document.getElementById('btnResultNext');
+  if(b&&typeof G!=='undefined'&&G&&G.route==='warlord'&&G.pos>=5&&G.phase==='result')
+   b.textContent=L('Kết tuyến Quần Hùng ▶','Warlords Ending ▶','群雄结局 ▶');
+  var c=document.getElementById('btnContinue');
+  if(c&&c.style.display!=='none'){
+   var raw=localStorage.getItem('tqlc_tuyendai_v1');
+   if(raw){var sv=JSON.parse(raw);
+    if(sv&&sv.route==='warlord')
+     c.textContent=L('▶ Tiếp tục — Quần Hùng Map ','▶ Continue — Warlords Map ','▶ 继续 — 群雄地图 ')+(sv.pos||1);}
+  }
+ }catch(e){}
+},900);
+window.__WARLORD_AUDIT_FIX={restoreStage:restoreStage};
+})();
+</script>
 </body></html>
