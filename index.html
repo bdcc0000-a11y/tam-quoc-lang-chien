@@ -32136,4 +32136,293 @@ window.__FX2512={version:'fx2512',EQUIP_FX:EQUIP_FX,BONDS:BONDS,TROOP_FX:TROOP_F
 })();
 </script>
 
+<script>
+// ===== TEST DUYÊN PHẬN (chỉ hiện sau mẹo mở Hướng dẫn 3 lần) =====
+// Cảnh test riêng, không đụng save chính: xếp sẵn đủ 9 duyên theo phe,
+// kéo tướng trên lưới nhỏ hoặc bấm Đưa gần/Đưa xa để xem kích hoạt/mất duyên.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var NAMES={
+ liubei:['Lưu Bị','Liu Bei','刘备'],guanyu:['Quan Vũ','Guan Yu','关羽'],
+ zhangfei:['Trương Phi','Zhang Fei','张飞'],zhugeliang:['Gia Cát Lượng','Zhuge Liang','诸葛亮'],
+ jiangwei:['Khương Duy','Jiang Wei','姜维'],caocao:['Tào Tháo','Cao Cao','曹操'],
+ xuchu:['Hứa Chử','Xu Chu','许褚'],guojia:['Quách Gia','Guo Jia','郭嘉'],
+ sunce:['Tôn Sách','Sun Ce','孙策'],chudu:['Chu Du','Zhou Yu','周瑜'],
+ sunquan:['Tôn Quyền','Sun Quan','孙权'],lumeng:['Lữ Mông','Lu Meng','吕蒙'],
+ lubu:['Lữ Bố','Lu Bu','吕布'],diaochan:['Điêu Thuyền','Diaochan','貂蝉'],
+ madeng:['Mã Đằng','Ma Teng','马腾'],hansui:['Hàn Toại','Han Sui','韩遂']};
+function genName(id){
+ var n=NAMES[id];if(n)return L(n[0],n[1],n[2]);
+ try{return (typeof GENS!=='undefined'&&GENS[id]&&GENS[id].name)||id;}catch(e){return id;}
+}
+function baseStats(id){
+ try{var g=(typeof GENS!=='undefined')&&GENS[id];
+  if(g)return{at:g.at||0,df:g.df||0};}catch(e){}
+ return{at:10,df:10};
+}
+function portraitCss(id){
+ try{
+  if(typeof classPortraitStyle==='function')return classPortraitStyle(id,0,46);
+  if(typeof portraitStyle==='function')return portraitStyle(id,46);
+ }catch(e){}
+ return 'background:radial-gradient(circle at 50% 35%,#5a3b12,#18100a)';
+}
+var FACTIONS=[
+ {id:'shu',label:['Thục','Shu','蜀'],bonds:['daovien','longtrung','sudo']},
+ {id:'wei',label:['Ngụy','Wei','魏'],bonds:['hove','muuchu']},
+ {id:'wu',label:['Ngô','Wu','吴'],bonds:['giangdong','dongngo']},
+ {id:'warlord',label:['Quần Hùng','Warlords','群雄'],bonds:['phungnghi','luongchau']}
+];
+function allBonds(){return (window.__FX2512&&window.__FX2512.BONDS)||[];}
+function bondById(id){return allBonds().find(function(b){return b.id===id;});}
+var state={tab:'shu',pos:{},active:{}};
+function nearPos(b){
+ if(b.gens.length>=3)return[{x:4,y:1},{x:5,y:0},{x:6,y:1}];
+ return[{x:4,y:1},{x:6,y:1}];
+}
+function farPos(b){
+ var p=nearPos(b).map(function(v){return{x:v.x,y:v.y};});
+ p[p.length-1]={x:10,y:1};return p;
+}
+function ensurePos(b){
+ if(!state.pos[b.id])state.pos[b.id]=nearPos(b);
+ return state.pos[b.id];
+}
+function maxDist(b){
+ var p=ensurePos(b),m=0;
+ for(var i=0;i<p.length;i++)for(var j=i+1;j<p.length;j++)
+  m=Math.max(m,Math.abs(p[i].x-p[j].x)+Math.abs(p[i].y-p[j].y));
+ return m;
+}
+function isActive(b){return maxDist(b)<=3;}
+var css=document.createElement('style');
+css.textContent=
+ 'body:not(.testUnlocked) #btnBondTest{display:none!important}'+
+ 'body.testUnlocked #btnBondTest{display:flex!important;align-items:center;justify-content:center;'+
+ 'min-height:44px;border-radius:11px;font-size:13px;font-weight:800;'+
+ 'background:linear-gradient(180deg,rgba(84,32,58,.95),rgba(42,16,34,.97))!important;'+
+ 'border:1.5px solid rgba(255,176,216,.78)!important;color:#ffd7ec!important;'+
+ 'box-shadow:0 3px 12px rgba(0,0,0,.45)!important}'+
+ '#bondTestOverlay{position:fixed;inset:0;z-index:280;display:none;background:#100b08;'+
+ 'color:#fdf3da;font-family:TLSans,system-ui,sans-serif}'+
+ '#bondTestOverlay.on{display:block}'+
+ '#bondTestBox{height:100%;max-width:680px;margin:0 auto;display:flex;flex-direction:column;'+
+ 'background:linear-gradient(180deg,#2b1a10,#160e07)}'+
+ '#bondTestHead{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;'+
+ 'border-bottom:1px solid rgba(255,176,216,.4)}'+
+ '#bondTestHead h3{margin:0;flex:1;font-family:TLSerif,serif;font-size:20px;color:#ffd7ec}'+
+ '#bondTestExit{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid #ff9ecb;'+
+ 'background:#3a1428;color:#ffe3f1;font-size:15px;font-weight:900;padding:6px 10px}'+
+ '#bondTestIntro{padding:8px 12px 4px;font-size:13px;line-height:1.4;color:#f3dfc2}'+
+ '#bondTestTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px}'+
+ '.bondTab{min-height:44px;border-radius:10px;border:1.5px solid rgba(255,176,216,.55);'+
+ 'background:#24130d;color:#ffe9a8;font-weight:900;font-size:13px;padding:4px 2px}'+
+ '.bondTab.sel{background:linear-gradient(180deg,#7a2854,#45162f);color:#fff;border-color:#ffb0d8}'+
+ '#bondTestList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px 16px}'+
+ '.bondCard{border:1.5px solid rgba(255,176,216,.45);border-radius:14px;padding:10px;'+
+ 'margin:0 0 12px;background:rgba(20,12,8,.82)}'+
+ '.bondCard.active{border-color:#ffb0d8;box-shadow:0 0 16px rgba(255,120,190,.28)}'+
+ '.bondTop{display:flex;gap:8px;align-items:flex-start}'+
+ '.bondTitle{flex:1;min-width:0}.bondTitle b{color:#ffd7ec;font-size:16px}'+
+ '.bondReward{font-size:13px;color:#ffe9a8;line-height:1.35;margin-top:2px}'+
+ '.bondStatus{flex:0 0 auto;border-radius:99px;padding:5px 9px;font-size:12px;font-weight:900;'+
+ 'background:#3a2a12;color:#cbb98a;border:1px solid rgba(255,216,115,.5)}'+
+ '.bondCard.active .bondStatus{background:#7a2854;color:#fff;border-color:#ffb0d8}'+
+ '.bondMap{position:relative;height:132px;margin:10px 0 8px;border-radius:12px;overflow:hidden;'+
+ 'border:1px solid rgba(201,162,77,.55);touch-action:none;'+
+ 'background:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),'+
+ 'linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px),'+
+ 'linear-gradient(180deg,#31512e,#1d331f);background-size:calc(100%/11) calc(100%/3),calc(100%/11) calc(100%/3),100% 100%}'+
+ '.bondRange{position:absolute;inset:0;pointer-events:none;opacity:.16;'+
+ 'background:radial-gradient(circle at 50% 50%,#ffb0d8 0 18%,transparent 42%)}'+
+ '.bondToken{position:absolute;width:58px;height:54px;margin-left:-29px;margin-top:-27px;'+
+ 'display:flex;flex-direction:column;align-items:center;cursor:grab;user-select:none;'+
+ '-webkit-user-select:none;touch-action:none;z-index:2}'+
+ '.bondToken:active{cursor:grabbing}.bondToken.topLabel{flex-direction:column-reverse}.bondFace{width:38px;height:38px;border-radius:50%;'+
+ 'border:2px solid #ffd7ec;background-color:#18100a;background-repeat:no-repeat;'+
+ 'box-shadow:0 4px 10px rgba(0,0,0,.55)}'+
+ '.bondCard.active .bondFace{box-shadow:0 0 0 2px rgba(255,176,216,.75),0 0 16px rgba(255,120,190,.8)}'+
+ '.bondName{margin-top:1px;max-width:none;padding:1px 5px;border-radius:99px;'+
+ 'background:rgba(0,0,0,.68);color:#fff;font-size:10px;font-weight:800;line-height:1.25;'+
+ 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+ '.bondFloat{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;'+
+ 'padding:4px 10px;border-radius:99px;background:rgba(70,18,48,.88);color:#ffd7ec;'+
+ 'font-size:12.5px;font-weight:900;pointer-events:none;opacity:0;transition:opacity .18s}'+
+ '.bondFloat.show{opacity:1}'+
+ '.bondMeta{font-size:12.5px;color:#e8d7b8;line-height:1.45}'+
+ '.bondStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;margin:7px 0}'+
+ '.bondStat{border:1px solid rgba(255,216,115,.32);border-radius:9px;padding:6px 8px;'+
+ 'background:rgba(255,255,255,.045);font-size:12.5px;line-height:1.4}'+
+ '.bondStat b{color:#ffe9a8}.bondUp{color:#9be89b;font-weight:900}'+
+ '.bondBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
+ '.bondBtns button{min-height:44px;border-radius:10px;border:1.5px solid #c9a24d;'+
+ 'background:#3a2a12;color:#ffe9a8;font-weight:900;font-size:13.5px;padding:6px}'+
+ '.bondBtns button:first-child{border-color:#ffb0d8;background:#571f3e;color:#fff}'+
+ '@media (max-height:600px){#bondTestIntro{display:none}.bondMap{height:118px}}';
+document.head.appendChild(css);
+
+var ov=document.createElement('div');
+ov.id='bondTestOverlay';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+ov.innerHTML='<div id="bondTestBox"><div id="bondTestHead"><h3></h3>'+
+ '<button id="bondTestExit" type="button"></button></div>'+
+ '<div id="bondTestIntro"></div><div id="bondTestTabs"></div>'+
+ '<div id="bondTestList"></div></div>';
+document.body.appendChild(ov);
+
+function bondName(b){return L(b.name[0],b.name[1],b.name[2]);}
+function bondReward(b){return L(b.txt[0],b.txt[1],b.txt[2]);}
+function statLine(b,genId,active){
+ var s=baseStats(genId),at=s.at+(active?(b.at||0):0),df=s.df+(active?(b.df||0):0);
+ function part(label,before,after){
+  return label+' '+before+(after!==before?' → <span class="bondUp">'+after+'</span>':'');
+ }
+ return '<div class="bondStat"><b>'+esc(genName(genId))+'</b><br>'+
+  part(L('Công','AT','攻击'),s.at,at)+'<br>'+part(L('Thủ','DF','防御'),s.df,df)+'</div>';
+}
+function cardHtml(b){
+ var p=ensurePos(b),active=isActive(b),d=maxDist(b);
+ var tokens=b.gens.map(function(genId,i){
+  var left=((p[i].x+.5)/11*100),top=(24+p[i].y*26);
+  return '<div class="bondToken'+(p[i].y===0?' topLabel':'')+'" data-bond="'+b.id+'" data-idx="'+i+'" '+
+   'style="left:clamp(35px,'+left+'%,calc(100% - 35px));top:clamp(32px,'+top+'%,calc(100% - 32px))" title="'+esc(genName(genId))+'">'+
+   '<div class="bondFace" style="'+esc(portraitCss(genId))+'"></div>'+
+   '<div class="bondName">'+esc(genName(genId))+'</div></div>';
+ }).join('');
+ return '<section class="bondCard'+(active?' active':'')+'" data-card="'+b.id+'">'+
+  '<div class="bondTop"><div class="bondTitle"><b>💞 '+esc(bondName(b))+'</b>'+
+  '<div class="bondReward">'+esc(bondReward(b))+'</div></div>'+
+  '<div class="bondStatus">'+(active?L('ĐANG KÍCH HOẠT','ACTIVE','已激活'):
+   L('CHƯA KÍCH HOẠT','INACTIVE','未激活'))+'</div></div>'+
+  '<div class="bondMap" data-map="'+b.id+'"><div class="bondRange"></div>'+
+  '<div class="bondFloat"></div>'+tokens+'</div>'+
+  '<div class="bondMeta">'+esc(L('Khoảng cách xa nhất','Farthest distance','最远距离'))+
+  ': <b>'+d+' '+esc(L('ô','tiles','格'))+'</b> · '+
+  esc(L('kích hoạt khi mọi tướng cách nhau tối đa 3 ô. Kéo tướng trên lưới để thử.',
+        'activates when every general is within 3 tiles. Drag generals to test.',
+        '所有武将相距不超过3格时激活。可拖动武将测试。'))+'</div>'+
+  '<div class="bondStats">'+b.gens.map(function(g){return statLine(b,g,active);}).join('')+'</div>'+
+  '<div class="bondBtns"><button type="button" data-near="'+b.id+'">'+
+  esc(L('💞 Đưa gần ≤3 ô','💞 Move near ≤3','💞 靠近≤3格'))+'</button>'+
+  '<button type="button" data-far="'+b.id+'">'+
+  esc(L('↔ Đưa xa >3 ô','↔ Move far >3','↔ 远离>3格'))+'</button></div></section>';
+}
+function render(){
+ ov.querySelector('h3').textContent='💞 '+L('Test duyên phận','Bond Test','羁绊测试');
+ ov.querySelector('#bondTestExit').textContent='✕ '+L('Thoát test','Exit test','退出测试');
+ ov.querySelector('#bondTestIntro').textContent=L(
+  'Cảnh test riêng, không đụng save chính. Kéo tướng gần/xa hoặc bấm nút để xem duyên kích hoạt và chỉ số đổi.',
+  'Separate test scene; your main save is untouched. Drag generals near/far or use the buttons to see bonds activate and stats change.',
+  '独立测试场景，不影响主存档。拖动武将靠近/远离，或使用按钮查看羁绊激活与属性变化。');
+ ov.querySelector('#bondTestTabs').innerHTML=FACTIONS.map(function(f){
+  return '<button type="button" class="bondTab'+(state.tab===f.id?' sel':'')+
+   '" data-tab="'+f.id+'">'+esc(L(f.label[0],f.label[1],f.label[2]))+'</button>';
+ }).join('');
+ var fac=FACTIONS.find(function(f){return f.id===state.tab;})||FACTIONS[0];
+ ov.querySelector('#bondTestList').innerHTML=fac.bonds.map(bondById).filter(Boolean).map(cardHtml).join('');
+ fac.bonds.forEach(function(id){var b=bondById(id);if(b)state.active[id]=isActive(b);});
+}
+function refreshCard(id,announce){
+ var b=bondById(id);if(!b)return;
+ var old=ov.querySelector('[data-card="'+id+'"]');
+ var was=state.active[id],now=isActive(b);state.active[id]=now;
+ if(old){
+  var tmp=document.createElement('div');tmp.innerHTML=cardHtml(b);
+  var fresh=tmp.firstChild;old.replaceWith(fresh);
+  if(announce&&was!==undefined&&was!==now){
+   var fl=fresh.querySelector('.bondFloat');
+   if(fl){fl.textContent=now?'💞 '+bondName(b):L('Duyên đã tắt','Bond lost','羁绊消失');
+    fl.classList.add('show');setTimeout(function(){fl.classList.remove('show');},1400);}
+   try{if(typeof SFX!=='undefined'&&SFX&&SFX.coin)SFX.coin();}catch(e){}
+  }
+ }
+}
+function setNear(id){var b=bondById(id);if(!b)return false;
+ state.pos[id]=nearPos(b);refreshCard(id,true);return isActive(b);}
+function setFar(id){var b=bondById(id);if(!b)return false;
+ state.pos[id]=farPos(b);refreshCard(id,true);return isActive(b);}
+function open(){
+ if(!document.body.classList.contains('testUnlocked'))return false;
+ render();ov.classList.add('on');
+ var list=ov.querySelector('#bondTestList');if(list)list.scrollTop=0;
+ return true;
+}
+function close(){ov.classList.remove('on');}
+ov.querySelector('#bondTestExit').addEventListener('click',function(){
+ try{if(typeof SFX!=='undefined'&&SFX&&SFX.tap)SFX.tap();}catch(e){}
+ close();
+});
+ov.addEventListener('click',function(e){
+ var tab=e.target.closest&&e.target.closest('[data-tab]');
+ if(tab){state.tab=tab.getAttribute('data-tab');render();
+  var list=ov.querySelector('#bondTestList');if(list)list.scrollTop=0;return;}
+ var near=e.target.closest&&e.target.closest('[data-near]');
+ if(near){setNear(near.getAttribute('data-near'));return;}
+ var far=e.target.closest&&e.target.closest('[data-far]');
+ if(far)setFar(far.getAttribute('data-far'));
+});
+var drag=null;
+ov.addEventListener('pointerdown',function(e){
+ var token=e.target.closest&&e.target.closest('.bondToken');if(!token)return;
+ drag={id:token.getAttribute('data-bond'),idx:+token.getAttribute('data-idx'),
+  map:token.parentNode,pointerId:e.pointerId};
+ try{token.setPointerCapture(e.pointerId);}catch(err){}
+ e.preventDefault();
+});
+ov.addEventListener('pointermove',function(e){
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ var b=bondById(drag.id);if(!b)return;
+ var r=drag.map.getBoundingClientRect();
+ var x=Math.max(0,Math.min(10,Math.floor((e.clientX-r.left)/r.width*11)));
+ var y=Math.max(0,Math.min(2,Math.floor((e.clientY-r.top)/r.height*3)));
+ var p=ensurePos(b);
+ if(p[drag.idx].x===x&&p[drag.idx].y===y)return;
+ if(p.some(function(v,i){return i!==drag.idx&&v.x===x&&v.y===y;}))return;
+ p[drag.idx]={x:x,y:y};refreshCard(drag.id,true);
+ // refreshCard thay DOM nên lấy lại map cho lần kéo tiếp theo.
+ var card=ov.querySelector('[data-card="'+drag.id+'"]');
+ if(card)drag.map=card.querySelector('.bondMap');
+ e.preventDefault();
+});
+function endDrag(e){if(drag&&e.pointerId===drag.pointerId)drag=null;}
+ov.addEventListener('pointerup',endDrag);
+ov.addEventListener('pointercancel',endDrag);
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'&&ov.classList.contains('on'))close();
+});
+function addButton(){
+ var tb=document.getElementById('titleBtns');
+ if(!tb||document.getElementById('btnBondTest'))return;
+ var b=document.createElement('button');
+ b.className='btn';b.id='btnBondTest';
+ b.textContent='💞 '+L('Test duyên phận','Bond Test','羁绊测试');
+ b.addEventListener('click',function(){
+  try{if(typeof SFX!=='undefined'&&SFX&&SFX.tap)SFX.tap();}catch(e){}
+  open();
+ });
+ var ref=document.getElementById('btnTestChapterSelect')||
+  document.getElementById('btnMapTest');
+ if(ref&&ref.parentNode===tb)ref.after(b);else tb.appendChild(b);
+}
+addButton();
+new MutationObserver(addButton).observe(document.body,{childList:true,subtree:false});
+window.__BOND_TEST={open:open,close:close,setNear:setNear,setFar:setFar,
+ get open_(){return ov.classList.contains('on');},
+ state:function(){return{open:ov.classList.contains('on'),tab:state.tab,
+  bonds:allBonds().map(function(b){return{id:b.id,active:isActive(b),dist:maxDist(b),
+   gens:b.gens.slice(),pos:ensurePos(b).map(function(p){return{x:p.x,y:p.y};})};})};},
+ checkAll:function(){
+  return allBonds().map(function(b){
+   state.pos[b.id]=nearPos(b);var near=isActive(b),nearDist=maxDist(b);
+   state.pos[b.id]=farPos(b);var far=isActive(b),farDist=maxDist(b);
+   state.pos[b.id]=nearPos(b);state.active[b.id]=true;
+   return{id:b.id,near:near,nearDist:nearDist,far:far,farDist:farDist};
+  });
+ }};
+})();
+</script>
+
 </body></html>
