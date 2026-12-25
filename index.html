@@ -317,16 +317,26 @@ button,input,select,textarea{font-family:inherit}
 <script>(function(){
 var box=document.getElementById('gameIntro'),v=document.getElementById('gameIntroVideo'),skip=document.getElementById('gameIntroSkip'),sound=document.getElementById('gameIntroSound'),done=false;
 try{var lang=localStorage.getItem('tqlc_lang');if(lang==='en'){skip.textContent='Skip ›';sound.textContent='🔊 Sound on';}else if(lang==='zh'){skip.textContent='跳过 ›';sound.textContent='🔊 打开声音';}}catch(e){}
-function close(){if(done)return;done=true;try{v.pause();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
+function close(){if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);try{v.pause();v.removeAttribute('src');v.load();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
 skip.addEventListener('click',close);
 sound.addEventListener('click',function(){v.muted=false;v.volume=1;sound.style.display='none';var p=v.play();if(p&&p.catch)p.catch(function(){});});
 v.addEventListener('ended',close);v.addEventListener('error',close);
-setTimeout(function(){if(!done&&v.readyState<2)close();},4500);
-setTimeout(close,19500);
+var t1=setTimeout(function(){if(!done&&v.readyState<2)close();},4500);
+var t2=setTimeout(close,19500);
 v.muted=false;var p=v.play();
 if(p&&p.then)p.then(function(){sound.style.display='none';}).catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(close);});
 else sound.style.display='none';
 })();</script>
+<script>
+// PERF 2026-12-25: atlas base64 dung chung qua CSS var khai bao 1 lan.
+// Truoc day moi o linh/chan dung/icon nhung lai nguyen atlas (bang chuan bi
+// 6,7MB HTML) -> cham tuong dung 0,6-1,2s, battle bi quet DOM lien tuc.
+window.__bgVar=(function(){var cache=new Map(),seq=0;
+ return function(uri){if(!uri)return 'none';var v=cache.get(uri);
+  if(!v){v='--atlas'+(++seq);cache.set(uri,v);
+   try{document.documentElement.style.setProperty(v,'url("'+uri+'")');}catch(e){}}
+  return 'var('+v+')';};})();
+</script>
 <div id="bootLoad" style="position:fixed;inset:0;z-index:99999;background:#10131d;color:#ffd76a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div style="font-size:26px;font-weight:800">⚔ Tam Quốc Lang Chiến</div><div style="width:180px;height:8px;border:1px solid #d4af37;border-radius:99px;overflow:hidden"><div id="bootBar" style="height:100%;width:35%;background:#d4af37;transition:width .4s"></div></div><div id="bootTxt" style="font-size:14px;color:#e8e2cf">Đang tải chiến trường…</div></div><script>(function(){var b=document.getElementById('bootBar'),t=document.getElementById('bootTxt');setTimeout(function(){if(b)b.style.width='72%';if(t)t.textContent='Đang dựng bản đồ và tướng…';},350);function done(){if(b)b.style.width='100%';setTimeout(function(){var e=document.getElementById('bootLoad');if(e)e.remove();},180);}if(document.readyState==='complete')done();else window.addEventListener('load',done);setTimeout(done,9000);})();</script><div id="app">
 
 <section class="screen" id="scr-title">
@@ -488,14 +498,14 @@ for(const k in ASSETS.assets){const im=new Image();im.src=ASSETS.assets[k];IMG[k
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function portraitStyle(key,size){const i=PORTRAIT_KEYS.indexOf(key);
- return `background-image:url(${ASSETS.assets.portraits});background-size:${112*PORTRAIT_KEYS.length*size/112}px ${size}px;background-position:${-i*size}px 0`;}
+ return `background-image:${__bgVar(ASSETS.assets.portraits)};background-size:${112*PORTRAIT_KEYS.length*size/112}px ${size}px;background-position:${-i*size}px 0`;}
 
 const CLASS_PORT_KEYS=ASSETS.meta.classPortraitKeys||['liubei','guanyu','zhangfei'];
 function classPortraitStyle(gen,form,size){const r=CLASS_PORT_KEYS.indexOf(gen);
  if(r<0){const f=form===0?'':form<=2?(form===1?'filter:brightness(1.12) saturate(1.25) hue-rotate(-12deg)':'filter:brightness(1.08) contrast(1.18) saturate(1.4)')
   :(form%2?'filter:brightness(1.22) saturate(1.35) sepia(.35)':'filter:brightness(1.15) contrast(1.25) saturate(1.6) hue-rotate(-18deg)');
   return portraitStyle(gen,size)+';background-repeat:no-repeat;'+f;}
- return `background-image:url(${ASSETS.assets.class_portraits});background-size:800% 300%;background-position:${form/7*100}% ${r/2*100}%`;}
+ return `background-image:${__bgVar(ASSETS.assets.class_portraits)};background-size:800% 300%;background-position:${form/7*100}% ${r/2*100}%`;}
 function ctFormIndex(branch,tier2){if(!branch)return 0;if(!tier2)return branch==='A'?1:2;
  return branch==='A'?(tier2==='A'?4:5):(tier2==='A'?6:7);}
 // Battle/map sprite forms: 0 base, 1 tier1 commander, 2 tier1 champion,
@@ -508,11 +518,11 @@ function portraitFormOfBattle(form){return [0,1,2,4,5,6,7][form]||0;}
 function classKindOfForm(form){return form===0?null:([1,3,5].includes(form)?'commander':'champion');}
 function classSpriteStyle(gen,form,frame){const r=CLASS_BATTLE_KEYS.indexOf(gen);
  if(r<0)return spriteStyle(gen,frame,80)+';background-repeat:no-repeat;'+(form?'filter:brightness(1.15) saturate(1.4) drop-shadow(0 0 6px #ffd873)':'');
- return `background-image:url(${ASSETS.assets.class_battle_sprites});background-position:${frame/2*100}% ${(r*7+form)/20*100}%`;}
+ return `background-image:${__bgVar(ASSETS.assets.class_battle_sprites)};background-position:${frame/2*100}% ${(r*7+form)/20*100}%`;}
 function duelClassPortraitStyle(gen,form){const r=CLASS_PORT_KEYS.indexOf(gen);
  if(r<0)return duelPortraitStyle(gen)+(form?';filter:brightness(1.15) saturate(1.4)':'');
  const pf=portraitFormOfBattle(form);
- return `background-image:url(${ASSETS.assets.class_portraits});background-size:752px 282px;background-position:${-pf*94}px ${-r*94}px`;}
+ return `background-image:${__bgVar(ASSETS.assets.class_portraits)};background-size:752px 282px;background-position:${-pf*94}px ${-r*94}px`;}
 function classStateOf(gen){return (G&&G.classState&&G.classState[gen])||null;}
 function classFormOf(gen){const s=classStateOf(gen);return s?battleFormIndex(s.branch,s.tier2):0;}
 function genClassStats(gen){const st=classStateOf(gen);
@@ -531,7 +541,7 @@ const SPW=ASSETS.meta.spriteW||48,SPH=ASSETS.meta.spriteH||56;
 const BSPRITE_KEYS=ASSETS.meta.battleSpriteKeys||SPRITE_KEYS;
 const BSW=ASSETS.meta.battleSpriteW||80,BSH=ASSETS.meta.battleSpriteH||96;
 function duelPortraitStyle(key){const i=PORTRAIT_KEYS.indexOf(key);
- return `background-image:url(${ASSETS.assets.portraits});background-size:${PORTRAIT_KEYS.length*94}px 94px;background-position:${-i*94}px 0`;}
+ return `background-image:${__bgVar(ASSETS.assets.portraits)};background-size:${PORTRAIT_KEYS.length*94}px 94px;background-position:${-i*94}px 0`;}
 const SPRITE_FALLBACK={phu:'bo',chuy:'bo',songdao:'bo',hoatien:'cung',trong:'bo',
  thichkhach:'bo',maybanda:'congthanh',truongthuong:'thuong'};
 function spriteRowOf(keys,key){let r=keys.indexOf(key);if(r>=0)return r;
@@ -539,7 +549,7 @@ function spriteRowOf(keys,key){let r=keys.indexOf(key);if(r>=0)return r;
  if(m&&SPRITE_FALLBACK[m[1]])r=keys.indexOf(SPRITE_FALLBACK[m[1]]+'_'+m[2]);
  return r>=0?r:Math.max(0,keys.indexOf('bo_p'));}
 function spriteStyle(key,frame,w){const r=spriteRowOf(SPRITE_KEYS,key),h=w*SPH/SPW;
- return `background-image:url(${ASSETS.assets.sprites});background-size:${SPW*3*w/SPW}px ${SPH*SPRITE_KEYS.length*w/SPW}px;background-position:${-frame*w}px ${-r*h}px`;}
+ return `background-image:${__bgVar(ASSETS.assets.sprites)};background-size:${SPW*3*w/SPW}px ${SPH*SPRITE_KEYS.length*w/SPW}px;background-position:${-frame*w}px ${-r*h}px`;}
 // ---------- audio ----------
 let soundOn=true,AC=null;
 function beep(f,d=0.09,type='square',v=0.05){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
@@ -1152,7 +1162,9 @@ function resizeMap(){const wrap=$('mapWrap'),c=$('map'),dpr=mapDpr();
   c.width=Math.round(tile*W*dpr);c.height=Math.round(tile*H*dpr);c.style.width=tile*W+'px';c.style.height=tile*H+'px';
   if(!TESTMAP){camX=0;camY=0;}}
  updateCamBtn();}
-function startLoop(){stopLoop();const step=()=>{if(UI.screen!=='battle')return;drawMap();rafId=requestAnimationFrame(step);};rafId=requestAnimationFrame(step);}
+let _preDecoded=false;
+function startLoop(){stopLoop();
+ if(!_preDecoded){_preDecoded=true;try{for(const k of['sprites','battle_sprites','portraits','class_portraits','class_battle_sprites']){const im=typeof IMG!=='undefined'&&IMG[k];if(im&&im.decode)im.decode().catch(()=>{});}}catch(e){}}const step=()=>{if(UI.screen!=='battle')return;const d=document.getElementById('duel');if(!(d&&d.classList.contains('on')))drawMap();rafId=requestAnimationFrame(step);};rafId=requestAnimationFrame(step);}
 function stopLoop(){if(rafId)cancelAnimationFrame(rafId);rafId=null;}
 function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;
  clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,1500);}
@@ -4395,7 +4407,7 @@ const _portraitStyle=portraitStyle,_duelPortraitStyle=duelPortraitStyle,_spriteS
 portraitStyle=function(key,size){const art=ART[key]||key;
  const i=PORTRAIT_KEYS.indexOf(art);let s;
  if(i>=8&&i<16){ // sheet tướng bổ sung: ô rộng 352, cắt giữa ô
-  s='background-image:url('+ASSETS.assets.portraits+');background-size:'+(24*size)+'px '+size+
+  s='background-image:'+__bgVar(ASSETS.assets.portraits)+';background-size:'+(24*size)+'px '+size+
    'px;background-position:'+(-(2*i-8)*size)+'px 0;background-repeat:no-repeat';}
  else if(i>=16)s=_portraitStyle('liubei',size);
  else s=_portraitStyle(art,size);
@@ -5210,8 +5222,8 @@ if(GA){
 }
 // chân dung: đúng ô riêng từng tướng; dạng class phủ hào quang/áo choàng màu nhánh
 portraitStyle=function(key,size){const i=Math.max(0,PORTRAIT_KEYS.indexOf(key));
- return 'background-image:url('+(GA?GA.portraits:ASSETS.assets.portraits)+
-  ');background-size:'+(PORTRAIT_KEYS.length*size)+'px '+size+'px;background-position:'+
+ return 'background-image:'+__bgVar(GA?GA.portraits:ASSETS.assets.portraits)+
+  ';background-size:'+(PORTRAIT_KEYS.length*size)+'px '+size+'px;background-position:'+
   (-i*size)+'px 0;background-repeat:no-repeat';};
 duelPortraitStyle=function(key){return portraitStyle(key,94);};
 function classOverlay(form,size){
@@ -5231,19 +5243,19 @@ classPortraitStyle=function(gen,form,size){
 duelClassPortraitStyle=function(gen,form){
  if(CLASS_PORT_KEYS.includes(gen)){
   const pf=portraitFormOfBattle(form);
-  return 'background-image:url('+ASSETS.assets.class_portraits+
-   ');background-size:752px 282px;background-position:'+(-pf*94)+'px '+
+  return 'background-image:'+__bgVar(ASSETS.assets.class_portraits)+
+   ';background-size:752px 282px;background-position:'+(-pf*94)+'px '+
    (-CLASS_PORT_KEYS.indexOf(gen)*94)+'px';}
  return portraitStyle(gen,94)+classOverlay(portraitFormOfBattle(form),94);};
 spriteStyle=function(key,frame,w){const r=spriteRowOf(SPRITE_KEYS,key),h=w*SPH/SPW;
- return 'background-image:url('+(GA?GA.sprites:ASSETS.assets.sprites)+
-  ');background-size:'+(3*w)+'px '+(SPH*SPRITE_KEYS.length*w/SPW)+'px;background-position:'+
+ return 'background-image:'+__bgVar(GA?GA.sprites:ASSETS.assets.sprites)+
+  ';background-size:'+(3*w)+'px '+(SPH*SPRITE_KEYS.length*w/SPW)+'px;background-position:'+
   (-frame*w)+'px '+(-r*h)+'px;background-repeat:no-repeat';};
 classSpriteStyle=function(gen,form,frame){
  if(CLASS_BATTLE_KEYS.includes(gen)){
   const r=CLASS_BATTLE_KEYS.indexOf(gen);
-  return 'background-image:url('+ASSETS.assets.class_battle_sprites+
-   ');background-position:'+(frame/2*100)+'% '+((r*7+form)/20*100)+'%;background-repeat:no-repeat';}
+  return 'background-image:'+__bgVar(ASSETS.assets.class_battle_sprites)+
+   ';background-position:'+(frame/2*100)+'% '+((r*7+form)/20*100)+'%;background-repeat:no-repeat';}
  return spriteStyle(gen,frame,80)+(form?';filter:brightness(1.18) saturate(1.45) drop-shadow(0 0 7px '+
   ([1,3,5].includes(form)?'#ffd873':'#ff7846')+')':'');};
 // sprite bản đồ dạng class: trang phục vẽ thật do lớp class_painted.js đảm nhiệm
@@ -5454,7 +5466,7 @@ classPortraitStyle=function(gen,form,size){
  const uri=form&&CP.portraits[form];
  const i=ORDER.indexOf(gen);
  if(!uri||i<0)return _prevClassPortrait(gen,form,size);
- return 'background-image:url(\''+uri+'\');background-size:'+(60*size)+'px '+size+
+ return 'background-image:'+__bgVar(uri)+';background-size:'+(60*size)+'px '+size+
   'px;background-position:'+(-i*size)+'px 0;background-repeat:no-repeat';};
 duelClassPortraitStyle=function(gen,form){
  if(!form)return portraitStyle(gen,94);
@@ -5654,7 +5666,7 @@ classSpriteStyle=function(gen,form,frame){
  const uri=form&&CS.forms[B2P[form]];
  if(!uri||i<0)return _prevClassSpriteStyle(gen,form,frame);
  // ô 96x120 trong khung vuông: cao 100%, rộng 80%; strip 60 ô
- return 'background-image:url(\''+uri+'\')'+
+ return 'background-image:'+__bgVar(uri)+
   ';background-size:5250% 100%'+
   ';background-position:'+(i/59*100)+'% 0'+
   ';background-repeat:no-repeat;image-rendering:pixelated';};
@@ -8878,7 +8890,7 @@ function resolveSkill(skillDef, genId){
 }
 
 function iconStyle(key){
-  return 'background-image:url(' + ATLAS_URI + ');background-size:' + (COLS*100) + '% ' + (ROWS*100) +
+  return 'background-image:' + __bgVar(ATLAS_URI) + ';background-size:' + (COLS*100) + '% ' + (ROWS*100) +
     '%;background-position:' + bgPosOf(key) + ';background-repeat:no-repeat;';
 }
 
@@ -9117,7 +9129,7 @@ function bgPosOf(idOrName){
 }
 
 function iconStyle(idOrName){
-  return 'background-image:url(' + ATLAS_URI + ');background-size:' + (COLS*100) + '% ' + (ROWS*100) +
+  return 'background-image:' + __bgVar(ATLAS_URI) + ';background-size:' + (COLS*100) + '% ' + (ROWS*100) +
     '%;background-position:' + bgPosOf(idOrName) + ';background-repeat:no-repeat;';
 }
 
@@ -10871,7 +10883,7 @@ function drawMinimap(){
  ctx.strokeRect(camX/tile*sx,camY/tile*sy,
   wrap.clientWidth/tile*sx,wrap.clientHeight/tile*sy);
 }
-setInterval(()=>{if(!document.hidden&&$('scr-battle').classList.contains('on'))drawMinimap();},700);
+setInterval(()=>{const d=document.getElementById('duel');if(!document.hidden&&$('scr-battle').classList.contains('on')&&!(d&&d.classList.contains('on')))drawMinimap();},700);
 // ---------- chống chớp nháy: đứng yên thì không vẽ lại 60 lần/giây ----------
 // Vòng rAF gốc gọi drawMap mỗi khung hình: vẽ lại toàn map + hiệu ứng
 // sống + 68 quân. Map thường chịu được, map 25x29 trên iPhone SE2/
@@ -11039,7 +11051,7 @@ window.__BIG5={W:MW,H:MH,area:MW*MH,aggro:AGGRO,
 const P5={sel:null,mode:null,view:null,undo:[],enemy:null,troop:null,warned:false,shopTab:'all'};
 const p5Active=()=>!!(typeof G!=='undefined'&&G&&G.battle&&G.battle.prep&&W>=20);
 const p5Avail=()=>G.gold-hireCost();
-const p5Lord=()=>G.roster.liubei&&G.roster.liubei.joined?'liubei':G.deploy[0];
+const p5Lord=()=>G&&G.roster&&G.roster.liubei&&G.roster.liubei.joined?'liubei':(G&&G.deploy&&G.deploy[0])||'liubei';
 const p5GenUnit=k=>alive().find(u=>u.faction==='player'&&u.general&&u.genId===k);
 const p5ZoneRect=()=>{const c=curChapter();return(c&&c._zone)||[6,21,18,28];};
 const p5Zone=(x,y)=>{const z=p5ZoneRect();
@@ -11474,6 +11486,7 @@ $('p5Undo').onclick=()=>{
 // thoại xong -> thẳng map chuẩn bị, bỏ màn chuẩn bị xuất quân riêng
 const _showPrepP5=showPrep;
 showPrep=function(){
+ if(!G)return;
  const ch=curChapter();
  if(!ch||!ch._big5){_showPrepP5();return;}
  ensureRoster();
@@ -18006,7 +18019,7 @@ function swapEmoji(root){
 }
 function dress(){
  const card=document.getElementById('talentCard');
- if(card&&card.innerHTML){
+ if(card&&card.firstChild){
   if(!card.querySelector('.corner'))['tl','tr','bl','br'].forEach(c=>{
    const s=document.createElement('span');s.className='corner '+c;card.appendChild(s);});
   // nhanh: header do son / xanh ngoc, duong noi vang khi mo
@@ -18058,12 +18071,20 @@ function dress(){
   swapEmoji(card);
  }
  const prep=document.getElementById('big5PrepSheet');
- if(prep&&prep.innerHTML)swapEmoji(prep);
+ if(prep&&prep.classList.contains('on')&&prep.firstChild)swapEmoji(prep);
  // ô trang bị #talentCard + cell cửa hàng: gắn icon vẽ tay khung phẩm chất
- try{if(window.EquipIcons)window.EquipIcons.upgradeEquipUI(document);}catch(e){}
+ // PERF: chi quet 2 bang nay, khong quet ca document moi khung hinh.
+ try{if(window.EquipIcons){if(card&&card.firstChild)window.EquipIcons.upgradeEquipUI(card);
+  if(prep&&prep.classList.contains('on'))window.EquipIcons.upgradeEquipUI(prep);}}catch(e){}
 }
 let queued=false;
-const obs=new MutationObserver(()=>{if(queued)return;queued=true;
+// PERF 2026-12-25: truoc day moi thay doi DOM (ke ca panel battle cap nhat
+// mau tung don) deu kich dress() quet bang chuan bi + ca document, chiem
+// ~60% CPU trong battle. Nay chi dress khi bang tuong/chuan bi that su doi.
+const obs=new MutationObserver(muts=>{
+ const hit=muts.some(m=>{const t=m.target;
+  return t&&t.closest&&t.closest('#talentCard,#big5PrepSheet');});
+ if(!hit||queued)return;queued=true;
  requestAnimationFrame(()=>{queued=false;try{dress();}catch(e){}});});
 obs.observe(document.body,{childList:true,subtree:true});
 try{dress();}catch(e){}
@@ -20598,7 +20619,7 @@ function install(){
           const fr = Math.max(0, Math.min(2, frame | 0));
           const bx = (fr * 50).toFixed(2);
           const by = (r / (keys.length - 1) * 100).toFixed(4);
-          return "background-image:url('" + ga + "')" +
+          return "background-image:" + __bgVar(ga) +
             ";background-size:300% " + (keys.length * 100) + "%" +
             ";background-position:" + bx + "% " + by + "%" +
             ";background-repeat:no-repeat;image-rendering:auto";
@@ -20609,7 +20630,7 @@ function install(){
         const bx = ATLAS_COLS > 1 ? (pos[0] / (ATLAS_COLS - 1) * 100).toFixed(4) : '0';
         const by = ATLAS_ROWS > 1 ? (pos[1] / (ATLAS_ROWS - 1) * 100).toFixed(4) : '0';
         const smooth = OIL_HEROES.includes(gen) ? 'auto' : 'pixelated';
-        return "background-image:url('" + ATLAS_URI + "')" +
+        return "background-image:" + __bgVar(ATLAS_URI) +
           ";background-size:" + (ATLAS_COLS * 100) + "% " + (ATLAS_ROWS * 100) + "%" +
           ";background-position:" + bx + "% " + by + "%" +
           ";background-repeat:no-repeat;image-rendering:" + smooth;
@@ -30464,7 +30485,7 @@ function relicIconSpan(id,sizePx){
  var i=RELIC_POOL.indexOf(id);if(i<0)return '';
  var sz=sizePx||36,col=i%10,row=Math.floor(i/10);
  var px=col===0?0:(col/9*100),py=row===0?0:(row/5*100);
- return '<span class="relicArtIco" data-relic-id="'+id+'" title="'+esc(RELICS[id].name)+'" style="display:inline-block;flex:none;width:'+sz+'px;height:'+sz+'px;border-radius:7px;border:1.5px solid #e8b64c;box-shadow:0 0 8px rgba(255,180,60,.55);background-image:url('+RELIC_ATLAS+');background-size:1000% 600%;background-position:'+px+'% '+py+'%;background-repeat:no-repeat;vertical-align:middle"></span>';
+ return '<span class="relicArtIco" data-relic-id="'+id+'" title="'+esc(RELICS[id].name)+'" style="display:inline-block;flex:none;width:'+sz+'px;height:'+sz+'px;border-radius:7px;border:1.5px solid #e8b64c;box-shadow:0 0 8px rgba(255,180,60,.55);background-image:'+__bgVar(RELIC_ATLAS)+';background-size:1000% 600%;background-position:'+px+'% '+py+'%;background-repeat:no-repeat;vertical-align:middle"></span>';
 }
 try{
  if(window.EquipIcons&&!EquipIcons._relicWrapped){

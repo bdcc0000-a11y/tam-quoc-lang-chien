@@ -79,7 +79,7 @@ function bgPosOf(idOrName){
 }
 
 function iconStyle(idOrName){
-  return 'background-image:url(' + ATLAS_URI + ');background-size:' + (COLS*100) + '% ' + (ROWS*100) +
+  return 'background-image:' + (typeof __bgVar==='function'?__bgVar(ATLAS_URI):'url('+ATLAS_URI+')') + ';background-size:' + (COLS*100) + '% ' + (ROWS*100) +
     '%;background-position:' + bgPosOf(idOrName) + ';background-repeat:no-repeat;';
 }
 
