@@ -308,18 +308,16 @@ button,input,select,textarea{font-family:inherit}
 
 </style></head>
 <body><div id="gameIntro" style="position:fixed;inset:0;z-index:100000;background:#000;overflow:hidden;transition:opacity .45s">
-<video id="gameIntroBg" src="intro.mp4?v=intro2-2512" muted playsinline webkit-playsinline preload="auto" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000;filter:blur(26px) brightness(.5) saturate(1.1);transform:scale(1.18)"></video>
-<video id="gameIntroVideo" src="intro.mp4?v=intro2-2512" playsinline webkit-playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:transparent"></video>
+<img id="gameIntroBg" src="intro-bg.jpg?v=intro3-2512" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#000;transform:scale(1.08)">
+<video id="gameIntroVideo" src="intro.mp4?v=intro3-2512" playsinline webkit-playsinline preload="auto" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;background:transparent"></video>
 <div style="position:absolute;inset:auto 0 0 0;height:110px;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none"></div>
 <button id="gameIntroSound" type="button" style="position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:10px 16px;border:1px solid rgba(255,215,106,.75);border-radius:999px;background:rgba(0,0,0,.58);color:#ffe9a8;font:700 15px system-ui,sans-serif;cursor:pointer">🔊 Bật tiếng</button>
 <button id="gameIntroSkip" type="button" style="position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;padding:10px 18px;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(0,0,0,.58);color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer">Bỏ qua ›</button>
 </div>
 <script>(function(){
-var box=document.getElementById('gameIntro'),v=document.getElementById('gameIntroVideo'),bg=document.getElementById('gameIntroBg'),skip=document.getElementById('gameIntroSkip'),sound=document.getElementById('gameIntroSound'),done=false;
+var box=document.getElementById('gameIntro'),v=document.getElementById('gameIntroVideo'),skip=document.getElementById('gameIntroSkip'),sound=document.getElementById('gameIntroSound'),done=false;
 try{var lang=localStorage.getItem('tqlc_lang');if(lang==='en'){skip.textContent='Skip ›';sound.textContent='🔊 Sound on';}else if(lang==='zh'){skip.textContent='跳过 ›';sound.textContent='🔊 打开声音';}}catch(e){}
-function close(){if(done)return;done=true;try{v.pause();bg.pause();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
-function playBg(){try{bg.muted=true;if(Math.abs(bg.currentTime-v.currentTime)>.35)bg.currentTime=v.currentTime;var q=bg.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}
-v.addEventListener('playing',playBg);v.addEventListener('seeked',playBg);
+function close(){if(done)return;done=true;try{v.pause();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
 skip.addEventListener('click',close);
 sound.addEventListener('click',function(){v.muted=false;v.volume=1;sound.style.display='none';var p=v.play();if(p&&p.catch)p.catch(function(){});});
 v.addEventListener('ended',close);v.addEventListener('error',close);
