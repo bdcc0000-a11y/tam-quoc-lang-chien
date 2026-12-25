@@ -332,9 +332,25 @@ else sound.style.display='none';
 // Truoc day moi o linh/chan dung/icon nhung lai nguyen atlas (bang chuan bi
 // 6,7MB HTML) -> cham tuong dung 0,6-1,2s, battle bi quet DOM lien tuc.
 window.__bgVar=(function(){var cache=new Map(),seq=0;
+ function shortUrl(uri){
+  // Atlas sprite chuyen chuc >4MB: Chrome/Safari tu choi luu data URI dai
+  // vao CSS var (setProperty im lang that bai) -> o sprite trang. Doi sang
+  // blob URL ngan 1 lan, van dung chung, khong nhung lai atlas moi o.
+  try{
+   if(uri.slice(0,5)!=='data:')return uri;
+   var comma=uri.indexOf(',');if(comma<0)return uri;
+   var head=uri.slice(5,comma),data=uri.slice(comma+1);
+   var mime=head.split(';')[0]||'application/octet-stream',bytes;
+   if(/;base64$/i.test(head)){
+    var bin=atob(data);bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   }else bytes=new TextEncoder().encode(decodeURIComponent(data));
+   return URL.createObjectURL(new Blob([bytes],{type:mime}));
+  }catch(e){return uri;}
+ }
  return function(uri){if(!uri)return 'none';var v=cache.get(uri);
   if(!v){v='--atlas'+(++seq);cache.set(uri,v);
-   try{document.documentElement.style.setProperty(v,'url("'+uri+'")');}catch(e){}}
+   try{document.documentElement.style.setProperty(v,'url("'+shortUrl(uri)+'")');}catch(e){}}
   return 'var('+v+')';};})();
 </script>
 <div id="bootLoad" style="position:fixed;inset:0;z-index:99999;background:#10131d;color:#ffd76a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;text-align:center;padding:24px"><div style="font-size:26px;font-weight:800">⚔ Tam Quốc Lang Chiến</div><div style="width:180px;height:8px;border:1px solid #d4af37;border-radius:99px;overflow:hidden"><div id="bootBar" style="height:100%;width:35%;background:#d4af37;transition:width .4s"></div></div><div id="bootTxt" style="font-size:14px;color:#e8e2cf">Đang tải chiến trường…</div></div><script>(function(){var b=document.getElementById('bootBar'),t=document.getElementById('bootTxt');setTimeout(function(){if(b)b.style.width='72%';if(t)t.textContent='Đang dựng bản đồ và tướng…';},350);function done(){if(b)b.style.width='100%';setTimeout(function(){var e=document.getElementById('bootLoad');if(e)e.remove();},180);}if(document.readyState==='complete')done();else window.addEventListener('load',done);setTimeout(done,9000);})();</script><div id="app">
@@ -5589,7 +5605,7 @@ function costumeSVG(gen,form,phase){
 classSpriteStyle=function(gen,form,frame){
  const base=spriteStyle(gen,frame,80);
  if(!form)return base+';background-repeat:no-repeat';
- const baseUrl='url(\''+((base.match(/url\(([^)]+)\)/)||[])[1]||'')+'\')';
+ const baseUrl=(base.match(/var\(--atlas\d+\)/)||base.match(/url\([^)]+\)/)||['none'])[0];
  return 'background-image:'+costumeSVG(gen,form,'front')+','+baseUrl+','+
   costumeSVG(gen,form,'behind')+
   ';background-size:100% 100%,300% '+(SPRITE_KEYS.length*100)+'%,100% 100%'+
@@ -30974,15 +30990,12 @@ function genName(gen){return (typeof GENS!=='undefined'&&GENS[gen])?GENS[gen].na
 function ultName(gen,fk){if(gen==='lubu')return {AA:'Thiên Hạ Quy Tâm',AB:'Xích Thố Phá Trận',BA:'Phương Thiên Trấn Nhạc',BB:'Nhân Trung Lữ Bố'}[fk];return epi(gen)+' '+fam(gen,fk)[6];}
 function ultNameL(gen,fk){var l=lang();if(l==='vi')return ultName(gen,fk);return genName(gen)+' · '+fam(gen,fk)[l==='en'?7:8];}
 function tradeoff(gen,fk){var p=POWER[powerTier(gen,fk)];return {at:p.at,df:p.df,mp:p.mpStat};}
-function tradeoffText(gen,fk){var t=tradeoff(gen,fk);function s(v){return (v>0?'+':'')+v;}
- return L('Bù trừ dạng: Công '+s(t.at)+' · Thủ '+s(t.df)+' · MP '+s(t.mp)+' (ULT càng mạnh, chỉ số nền càng thấp).',
- 'Form tradeoff: AT '+s(t.at)+' · DF '+s(t.df)+' · MP '+s(t.mp)+' (stronger ULT, lower base stats).',
- '形态取舍：攻击'+s(t.at)+' · 防御'+s(t.df)+' · MP'+s(t.mp)+'（大招越强，基础属性越低）。');}
+function tradeoffText(gen,fk){return '';}
 function amtFor(gen,fk){var f=fam(gen,fk),p=POWER[powerTier(gen,fk)];return Math.max(2,f[3]+p.amt);}
 function desc(gen,fk){var f=fam(gen,fk),v=VAR[variant(gen)],p=POWER[powerTier(gen,fk)],l=lang();
  var base=f[l==='en'?10:(l==='zh'?11:9)],vt=v[l==='en'?1:(l==='zh'?2:0)],vd=v[l==='en'?4:(l==='zh'?5:3)];
  return base+' · '+amtFor(gen,fk)+' · '+vt+': '+vd+' · '+p.mp+' MP · '+
-  L('hồi chiêu '+p.cd+' lượt','cooldown '+p.cd+' turns','冷却'+p.cd+'回合')+' · '+tradeoffText(gen,fk);}
+  L('hồi chiêu '+p.cd+' lượt','cooldown '+p.cd+' turns','冷却'+p.cd+'回合')+'.';}
 function defFor(gen,slot,fk){
  fk=fk||(window.__FORM_ULT&&window.__FORM_ULT.formOf(gen))||(slot==='ultK'?'AA':'BB');
  var f=fam(gen,fk),p=POWER[powerTier(gen,fk)],tier=powerTier(gen,fk);
@@ -31395,7 +31408,7 @@ function paintUlt240(){
   var u=window.__TALENT&&window.__TALENT.curUnit;
   if(panel&&u&&u.genId&&idx(u.genId)>=0){
    var key=u.genId+'/'+lang();
-   if(panel.getAttribute('data-ult240')!==key||panel.textContent.indexOf(tradeoffText(u.genId,'AA').slice(0,12))<0){
+   if(panel.getAttribute('data-ult240')!==key||panel.textContent.indexOf(desc(u.genId,'AA').slice(0,12))<0){
     var boxes=Array.prototype.slice.call(panel.querySelectorAll('b')).filter(function(el){
      return el.textContent&&el.textContent.indexOf('ULT ·')>=0;})
      .map(function(b){return b.parentElement;});
@@ -31428,9 +31441,9 @@ function paintUlt240(){
    note.setAttribute('data-ult240-guide','1');
    note.style.cssText='margin:10px 0;padding:9px 11px;border:1.5px solid #c89b4b;border-radius:8px;background:rgba(36,24,14,.85);line-height:1.5';
    note.innerHTML='<b>⚜ ULT Lv20:</b> '+esc(L(
-    'Mỗi tướng có 4 dạng cuối với ULT khác nhau. Có dạng ULT rất mạnh nhưng Công/Thủ nền thấp hơn; có dạng chỉ số cao nhưng ULT yếu hơn. Xem mô tả và dòng bù trừ trong tab Chuyển chức để tìm dạng hợp cách chơi.',
-    'Each general has 4 final forms with different ULTs. One form may have a very strong ULT but lower base AT/DF; another has high stats but a weaker ULT. Check the Class tab descriptions and tradeoff line to find your fit.',
-    '每名武将有4个最终形态，大招各不相同。有的大招很强但基础攻击/防御较低；有的属性高但大招较弱。查看转职页说明与取舍行，找到适合自己的形态。'));
+    'Mỗi tướng có 4 dạng cuối với ULT khác nhau. Xem mô tả trong tab Chuyển chức để tìm dạng hợp cách chơi.',
+    'Each general has 4 final forms with different ULTs. Check the Class tab descriptions to find your fit.',
+    '每名武将有4个最终形态，大招各不相同。查看转职页说明，找到适合自己的形态。'));
    guide.appendChild(note);
   }
  }catch(e){}
