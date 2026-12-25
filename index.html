@@ -14281,7 +14281,7 @@ function tierBonus(d){
  if(d.slot==='c3'||d.slot==='k3')return 1;
  return 0;
 }
-function descOf(d,rank){
+function descOf(d,rank){if(d&&d.ult240&&d.desc)return d.desc;
  const amt=d.amt+tierBonus(d)+Math.max(0,(rank||1)-1);
  const cd=Math.max(2,d.cd-((rank||1)>=3?1:0));
  return SHAPE_TXT[d.shape]+' · '+EFF_TXT[d.effect]+
@@ -14301,6 +14301,8 @@ function unlockedSkills(u){
   const needLv=(slot==='c3'||slot==='k3')?10:(slot==='ultC'||slot==='ultK')?20:1;
   out.push({...d,rank,needLv,unlocked:rank>=1&&levelOfUnit(u)>=needLv,desc:descOf(d,Math.max(1,rank))+(levelOfUnit(u)<needLv?' · cần Lv'+needLv+'/chuyển chức lần '+(needLv>=20?2:1):'')});
  }
+ if(u&&u._silencedTurn&&B()&&u._silencedTurn>=B().turn){
+  out.forEach(s=>{if(s.slot!=='base'){s.unlocked=false;s.desc=(s.desc||'')+' · 🤐 đang bị câm lặng';}});}
  // ULT theo dạng cuối Lv20: chỉ hiện 1 ULT của dạng hiện tại
  const ults=out.filter(s=>s.slot==='ultC'||s.slot==='ultK');
  if(ults.length>1){
@@ -14521,7 +14523,7 @@ async function moveUnitTo(u,x,y){
   await sleep(24);}
  u.rx=x;u.ry=y;
 }
-async function castTreeSkill(u,d,def){
+async function castTreeSkill(u,d,def){if(d&&d.ult240&&window.__ULT240&&window.__ULT240.cast)return window.__ULT240.cast(u,d,def);
  const rank=(talentOfUnit(u)[d.node]||1);
  const amt=d.amt+tierBonus(d)+Math.max(0,rank-1)+
   (passiveOf(u)&&passiveOf(u).type==='skillDmg'&&
@@ -14649,6 +14651,9 @@ function amtOf(u,d){
    !['heal','shield','atkUp','cleanse','summon'].includes(d.effect)?1:0);
 }
 function forecastText(u,slot,d,target){
+ if(d&&d.ult240){const who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
+  return '✦ <b>'+esc(d.name)+'</b>'+who+'<br><span style="font-size:13px">'+esc(d.desc||'')+'</span>'+
+  '<br><span style="color:#ffd873">Tốn '+d.mp+' MP (đang có '+(u.mp||0)+') · hồi chiêu '+d.cd+' lượt</span>';}
  if(slot==='base'){
   const info=skillInfoFor(u);
   const who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
@@ -30814,6 +30819,568 @@ document.addEventListener('click',function(ev){
 window.__ENRAGE={relicIconSpan:relicIconSpan,RELIC_ATLAS:RELIC_ATLAS,eligible:eligible,relicFor:relicFor,mapNoOf:mapNoOf,
  force:function(){forceNext=true;},forceDrop:function(v){forceDrop=!!v;},
  hide:hideEnrage,RELICS:RELICS,RELIC_OF:RELIC_OF,sanitizeRelics:sanitizeRelics};
+})();
+</script>
+
+<script>
+/* ULT240_2512 — 60 họ cơ chế × 4 tướng, 15 họ/dạng cuối.
+   Mỗi tướng: 1 dạng ULT đỉnh/chỉ số thấp, 1 khá, 1 tình huống, 1 ULT yếu/chỉ số cao. */
+(function(){
+'use strict';
+var FORMS=['AA','AB','BA','BB'];
+var ROSTER='liubei guanyu zhangfei zhaoyun zhugeliang chuthuong huangzhong ganning chudu machao weiyan pangtong fazheng jiangwei liaohua zhangbao_son guanxing caocao taonhan hahoudon xiahouyuan zhangliao xuhuang zhanghe guojia xunyu simayi dianwei xuchu taothuan yujin yuejin sunquan sunce lusu lumeng luxun taishici huanggai chengpu zhoutai lingtong dingfeng sunshangxiang buzhi lubu diaochan yuanshao vienthuat dongzhuo huaxiong gongsunzan madeng hansui liubiao zhangjiao zhangbao zhangliang kongrong taoqian'.split(' ');
+var PEAK={liubei:'AA',zhugeliang:'AA',chuthuong:'AA',pangtong:'AA',fazheng:'AA',caocao:'AA',taonhan:'AA',guojia:'AA',xunyu:'AA',simayi:'AA',sunquan:'AA',lusu:'AA',luxun:'AA',buzhi:'AA',taoqian:'AA',guanyu:'AB',zhaoyun:'AB',ganning:'AB',machao:'AB',weiyan:'AB',jiangwei:'AB',xiahouyuan:'AB',zhangliao:'AB',taothuan:'AB',lumeng:'AB',lingtong:'AB',lubu:'AB',gongsunzan:'AB',madeng:'AB',zhangliang:'AB',zhangfei:'BA',huangzhong:'BA',liaohua:'BA',zhangbao_son:'BA',guanxing:'BA',xuhuang:'BA',zhanghe:'BA',dianwei:'BA',xuchu:'BA',yujin:'BA',chengpu:'BA',zhoutai:'BA',dingfeng:'BA',dongzhuo:'BA',huaxiong:'BA',chudu:'BB',hahoudon:'BB',yuejin:'BB',sunce:'BB',taishici:'BB',huanggai:'BB',sunshangxiang:'BB',diaochan:'BB',yuanshao:'BB',vienthuat:'BB',hansui:'BB',liubiao:'BB',zhangjiao:'BB',zhangbao:'BB',kongrong:'BB'};
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||document.documentElement.lang||'vi';l=String(l).toLowerCase();return l.indexOf('en')===0?'en':(l.indexOf('zh')===0?'zh':'vi');}catch(e){return'vi';}}
+function L(a,b,c){var l=lang();return l==='en'?b:(l==='zh'?c:a);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+/* family: [shape,effect,range,baseAmt,fx,action, suffixVI,suffixEN,suffixZH, descVI,descEN,descZH] */
+var FAM={
+AA:[
+['A','cleanse',0,3,'heal','healWeak','Hồi Tâm Đại Trận','Heart-Rally Array','回心大阵','Đồng minh yếu nhất trong vùng hồi nhiều HP, đồng minh còn lại hồi ít và giải trạng thái','The weakest ally in range heals greatly, other allies heal a little and cleanse','范围内最弱友军大量回复，其余友军少量回复并解除状态'],
+['A','shield',0,3,'shield','shieldWall','Thiết Bích Hộ Quân','Iron Wall Guard','铁壁护军','Đồng minh trong vùng nhận khiên Thủ, tuyến đầu nhận thêm','Allies in range gain a defense shield, the front line gains more','范围内友军获得防御护盾，前线额外增加'],
+['A','atkUp',0,2,'roar','atkBanner','Trống Trận Hiệu Lệnh','War-Drum Command','战鼓号令','Đồng minh trong vùng tăng Công, lính được tăng mạnh hơn tướng','Allies in range gain Attack, troops gain more than generals','范围内友军提升攻击，士兵提升更多'],
+['A','cleanse',0,2,'talisman','mpSpring','Linh Tuyền Hồi Khí','Spirit Spring','灵泉回气','Đồng minh trong vùng hồi MP và giải trạng thái, tướng hồi MP nhiều nhất','Allies in range restore MP and cleanse, generals restore the most MP','范围内友军恢复MP并解除状态，武将恢复最多'],
+['A','cleanse',0,2,'heal','cleanseBell','Thanh Tâm Chung','Cleansing Bell','清心钟','Giải mọi trạng thái xấu cho đồng minh trong vùng và hồi HP','Cleanse all debuffs from allies in range and heal them','解除范围内友军所有负面状态并回复'],
+['U','summon',0,1,'charge','summonGuard','Hộ Vệ Tiếp Viện','Guard Reinforcements','护卫援军','Gọi đội lính hộ vệ sát tướng, đội mới giữ vị trí lượt này','Summon a guard troop beside the general; it holds position this turn','在武将旁召唤护卫部队，本回合守位'],
+['F','atkDown',0,3,'roar','tauntDecree','Uy Lệnh Trấn Quân','Majestic Decree','威令镇军','Địch trong vùng giảm Công và bị khiêu khích, đánh tướng khác bị yếu đi','Enemies in range lose Attack and are taunted; attacking others is weaker','范围内敌人降低攻击并被嘲讽，攻击他人变弱'],
+['H','heal',3,4,'heal','swapRescue','Đổi Chỗ Cứu Viện','Rescue Swap','换位救援','Đổi chỗ với đồng minh được chọn rồi hồi HP cho cả hai','Swap places with the chosen ally and heal both','与所选友军换位并治疗双方'],
+['A','shield',0,2,'wind','chainBond','Liên Hoàn Hộ Mệnh','Linked Lifeguard','连环护命','Nối hai đồng minh yếu nhất: một người chịu đòn, người kia gánh một phần và cả hai có khiên','Link the two weakest allies: one shares damage taken by the other and both gain shield','连接两名最弱友军：分担伤害并获得护盾'],
+['A','shield',0,3,'earth','terrainWard','Địa Thế Hộ Trận','Terrain Ward','地势护阵','Đồng minh trong vùng nhận khiên, đứng rừng/làng/trại nhận thêm','Allies in range gain shield, more in forest, village or camp','范围内友军获得护盾，在森林/村庄/营地更多'],
+['F','mpDrain',0,3,'dark','moraleDrain','Đoạt Khí Quân Tâm','Morale Drain','夺气军心','Địch trong vùng mất MP, tướng địch mất nhiều hơn lính','Enemies in range lose MP, enemy generals lose more','范围内敌人失去MP，敌将失去更多'],
+['F','atkDown',0,3,'wind','slowField','Trì Hoãn Trận','Delaying Array','迟滞阵','Địch trong vùng bị chậm và giảm Công','Enemies in range are slowed and lose Attack','范围内敌人被减速并降低攻击'],
+['A','shield',0,3,'shield','reflectAura','Phản Chấn Hộ Quang','Reflecting Aura','反震护光','Đồng minh trong vùng nhận khiên và phản đòn mạnh hơn','Allies in range gain shield and stronger counterattacks','范围内友军获得护盾并强化反击'],
+['U','summon',0,2,'heal','reviveTroop','Tái Lập Quân Ngũ','Rally the Ranks','重整军伍','Hồi HP cho lính quanh tướng và gọi thêm một đội nếu còn chỗ','Heal troops around the general and summon one more troop if space allows','治疗武将周围士兵，有空位时再召唤一队'],
+['A','atkUp',0,2,'charge','orderAdvance','Tiến Quân Thần Tốc','Swift Advance Order','进军神速','Đồng minh trong vùng tăng Công và hồi MP để chuẩn bị xuất chiêu','Allies in range gain Attack and MP to prepare skills','范围内友军提升攻击并恢复MP']],
+AB:[
+['D','knock',3,4,'charge','pierceCharge','Xuyên Quân Phá Trận','Piercing Charge','穿军破阵','Lao tới mục tiêu, gây sát thương và hất lùi','Charge the target, deal damage and knock it back','冲向目标造成伤害并击退'],
+['D','crit',3,4,'dragon','zigzag','Zigzag Đoạt Mệnh','Zigzag Strike','折线夺命','Lao chéo tới mục tiêu với đòn chí mạng, địch kề mục tiêu cũng bị quét','Zigzag to the target with a critical strike, also sweeping an adjacent enemy','折线冲向目标暴击，并横扫相邻敌人'],
+['D','pull',3,4,'wind','pullBreak','Kéo Quân Phá Đội','Formation Pull','拉军破队','Lao tới mục tiêu rồi kéo mục tiêu về phía mình, tách khỏi đội hình','Charge then pull the target toward you, breaking its formation','冲锋后将目标拉向自己，破坏阵型'],
+['S','dmg',3,4,'wind','swapStrike','Hoán Vị Tuyệt Kích','Swap Strike','换位绝击','Đổi chỗ với mục tiêu rồi gây sát thương','Swap places with the target, then deal damage','与目标换位后造成伤害'],
+['L','knock',3,4,'charge','linePush','Đẩy Tuyến Xung Phong','Line-Breaking Push','推线冲锋','Đánh xuyên tuyến, mục tiêu và địch phía sau bị đẩy lùi','Strike through the line, pushing the target and enemy behind it','贯穿直线，击退目标及其后敌人'],
+['D','execute',4,4,'dark','flankAmbush','Đánh Úp Sườn Sau','Flank Ambush','侧后奇袭','Lao xa tới mục tiêu, mạnh hơn khi mục tiêu yếu máu hoặc bị cô lập','Charge from afar, stronger against wounded or isolated targets','远距离冲锋，对残血或孤立目标更强'],
+['C','knock',3,3,'charge','cavalrySweep','Kỵ Binh Quét Cánh','Cavalry Wing Sweep','骑兵扫翼','Lao vào điểm chọn, quét hình chữ thập và hất địch ra','Charge the chosen point, sweep a cross and push enemies out','冲向所选位置，十字横扫并推开敌人'],
+['R','burn',3,3,'arrow','rangedVolley','Loạt Tên Phá Trận','Breaking Volley','破阵箭雨','Bắn diện quanh mục tiêu, gây cháy tiếp','Volley around the target and set enemies burning','对目标周围齐射并点燃敌人'],
+['R','stun',3,3,'talisman','chainLightning','Sét Chuỗi Liên Hoàn','Chain Lightning','连环闪电','Sét đánh mục tiêu rồi nảy sang địch kề, gây chậm','Lightning hits the target, chains to adjacent enemies and slows them','闪电击中目标并跳向相邻敌人造成减速'],
+['L','burn',3,4,'fire','fireTrail','Hỏa Lộ Xuyên Quân','Fire Trail Charge','火路穿军','Đánh xuyên tuyến và để lửa cháy trên mục tiêu cùng địch phía sau','Strike through the line, burning the target and enemy behind it','贯穿直线并点燃目标及其后敌人'],
+['S','crit',4,4,'arrow','retreatShot','Hồi Mã Tiễn','Retreating Shot','回马箭','Bắn chí mạng từ xa rồi rút về một ô an toàn','Fire a long-range critical shot, then retreat to a safe tile','远距离暴击射击后退至安全格'],
+['H','atkUp',3,3,'charge','allyLaunch','Điều Quân Đột Kích','Directed Assault','调军突击','Điều đồng minh được chọn lao tới địch gần nhất và gây sát thương','Send the chosen ally charging into its nearest enemy','指挥所选友军冲向最近敌人'],
+['D','knock',4,4,'water','riverLeap','Vượt Sông Đột Kích','River Leap Assault','越河突击','Lao xa tới mục tiêu, mạnh hơn gần sông/cầu và hất lùi','Charge from afar, stronger near river or bridge, and knock back','远距离冲锋，靠近河流/桥梁更强并击退'],
+['S','mpDrain',3,4,'dark','silenceRaid','Đoạt Ấn Cấm Chiêu','Seal-Stealing Raid','夺印禁招','Đánh mục tiêu, hút MP và khóa skill lượt sau','Strike the target, drain MP and silence its skill next turn','攻击目标，吸取MP并沉默其下回合技能'],
+['S','execute',4,4,'dragon','markHunt','Đánh Dấu Săn Tướng','General Hunt Mark','标记猎将','Đánh dấu mục tiêu; đòn thường sau này vào dấu đau hơn, mục tiêu yếu máu bị kết liễu','Mark the target; later normal attacks hurt more, wounded targets are executed','标记目标，后续普攻更痛，残血目标被斩杀']],
+BA:[
+['J','stun',1,4,'earth','adjacentSweep','Quét Ngang Trấn Nhạc','Mountain Sweep','镇岳横扫','Quét mọi địch kề bên, gây choáng/chậm','Sweep all adjacent enemies and stun/slow them','横扫所有相邻敌人并眩晕/减速'],
+['C','knock',2,4,'roar','crossShock','Chấn Động Chữ Thập','Cross Shockwave','十字震荡','Chấn động hình chữ thập quanh mục tiêu, đẩy địch ra','Cross-shaped shockwave around the target pushes enemies out','目标周围十字震荡推开敌人'],
+['J','pull',1,4,'wind','ringPull','Vòng Xoáy Kéo Quân','Vortex Pull','漩涡拉军','Kéo địch kề bên về phía tướng và gây sát thương','Pull adjacent enemies toward the general and damage them','将相邻敌人拉向武将并造成伤害'],
+['C','burn',2,4,'fire','fanFlame','Hỏa Diệm Quạt Lửa','Flame Fan','火焰扇','Quạt lửa hình chữ thập quanh mục tiêu, gây cháy','Flame fan in a cross around the target, causing burn','目标周围十字火焰扇造成燃烧'],
+['F','atkDown',0,3,'roar','auraSuppress','Uy Áp Tam Quân','Army Suppression','威压三军','Địch trong vùng chỉ huy giảm Công và bị khiêu khích','Enemies in command range lose Attack and are taunted','指挥范围内敌人降低攻击并被嘲讽'],
+['F','burn',0,3,'fire','auraBurn','Hỏa Trận Liên Doanh','Linked Fire Array','连营火阵','Địch trong vùng chỉ huy chịu lửa và cháy tiếp','Enemies in command range take fire damage and burn','指挥范围内敌人受火焰伤害并燃烧'],
+['F','stun',0,3,'talisman','auraSlow','Lôi Trận Trì Hoãn','Thunder Delay Array','雷阵迟滞','Địch trong vùng chỉ huy bị sét đánh chậm','Enemies in command range are struck and slowed by thunder','指挥范围内敌人被雷击减速'],
+['A','shield',0,4,'shield','shieldDome','Kim Chung Hộ Thể','Golden Bell Dome','金钟护体','Đồng minh trong vùng nhận khiên dày, tướng nhận dày nhất','Allies in range gain a thick shield, the general gains the most','范围内友军获得厚护盾，武将最多'],
+['A','shield',0,3,'dragon','reflectZone','Phản Đòn Trấn Thủ','Counter Guard Zone','反击镇守','Đồng minh trong vùng nhận khiên và phản đòn mạnh hơn','Allies in range gain shield and stronger counters','范围内友军获得护盾并强化反击'],
+['R','defDown',2,4,'earth','earthSpikes','Địa Thứ Phá Giáp','Earth Spike Armor Break','地刺破甲','Gai đất diện quanh mục tiêu, phá Thủ','Earth spikes around the target break Defense','目标周围地刺破防'],
+['R','dmg',3,3,'arrow','arrowRain','Mưa Tên Trấn Địa','Ground-Holding Arrow Rain','镇地箭雨','Mưa tên diện quanh mục tiêu, lính chịu đau hơn tướng','Arrow rain around the target, troops suffer more than generals','目标周围箭雨，士兵受伤更多'],
+['R','burn',2,3,'dark','poisonMist','Độc Vụ Lan Trận','Poison Mist','毒雾扩散','Độc vụ diện quanh mục tiêu, gây cháy/độc tiếp','Poison mist around the target causes ongoing damage','目标周围毒雾造成持续伤害'],
+['J','atkDown',1,4,'roar','tauntRing','Khiêu Khích Vòng Vây','Taunting Ring','嘲讽围环','Địch kề bên giảm Công và bị khiêu khích vào tướng này','Adjacent enemies lose Attack and are taunted onto this general','相邻敌人降低攻击并被嘲讽攻击此武将'],
+['F','mpDrain',0,3,'dark','mpDrainZone','Đoạt Linh Trận','Spirit Drain Array','夺灵阵','Địch trong vùng mất MP và chịu sát thương','Enemies in range lose MP and take damage','范围内敌人失去MP并受伤'],
+['U','summon',0,2,'earth','summonFort','Dựng Trại Cố Thủ','Fortify Camp','筑营固守','Gọi đội lính cố thủ quanh tướng và tăng Thủ cho đồng minh kề','Summon guard troops around the general and raise adjacent allies Defense','在武将周围召唤守军并提升相邻友军防御']],
+BB:[
+['S','execute',2,4,'dragon','execute','Trảm Tướng Kết Liễu','General Execution','斩将','Đơn đấu mục tiêu, kết liễu mạnh khi mục tiêu yếu máu','Duel the target, executing wounded targets harder','单挑目标，对残血目标斩杀更强'],
+['S','crit',2,4,'charge','critDuel','Chí Mạng Đơn Đấu','Critical Duel','暴击单挑','Đơn đấu chí mạng, mạnh hơn khi mục tiêu chưa hành động','Critical duel, stronger if the target has not acted','暴击单挑，目标未行动时更强'],
+['S','drain',2,4,'dark','drainDuel','Hút Máu Đoạt Mệnh','Life-Drain Duel','吸血夺命','Đơn đấu hút máu về tướng','Duel and drain HP back to the general','单挑并吸血回复武将'],
+['S','mpDrain',3,4,'talisman','silenceDuel','Cấm Chiêu Đơn Đấu','Silencing Duel','禁招单挑','Đơn đấu hút MP và khóa skill mục tiêu lượt sau','Duel, drain MP and silence the target next turn','单挑吸取MP并沉默目标下回合'],
+['S','defDown',2,4,'earth','armorBreak','Phá Giáp Tuyệt Kích','Armor-Breaking Strike','破甲绝击','Đơn đấu phá Thủ, mạnh hơn mục tiêu đang có khiên/buff Thủ','Duel and break Defense, stronger against shielded targets','单挑破防，对有护盾目标更强'],
+['S','atkDown',2,4,'roar','atkBreak','Đoạn Công Tuyệt Kích','Attack-Breaking Strike','断攻绝击','Đơn đấu giảm Công mục tiêu trong nhiều lượt','Duel and reduce the target Attack for several turns','单挑并多回合降低目标攻击'],
+['D','knock',3,4,'charge','knockDuel','Húc Bay Đơn Đấu','Knockback Duel','击飞单挑','Lao tới mục tiêu và húc bay phá đội hình','Charge the target and knock it away from formation','冲向目标并击飞破阵'],
+['D','pull',3,4,'wind','pullDuel','Kéo Tướng Ra Trận','Drag the General Out','拉将出阵','Lao tới rồi kéo mục tiêu về phía mình','Charge then drag the target toward you','冲锋后将目标拉向自己'],
+['S','burn',3,4,'fire','burnDuel','Hỏa Thiêu Đơn Đấu','Burning Duel','火烧单挑','Đơn đấu gây cháy tiếp, mạnh hơn gần sông/thuyền','Duel and burn the target, stronger near river or boats','单挑点燃目标，靠近河流/船更强'],
+['S','stun',2,4,'talisman','stunDuel','Choáng Váng Đơn Đấu','Stunning Duel','眩晕单挑','Đơn đấu gây choáng/chậm và giảm Công','Duel, stun/slow the target and reduce Attack','单挑眩晕/减速并降低攻击'],
+['S','dmg',3,4,'dragon','markDuel','Đánh Dấu Đoạt Mệnh','Death Mark Duel','死亡标记','Đánh dấu mục tiêu, đòn thường sau này vào dấu đau hơn','Mark the target; later normal attacks hurt more','标记目标，后续普攻更痛'],
+['S','dmg',3,4,'wind','swapDuel','Hoán Vị Đoạt Tướng','Swap Duel','换位夺将','Đổi chỗ với mục tiêu rồi gây sát thương, tách tướng địch khỏi lính','Swap with the target and damage it, separating it from troops','与目标换位并造成伤害，使其脱离士兵'],
+['R','dmg',3,3,'talisman','chainDuel','Liên Hoàn Sét Đánh','Chain Lightning Duel','连环雷击','Sét đánh mục tiêu và nảy sang địch kề','Lightning hits the target and chains to adjacent enemies','闪电击中目标并跳向相邻敌人'],
+['S','crit',4,4,'arrow','terrainDuel','Địa Thế Tuyệt Tiễn','Terrain Master Shot','地势绝箭','Bắn xa chí mạng, mạnh hơn khi đứng yên/địa hình có lợi','Long-range critical shot, stronger from favorable terrain','远距离暴击，在有利地形更强'],
+['S','execute',2,4,'roar','lastStand','Tử Chiến Vô Song','Last Stand','死战无双','Đơn đấu càng đau khi tướng càng ít máu hoặc bị vây','Duel hits harder when the general is wounded or surrounded','武将残血或被围时单挑更痛']]
+};
+var VAR=[
+['Địa thế','Position','地势','Đứng địa hình có lợi hoặc đội hình đông quanh mục tiêu thì hiệu quả tăng','Stronger from favorable terrain or a crowded formation','有利地形或密集阵型时更强'],
+['Biến vị','Displacement','变位','Kèm đẩy/kéo/đổi chỗ/rút lui an toàn, không đẩy vào sông/núi/tường','Also pushes, pulls, swaps or retreats safely, never into river, mountain or wall','附带推/拉/换位/安全后退，不进入河流/山地/墙'],
+['Trạng thái','Status','状态','Kèm cháy/chậm/câm lặng/đánh dấu tùy mục tiêu','Also burns, slows, silences or marks depending on target','附带燃烧/减速/沉默/标记'],
+['Nhịp độ','Tempo','节奏','Kèm hồi MP, giảm hồi chiêu skill khác hoặc hồi HP cho tướng','Also restores MP, reduces another skill cooldown, or heals the general','附带恢复MP、减少其他技能冷却或治疗武将']];
+var POWER=[{amt:-1,mp:7,cd:5,at:2,df:2,mpStat:-1},{amt:0,mp:6,cd:4,at:1,df:1,mpStat:0},{amt:1,mp:6,cd:4,at:-1,df:0,mpStat:1},{amt:2,mp:5,cd:3,at:-2,df:-1,mpStat:2}];
+function idx(gen){return ROSTER.indexOf(gen);}
+function powerTier(gen,fk){var pk=PEAK[gen]||'AA';if(fk===pk)return 3;if(fk[0]===pk[0])return 2;if(fk[1]===pk[1])return 1;return 0;}
+function famIndex(gen,fk){var i=Math.max(0,idx(gen)),f=FORMS.indexOf(fk);return (i+f*4)%15;}
+function variant(gen,fk){return (Math.floor(Math.max(0,idx(gen))/15)+FORMS.indexOf(fk||'AA'))%4;}
+function fam(gen,fk){return FAM[fk][famIndex(gen,fk)];}
+function epi(gen){try{var sk=window.__SKILLTREE&&window.__SKILLTREE.genSkills(gen);if(sk&&sk.pass&&sk.pass[1])return sk.pass[1];}catch(e){}return (typeof GENS!=='undefined'&&GENS[gen])?GENS[gen].title:gen;}
+function genName(gen){return (typeof GENS!=='undefined'&&GENS[gen])?GENS[gen].name:gen;}
+function ultName(gen,fk){if(gen==='lubu')return {AA:'Thiên Hạ Quy Tâm',AB:'Xích Thố Phá Trận',BA:'Phương Thiên Trấn Nhạc',BB:'Nhân Trung Lữ Bố'}[fk];return epi(gen)+' '+fam(gen,fk)[6];}
+function ultNameL(gen,fk){var l=lang();if(l==='vi')return ultName(gen,fk);return genName(gen)+' · '+fam(gen,fk)[l==='en'?7:8];}
+function tradeoff(gen,fk){var p=POWER[powerTier(gen,fk)];return {at:p.at,df:p.df,mp:p.mpStat};}
+function tradeoffText(gen,fk){var t=tradeoff(gen,fk);function s(v){return (v>0?'+':'')+v;}
+ return L('Bù trừ dạng: Công '+s(t.at)+' · Thủ '+s(t.df)+' · MP '+s(t.mp)+' (ULT càng mạnh, chỉ số nền càng thấp).',
+ 'Form tradeoff: AT '+s(t.at)+' · DF '+s(t.df)+' · MP '+s(t.mp)+' (stronger ULT, lower base stats).',
+ '形态取舍：攻击'+s(t.at)+' · 防御'+s(t.df)+' · MP'+s(t.mp)+'（大招越强，基础属性越低）。');}
+function amtFor(gen,fk){var f=fam(gen,fk),p=POWER[powerTier(gen,fk)];return Math.max(2,f[3]+p.amt);}
+function desc(gen,fk){var f=fam(gen,fk),v=VAR[variant(gen)],p=POWER[powerTier(gen,fk)],l=lang();
+ var base=f[l==='en'?10:(l==='zh'?11:9)],vt=v[l==='en'?1:(l==='zh'?2:0)],vd=v[l==='en'?4:(l==='zh'?5:3)];
+ return base+' · '+amtFor(gen,fk)+' · '+vt+': '+vd+' · '+p.mp+' MP · '+
+  L('hồi chiêu '+p.cd+' lượt','cooldown '+p.cd+' turns','冷却'+p.cd+'回合')+' · '+tradeoffText(gen,fk);}
+function defFor(gen,slot,fk){
+ fk=fk||(window.__FORM_ULT&&window.__FORM_ULT.formOf(gen))||(slot==='ultK'?'AA':'BB');
+ var f=fam(gen,fk),p=POWER[powerTier(gen,fk)],tier=powerTier(gen,fk);
+ var range=f[2]+(tier===3&&f[2]>0?1:0);
+ return {slot:slot,name:ultName(gen,fk),shape:f[0],effect:f[1],fx:f[4],range:range,
+  mp:p.mp,cd:p.cd,amt:Math.max(1,f[3]+p.amt-2),node:slot==='ultC'?'warlord':'marshal',formKey:fk,
+  desc:desc(gen,fk),ult240:{gen:gen,form:fk,family:fk+'-'+famIndex(gen,fk),familyIndex:famIndex(gen,fk),
+   variant:variant(gen,fk),powerTier:tier,action:f[5],tuple:[fk,famIndex(gen,fk),variant(gen,fk),tier,f[0],f[1],range,f[4],f[5]].join('|')}};
+}
+/* gắn vào API cũ */
+try{
+ var api=window.__FORM_ULT;
+ if(api){
+  api.version='ult240-2512';api.defFor=defFor;api.ultName=ultName;api.ultNameL=ultNameL;
+  api.ultDesc=function(fk,gen){return gen?desc(gen,fk):desc('liubei',fk);};
+  api.powerTier=powerTier;api.tradeoff=tradeoff;api.tradeoffText=tradeoffText;api.families=FAM;
+  api.count=function(){var names={},tuples={},famCount={},formCount={},peakCount={},total=0,dup=0,tdup=0;
+   ROSTER.forEach(function(g){peakCount[PEAK[g]]=(peakCount[PEAK[g]]||0)+1;
+    FORMS.forEach(function(fk){total++;formCount[fk]=(formCount[fk]||0)+1;
+     var d=defFor(g,fk[0]==='A'?'ultK':'ultC',fk);
+     if(names[d.name])dup++;names[d.name]=1;
+     if(tuples[d.ult240.tuple])tdup++;tuples[d.ult240.tuple]=1;
+     famCount[d.ult240.family]=(famCount[d.ult240.family]||0)+1;});});
+   return{generals:ROSTER.length,ults:total,duplicateNames:dup,duplicateTuples:tdup,
+    families:Object.keys(famCount).length,familyCounts:famCount,formCounts:formCount,peakCounts:peakCount};};
+ }
+}catch(e){}
+/* mô tả skill list / cây / dự báo */
+try{
+ if(typeof descOf==='function'){
+  var _descOf=descOf;
+  descOf=function(d,rank){if(d&&d.ult240)return desc(d.ult240.gen,d.ult240.form);return _descOf(d,rank);};
+ }
+ if(typeof forecastText==='function'){
+  var _forecastText=forecastText;
+  forecastText=function(u,slot,d,target){
+   if(d&&d.ult240){
+    var who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
+    return '✦ <b>'+esc(d.name)+'</b>'+who+'<br><span style="font-size:13px">'+esc(desc(d.ult240.gen,d.ult240.form))+'</span>'+
+     '<br><span style="color:#ffd873">'+L('Tốn '+d.mp+' MP (đang có '+(u.mp||0)+')','Costs '+d.mp+' MP (have '+(u.mp||0)+')','消耗'+d.mp+' MP（当前'+(u.mp||0)+'）')+'</span>';
+   }
+   return _forecastText(u,slot,d,target);
+  };
+ }
+}catch(e){}
+/* chỉ số dạng cuối: ULT mạnh -> chỉ số thấp; ULT yếu -> chỉ số cao */
+try{
+ if(typeof ctStats==='function'){
+  var _ctStats240=ctStats;
+  ctStats=function(genId,branch,tier2){
+   var s=_ctStats240(genId,branch,tier2);
+   if(branch&&tier2&&idx(genId)>=0){var t=tradeoff(genId,branch+tier2);
+    s.at+=t.at;s.df+=t.df;s.mp=Math.max(4,(s.mp||6)+t.mp);s.ultTradeoff=t;s.ultPowerTier=powerTier(genId,branch+tier2);}
+   return s;
+  };
+ }
+}catch(e){}
+function enemyFormOf(u){
+ if(!u||idx(u.genId)<0)return null;
+ var lv=u.enemyLevel||u.level||0;
+ try{if(!lv&&window.__TALENT)lv=__TALENT.enemyLevel(u.genId);}catch(e){}
+ if(lv<20)return null;
+ return window.__FORM_ULT?window.__FORM_ULT.enemyForm(u.genId):'BB';
+}
+function applyTradeoffUnit(u,force){
+ if(!u||!u.general||idx(u.genId)<0||u._ult240Tradeoff)return false;
+ var fk=null;
+ if(u.faction==='enemy')fk=enemyFormOf(u);
+ else{
+  var st=(typeof classStateOf==='function')?classStateOf(u.genId):null;
+  if(st&&st.branch&&st.tier2)fk=st.branch+st.tier2;
+  if(!force)return false; /* quân ta mới tạo đã qua ctStats/genClassStats */
+ }
+ if(!fk)return false;
+ var t=tradeoff(u.genId,fk);
+ u.at=(u.at||0)+t.at;u.df=(u.df||0)+t.df;
+ if(u.maxMp!==undefined){u.maxMp=Math.max(4,u.maxMp+t.mp);u.mp=Math.min(u.maxMp,Math.max(0,(u.mp||0)+t.mp));}
+ u._ult240Tradeoff=fk;return true;
+}
+try{
+ if(typeof makeUnit==='function'){
+  var _makeUnit240=makeUnit;
+  makeUnit=function(o){var u=_makeUnit240.apply(this,arguments);
+   try{if(u&&u.general&&u.faction==='enemy')applyTradeoffUnit(u,true);
+    else if(u&&u.general){var st=(typeof classStateOf==='function')?classStateOf(u.genId):null;
+     if(st&&st.branch&&st.tier2)u._ult240Tradeoff=st.branch+st.tier2;}}catch(e){}
+   return u;};
+ }
+}catch(e){}
+setInterval(function(){
+ try{
+  if(typeof G==='undefined'||!G||!G.battle||!G.battle.units)return;
+  G.battle.units.forEach(function(u){
+   if(u.faction==='enemy')applyTradeoffUnit(u,true);
+   else applyTradeoffUnit(u,true); /* ván cũ chưa có cờ sẽ nhận bù trừ một lần */
+  });
+ }catch(e){}
+},900);
+/* trạng thái đặc biệt: câm lặng / đánh dấu / khiêu khích / nối duyên */
+try{
+ if(typeof unlockedSkills==='function'){
+  var _unlocked240=unlockedSkills;
+  unlockedSkills=function(u){
+   var out=_unlocked240(u);
+   try{
+    var turn=(typeof B==='function'&&B())?B().turn:0;
+    if(u&&u._silencedTurn&&u._silencedTurn>=turn){
+     out.forEach(function(s){if(s.slot!=='base'){s.unlocked=false;
+      s.desc=(s.desc||'')+' · '+L('đang bị câm lặng','silenced','沉默中');}});}
+   }catch(e){}
+   return out;
+  };
+ }
+ if(typeof dmgRange==='function'){
+  var _dmgRange240=dmgRange;
+  dmgRange=function(att,def,attHp,opts){
+   var r=_dmgRange240(att,def,attHp,opts);
+   try{
+    if(r&&r.mid>0&&def&&def._ultMarkBy&&att&&att.genId===def._ultMarkBy){
+     r.mid+=1;r.lo+=1;r.hi+=1;r.cap=(r.cap||r.hi)+1;}
+    if(r&&r.mid>1&&att&&att._tauntBy&&def&&def.uid!==att._tauntBy){
+     r.mid-=1;r.lo=Math.max(1,r.lo-1);r.hi=Math.max(r.mid,r.hi-1);}
+    if(r&&def&&def._reflectTurns>0&&r.counter!==undefined)r.counter+=1;
+   }catch(e){}
+   return r;
+  };
+ }
+ if(typeof dealDamage==='function'){
+  var _deal240=dealDamage,_bondBusy=false;
+  dealDamage=function(u,dmg){
+   var before=u?u.hp:0,r=_deal240(u,dmg);
+   try{
+    if(!_bondBusy&&u&&u._bondUid&&dmg>0&&typeof alive==='function'){
+     var partner=alive().find(function(t){return t.uid===u._bondUid&&!t.dead;});
+     if(partner&&partner!==u){_bondBusy=true;
+      var share=Math.max(1,Math.ceil(Math.min(dmg,before)/3));
+      _deal240(partner,share);
+      if(typeof addFloat==='function')addFloat(partner.x,partner.y,'-'+share+' 🔗','#ffb0d8');
+      _bondBusy=false;}
+    }
+   }catch(e){_bondBusy=false;}
+   return r;
+  };
+ }
+}catch(e){}
+/* thi triển ULT mới */
+function safeTile(x,y){
+ try{
+  if(x<0||y<0||x>=W||y>=H)return false;
+  if(typeof unitAt==='function'&&unitAt(x,y))return false;
+  var t=(typeof MAP!=='undefined'&&MAP[y])?MAP[y][x]:'.';
+  return t!=='~'&&t!=='m'&&t!=='w';
+ }catch(e){return false;}
+}
+function terrainOf(u){try{return (typeof MAP!=='undefined'&&MAP[u.y])?MAP[u.y][u.x]:'.';}catch(e){return'.';}}
+async function displace(u,from,mode){
+ if(!u||u.dead||!from)return;
+ var dx=Math.sign(u.x-from.x),dy=Math.sign(u.y-from.y);
+ if(mode==='pull'){dx=-dx;dy=-dy;}
+ if(!dx&&!dy)dx=1;
+ var nx=u.x+dx,ny=u.y+dy;
+ if(safeTile(nx,ny))await move240(u,nx,ny);
+}
+async function swapUnits(a,b){
+ if(!a||!b||a.dead||b.dead)return false;
+ var ta=terrainOf(a),tb=terrainOf(b);
+ if(['~','m','w'].indexOf(ta)>=0||['~','m','w'].indexOf(tb)>=0)return false;
+ var ax=a.x,ay=a.y,bx=b.x,by=b.y;
+ a.x=bx;a.y=by;b.x=ax;b.y=ay;
+ await move240(a,bx,by);await move240(b,ax,ay);
+ return true;
+}
+function applyStatus(t,kind,power){
+ if(!t||t.dead)return;
+ var turn=(typeof B==='function'&&B())?B().turn:0;
+ if(kind==='burn'||kind==='poison'){t.burn=Math.max(t.burn||0,power>=3?3:2);
+  if(typeof addFloat==='function')addFloat(t.x,t.y-0.4,kind==='poison'?'☠️ độc':'🔥 cháy','#ffb03a');}
+ else if(kind==='slow'||kind==='stun'){t._slowTurn=turn+1;t.atkDown=Math.max(t.atkDown||0,power>=3?3:2);
+  if(typeof addFloat==='function')addFloat(t.x,t.y-0.4,'💫 chậm','#ffe14d');}
+ else if(kind==='silence'){t._silencedTurn=turn+1;if(t.mp!==undefined)t.mp=Math.max(0,t.mp-3);
+  if(typeof addFloat==='function')addFloat(t.x,t.y-0.4,'🤐 câm lặng','#b48cff');}
+ else if(kind==='mark'){t._ultMarkBy=applyStatus._gen;
+  if(typeof addFloat==='function')addFloat(t.x,t.y-0.4,'🎯 đánh dấu','#ffd873');}
+ else if(kind==='taunt'){t._tauntBy=applyStatus._uid;t.atkDown=Math.max(t.atkDown||0,2);
+  if(typeof addFloat==='function')addFloat(t.x,t.y-0.4,'📣 khiêu khích','#ff9a3c');}
+}
+function targets240(u,d,def){
+ var foes=alive().filter(function(t){return t.faction!==u.faction;});
+ var allies=alive().filter(function(t){return t.faction===u.faction;});
+ switch(d.shape){
+  case 'A':return allies.filter(function(t){return dist(t,u)<=u.aura;});
+  case 'F':return foes.filter(function(t){return dist(t,u)<=u.aura;});
+  case 'J':return foes.filter(function(t){return dist(t,u)<=1;});
+  case 'H':return def&&def.faction===u.faction?[def]:[u];
+  case 'U':return[u];
+  case 'L':if(!def)return[];var dx=Math.sign(def.x-u.x),dy=Math.sign(def.y-u.y);
+   var behind=foes.find(function(t){return t.x===def.x+dx&&t.y===def.y+dy;});
+   return behind?[def,behind]:[def];
+  case 'C':case 'R':return def?[def].concat(foes.filter(function(t){return t!==def&&dist(t,def)<=1;})):[];
+  default:return def?[def]:[];
+ }
+}
+function freeAdj240(x,y){
+ var occ={};alive().forEach(function(t){occ[t.x+','+t.y]=1;});
+ for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;var nx=x+dx,ny=y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H||occ[nx+','+ny])continue;
+  var tt=MAP[ny]&&MAP[ny][nx];if(tt==='~'||tt==='m'||tt==='w')continue;
+  return[nx,ny];}
+ return null;
+}
+async function move240(u,x,y){
+ var ox=u.x,oy=u.y;u.x=x;u.y=y;
+ for(var i=1;i<=6;i++){u.rx=ox+(x-ox)*i/6;u.ry=oy+(y-oy)*i/6;await sleep(24);}
+ u.rx=x;u.ry=y;
+}
+function rank240(u,d){
+ try{
+  if(u.faction==='player'){var r=G&&G.roster&&G.roster[u.genId];return ((r&&r.talent)||{})[d.node]||1;}
+  return (window.__TALENT?__TALENT.enemyTalent(u.genId).talent:{})[d.node]||1;
+ }catch(e){return 1;}
+}
+async function castUlt240(u,d,def){
+ var meta=d.ult240,power=meta.powerTier,action=meta.action;
+ var rank=rank240(u,d);
+ var amt=amtFor(u.genId,meta.form)+Math.max(0,rank-1);
+ var cd=Math.max(2,d.cd-(rank>=3?1:0));
+ if(((u._skillCd||{})[d.slot]||0)>0){toast('✦ '+d.name+' '+L('hồi chiêu còn ','cooldown ','冷却还剩')+u._skillCd[d.slot]+L(' lượt',' turns','回合'));return false;}
+ if((u.mp||0)<d.mp){toast(L('Không đủ MP cho ','Not enough MP for ','MP不足：')+d.name+' ('+d.mp+')');return false;}
+ var targets=targets240(u,d,def);
+ if(action==='healWeak'||action==='chainBond'||action==='mpSpring'||action==='cleanseBell'||action==='shieldWall'||action==='atkBanner'||action==='terrainWard'||action==='reflectAura'||action==='orderAdvance'||action==='shieldDome'||action==='reflectZone'){
+  targets=(typeof alive==='function'?alive():[]).filter(function(t){return t.faction===u.faction&&!t.dead&&dist(t,u)<=u.aura;});
+ }
+ if(action==='tauntDecree'||action==='moraleDrain'||action==='slowField'||action==='auraSuppress'||action==='auraBurn'||action==='auraSlow'||action==='mpDrainZone'){
+  targets=(typeof alive==='function'?alive():[]).filter(function(t){return t.faction!==u.faction&&!t.dead&&dist(t,u)<=u.aura;});
+ }
+ if(!targets.length){toast(L('Không có mục tiêu cho ','No target for ','没有目标：')+d.name);return false;}
+ UI.lock=true;UI.mode=null;UI.targets=null;UI.moveTiles=null;
+ try{['radial','radialChip','itemSheet','skillSheet'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('on');});}catch(e){}
+ try{clearUndoFor(u);}catch(e){}
+ u.mp=(u.mp||0)-d.mp;u._skillCd=u._skillCd||{};u._skillCd[d.slot]=cd;
+ u.cd=cd;
+ var full=Object.assign({},d,{desc:desc(meta.gen,meta.form)});
+ try{if(window.__SKILL_CUTIN)__SKILL_CUTIN.show(u,full.name,true);}catch(e){}
+ try{SFX.fx(d.fx==='heal'?'heal':d.fx==='dragon'?'dragonSkill':d.fx==='roar'?'roarSkill':'boltFx');}catch(e){}
+ /* di chuyển theo họ */
+ if((d.shape==='D'||action==='knockDuel'||action==='pullDuel')&&def&&dist(u,def)>1){
+  var spot=freeAdj240(def.x,def.y);
+  if(spot)await move240(u,spot[0],spot[1]);
+  targets=targets240(u,d,def);
+ }
+ if(action==='swapStrike'||action==='swapDuel'||action==='swapRescue')await swapUnits(u,def);
+ if(action==='allyLaunch'&&def&&typeof alive==='function'){
+  var foe=alive().filter(function(t){return t.faction!==u.faction&&!t.dead;})
+   .sort(function(a,b){return dist(def,a)-dist(def,b);})[0];
+  if(foe&&dist(def,foe)>1){
+   var sp=freeAdj240(foe.x,foe.y);
+   if(sp)await move240(def,sp[0],sp[1]);}
+  targets=foe?[foe]:[];
+ }
+ await sleep(680);
+ var fxP=null;
+ try{fxP=window.SkillVFXAAA?SkillVFXAAA.play(SkillVFXAAA.resolveKind(full,u),u,targets.length?targets:[u],targets[0]||u,{ult:true}):null;}catch(e){}
+ await sleep(520);
+ var allyActions=['healWeak','shieldWall','atkBanner','mpSpring','cleanseBell','swapRescue','chainBond','terrainWard','reflectAura','orderAdvance','shieldDome','reflectZone'];
+ var summonActions=['summonGuard','reviveTroop','summonFort'];
+ var drained=0;
+ applyStatus._gen=u.genId;applyStatus._uid=u.uid;
+ if(summonActions.indexOf(action)>=0){
+  if(action==='reviveTroop'){
+   (typeof alive==='function'?alive():[]).filter(function(t){return t.faction===u.faction&&!t.general&&dist(t,u)<=u.aura;})
+    .forEach(function(t){var h=Math.min(t.maxHp-t.hp,amt);t.hp+=h;if(h)addFloat(t.x,t.y,'+'+h,'#8fe388');});
+  }
+  var allow=(typeof GENS!=='undefined'&&GENS[u.genId]&&GENS[u.genId].allow)||['bo'];
+  var type=allow[0],made=0,want=action==='reviveTroop'?1:Math.max(1,Math.round(amt/2));
+  for(var si=0;si<want;si++){
+   var mine=(typeof alive==='function'?alive():[]).filter(function(t){return t.faction===u.faction&&t.genId===u.genId&&!t.general;}).length;
+   if(mine>=6)break;
+   var spot2=freeAdj240(u.x,u.y);
+   if(!spot2)break;
+   var nt=makeTroopUnit(u.genId,u.faction,type,spot2[0],spot2[1]);
+   nt.maxHp=10;nt.hp=10;nt.acted=true;nt.moved=true;nt._summon=true;nt._active=true;nt._home={x:spot2[0],y:spot2[1]};
+   B().units.push(nt);made++;addFloat(spot2[0],spot2[1],'⚑ +1','#ffd873');
+  }
+  if(action==='summonFort'){
+   (typeof alive==='function'?alive():[]).filter(function(t){return t.faction===u.faction&&dist(t,u)<=1;})
+    .forEach(function(t){t.defUp=(t.defUp||0)+2;addFloat(t.x,t.y,'🛡+2','#7ec8ff');});
+  }
+  toast(made?('⚑ '+u.name+' '+L('gọi '+made+' đội tiếp viện','summons '+made+' reinforcement troop(s)','召唤'+made+'队援军'))
+            :('⚑ '+L('Không còn chỗ gọi quân quanh ','No room to summon around ','周围无空位召唤：')+u.name));
+ }else if(allyActions.indexOf(action)>=0){
+  var sorted=targets.slice().sort(function(a,b){return (a.hp/a.maxHp)-(b.hp/b.maxHp);});
+  targets.forEach(function(t,i){
+   if(t.dead)return;
+   var weakest=sorted[0]===t,second=sorted[1]===t;
+   if(action==='healWeak'||action==='cleanseBell'||action==='swapRescue'){
+    var h=Math.min(t.maxHp-t.hp,weakest?amt:Math.max(1,amt-2));t.hp+=h;
+    if(h)addFloat(t.x,t.y,'+'+h,'#8fe388');
+    t.atkDown=0;t.burn=0;t.defDown=0;t._silencedTurn=0;
+   }
+   if(action==='mpSpring'){
+    var gain=t.general?amt:Math.max(1,amt-1);
+    if(t.mp!==undefined){t.mp=Math.min(t.maxMp||10,t.mp+gain);addFloat(t.x,t.y,'🔮+'+gain,'#b7f28a');}
+    t.atkDown=0;t.burn=0;t.defDown=0;
+   }
+   if(action==='shieldWall'||action==='terrainWard'||action==='reflectAura'||action==='shieldDome'||action==='reflectZone'||action==='chainBond'){
+    var sh=amt+(action==='shieldDome'&&t===u?2:0)+
+      (action==='terrainWard'&&['f','v','c'].indexOf(terrainOf(t))>=0?1:0)+
+      (action==='shieldWall'&&!t.general?1:0);
+    t.defUp=(t.defUp||0)+sh;addFloat(t.x,t.y,'🛡+'+sh,'#7ec8ff');
+    if(action==='reflectAura'||action==='reflectZone')t._reflectTurns=2;
+   }
+   if(action==='atkBanner'||action==='orderAdvance'){
+    t.atkUp=Math.max(t.atkUp||0,power>=3?3:2);
+    addFloat(t.x,t.y,'⚔+Công','#ffd873');
+    if(action==='orderAdvance'&&t.mp!==undefined)t.mp=Math.min(t.maxMp||10,t.mp+2);
+   }
+   if(action==='chainBond'&&(weakest||second)&&sorted.length>1){
+    t._bondUid=(weakest?sorted[1]:sorted[0]).uid;
+    addFloat(t.x,t.y-0.4,'🔗','#ffb0d8');
+   }
+  });
+ }else{
+  targets.forEach(function(t,i){
+   if(!t||t.dead)return;
+   var dmg=i===0?amt:Math.max(1,amt-2);
+   if(action==='arrowRain'&&!t.general)dmg+=1;
+   if((action==='execute'||action==='markHunt'||action==='flankAmbush')&&i===0&&t.hp<=4)dmg+=power>=3?3:2;
+   if(action==='lastStand'&&i===0)dmg+=u.hp<=4?2:(u.hp<=7?1:0);
+   if(action==='critDuel'&&i===0&&!t.acted)dmg+=1;
+   if(action==='armorBreak'&&i===0&&(t.defUp>0))dmg+=1;
+   if(action==='burnDuel'&&i===0&&['~','='].indexOf(terrainOf(t))>=0)dmg+=1;
+   if(action==='terrainDuel'&&i===0&&['f','v','c','m'].indexOf(terrainOf(u))>=0)dmg+=1;
+   if(meta.variant===0&&i===0){
+    var crowd=(typeof alive==='function'?alive():[]).filter(function(x){return !x.dead&&dist(x,t)<=1;}).length;
+    if(crowd>=3||['f','v','c','='].indexOf(terrainOf(u))>=0)dmg+=1;
+   }
+   dmg=Math.min(8,dmg);
+   dealDamage(t,dmg);drained+=dmg;
+   addFloat(t.x,t.y,'-'+dmg,'#ffb03a');
+   if(t.dead)return;
+   if(d.effect==='atkDown'||action==='tauntDecree'||action==='auraSuppress'||action==='tauntRing'||action==='atkBreak')t.atkDown=Math.max(t.atkDown||0,power>=3?3:2);
+   if(d.effect==='defDown'||action==='armorBreak')t.defDown=Math.max(t.defDown||0,power>=3?3:2);
+   if(d.effect==='burn'||action==='poisonMist')applyStatus(t,action==='poisonMist'?'poison':'burn',power);
+   if(d.effect==='stun'||action==='slowField'||action==='auraSlow'||action==='stunDuel')applyStatus(t,'slow',power);
+   if(d.effect==='mpDrain'||action==='moraleDrain'||action==='mpDrainZone'){
+    if(t.mp!==undefined)t.mp=Math.max(0,t.mp-(t.general?4:2));
+    addFloat(t.x,t.y-0.4,'🔮-MP','#b48cff');
+   }
+   if(action==='silenceRaid'||action==='silenceDuel')applyStatus(t,'silence',power);
+   if(action==='markHunt'||action==='markDuel')applyStatus(t,'mark',power);
+   if(action==='tauntDecree'||action==='auraSuppress'||action==='tauntRing')applyStatus(t,'taunt',power);
+   if(meta.variant===2&&i===0){
+    if(t.general)applyStatus(t,'silence',power);
+    else applyStatus(t,meta.form==='BA'?'slow':'burn',power);
+   }
+  });
+  if(action==='drainDuel'&&drained){
+   var heal=Math.min(power>=3?3:2,u.maxHp-u.hp);
+   if(heal>0){u.hp+=heal;addFloat(u.x,u.y,'+'+heal,'#8fe388');}
+  }
+ }
+ if(fxP)await fxP;
+ try{if(window.__SKILL_CUTIN)__SKILL_CUTIN.stop();var cut=document.getElementById('skillTreeCut');if(cut)cut.style.display='none';}catch(e){}
+ /* biến vị sau khi trúng */
+ if(def&&!def.dead&&allyActions.indexOf(action)<0&&summonActions.indexOf(action)<0){
+  if(d.effect==='knock'||action==='linePush'||action==='cavalrySweep')await displace(def,u,'push');
+  else if(d.effect==='pull'||action==='ringPull')await displace(def,u,'pull');
+  else if(meta.variant===1){
+   if(meta.form==='AB'||meta.form==='BB')await displace(def,u,power>=2?'pull':'push');
+   else await displace(def,u,'push');
+  }
+ }
+ if(action==='retreatShot'){
+  var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(var di=0;di<dirs.length;di++){
+   var rx=u.x+dirs[di][0],ry=u.y+dirs[di][1];
+   if(safeTile(rx,ry)){await move240(u,rx,ry);break;}
+  }
+ }
+ if(meta.variant===3){
+  u.mp=Math.min(u.maxMp||10,(u.mp||0)+2);
+  if(u._skillCd){Object.keys(u._skillCd).forEach(function(k){if(k!==d.slot&&u._skillCd[k]>0)u._skillCd[k]--;});}
+  var hh=Math.min(1,u.maxHp-u.hp);if(hh>0){u.hp+=hh;addFloat(u.x,u.y,'+'+hh,'#8fe388');}
+ }
+ if(u.faction==='player'&&typeof grantXp==='function')
+  grantXp(u.genId,targets.some(function(t){return t.dead;})?30:12);
+ u.acted=true;
+ if(typeof B==='function'&&B()&&B().phase==='player')UI.lock=false;
+ u.cd=cd;
+ var end=(typeof checkEnd==='function')?checkEnd():null;
+ try{save();updateTop();}catch(e){}
+ if(end){finishBattle(end);return true;}
+ if(u.faction==='player'&&typeof B==='function'&&B().phase==='player'&&typeof afterAction==='function')afterAction();
+ return true;
+}
+try{
+ if(typeof castTreeSkill==='function'){
+  var _castTree240=castTreeSkill;
+  castTreeSkill=async function(u,d,def){
+   if(d&&d.ult240)return castUlt240(u,d,def);
+   return _castTree240(u,d,def);
+  };
+ }
+}catch(e){}
+/* tab chuyển chức + thẻ chọn dạng: thay mô tả cũ bằng ULT mới + bù trừ chỉ số */
+function paintUlt240(){
+ try{
+  var panel=document.querySelector('[data-classtree-panel]');
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(panel&&u&&u.genId&&idx(u.genId)>=0){
+   var key=u.genId+'/'+lang();
+   if(panel.getAttribute('data-ult240')!==key||panel.textContent.indexOf(tradeoffText(u.genId,'AA').slice(0,12))<0){
+    var boxes=Array.prototype.slice.call(panel.querySelectorAll('b')).filter(function(el){
+     return el.textContent&&el.textContent.indexOf('ULT ·')>=0;})
+     .map(function(b){return b.parentElement;});
+    boxes=boxes.slice(-4);
+    boxes.forEach(function(box,i){
+     var fk=FORMS[i];
+     box.innerHTML='<b style="color:#ffd873;font-size:12px">✦ ULT · '+esc(ultNameL(u.genId,fk))+'</b>'+
+      '<div style="font-size:11px;color:#f3e2bc;line-height:1.35">'+esc(desc(u.genId,fk))+'</div>';
+    });
+    if(boxes.length===4)panel.setAttribute('data-ult240',key);
+   }
+  }
+  var gen=(typeof UI!=='undefined'&&UI.classGen)?UI.classGen:null;
+  if(gen&&UI.classTier===2&&idx(gen)>=0){
+   var st=(typeof classStateOf==='function')?classStateOf(gen):null;
+   var br=st?st.branch:'A';
+   document.querySelectorAll('#classCards .classCard').forEach(function(card){
+    var t2=card.dataset.branch;if(t2!=='A'&&t2!=='B')return;
+    var fk=br+t2,p=card.querySelector('p');if(!p)return;
+    var div=card.querySelector('[data-form-ult]');
+    if(!div){div=document.createElement('div');div.setAttribute('data-form-ult','1');
+     div.style.cssText='margin-top:4px;color:#ffd873;font-size:12.5px;line-height:1.4';p.appendChild(div);}
+    var html='✦ <b>ULT · '+esc(ultNameL(gen,fk))+'</b><br>'+esc(desc(gen,fk));
+    if(div.innerHTML!==html)div.innerHTML=html;
+   });
+  }
+  var guide=document.getElementById('guideCard');
+  if(guide&&!guide.querySelector('[data-ult240-guide]')){
+   var note=document.createElement('div');
+   note.setAttribute('data-ult240-guide','1');
+   note.style.cssText='margin:10px 0;padding:9px 11px;border:1.5px solid #c89b4b;border-radius:8px;background:rgba(36,24,14,.85);line-height:1.5';
+   note.innerHTML='<b>⚜ ULT Lv20:</b> '+esc(L(
+    'Mỗi tướng có 4 dạng cuối với ULT khác nhau. Có dạng ULT rất mạnh nhưng Công/Thủ nền thấp hơn; có dạng chỉ số cao nhưng ULT yếu hơn. Xem mô tả và dòng bù trừ trong tab Chuyển chức để tìm dạng hợp cách chơi.',
+    'Each general has 4 final forms with different ULTs. One form may have a very strong ULT but lower base AT/DF; another has high stats but a weaker ULT. Check the Class tab descriptions and tradeoff line to find your fit.',
+    '每名武将有4个最终形态，大招各不相同。有的大招很强但基础攻击/防御较低；有的属性高但大招较弱。查看转职页说明与取舍行，找到适合自己的形态。'));
+   guide.appendChild(note);
+  }
+ }catch(e){}
+}
+setInterval(paintUlt240,650);
+window.__ULT240={version:'ult240-2512',roster:ROSTER,peak:PEAK,families:FAM,
+ powerTier:powerTier,tradeoff:tradeoff,defFor:defFor,desc:desc,ultName:ultName,ultNameL:ultNameL,
+ cast:castUlt240,count:function(){return window.__FORM_ULT.count();}};
 })();
 </script>
 
