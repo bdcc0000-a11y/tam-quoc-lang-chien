@@ -1,6 +1,107 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
-<script data-goatcounter="https://tamquoclangchien.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>if(location.protocol==='http:'||location.protocol==='https:'){var _gc=document.createElement('script');_gc.dataset.goatcounter='https://tamquoclangchien.goatcounter.com/count';_gc.async=true;_gc.src='//gc.zgo.at/count.js';document.head.appendChild(_gc);}</script>
+
+<script>
+/* SAVE GUARD 2026-12-26: test data can never overwrite the real save.
+   While any test mode is active, writes/removals/reads for real-save keys
+   are redirected to tqlc_test_only_v1:* keys. A persistent pre-test backup
+   also lets a reload during test recover/quarantine a contaminated save. */
+(function(){
+'use strict';
+if(window.__SAVE_GUARD)return;
+var PROTECTED=['tqlc_tuyendai_v1','tqlc_manual_save_v1','tqlc_full_v1',
+ 'tqlc_sample_v1','tqlc_maprong15_v1','tqlc_warlord_unlock_v1'];
+var TEST_PREFIX='tqlc_test_only_v1:',BACKUP_PREFIX='tqlc_real_backup_v1:';
+var rawGet=Storage.prototype.getItem,rawSet=Storage.prototype.setItem,
+    rawRemove=Storage.prototype.removeItem;
+function isProtected(k){return PROTECTED.indexOf(String(k))>=0;}
+function isTestKey(k){return String(k).indexOf(TEST_PREFIX)===0;}
+function isBackupKey(k){return String(k).indexOf(BACKUP_PREFIX)===0;}
+function testActive(){
+ try{
+  if(typeof TESTMAP!=='undefined'&&TESTMAP)return true;
+  if(window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active)return true;
+  var ov=document.querySelector('.bondTestOv.on');if(ov)return true;
+ }catch(e){}
+ return false;
+}
+function gameOf(raw){
+ try{var o=JSON.parse(raw);if(!o||typeof o!=='object')return null;
+  return o.game&&typeof o.game==='object'?o.game:o;}catch(e){return null;}
+}
+function contaminated(raw){
+ var g=gameOf(raw);if(!g)return false;
+ if(g._testChapter)return true;
+ if(g.battle&&g.battle.test)return true;
+ /* Exact signature of the old test-save leak, not merely a rich late game. */
+ if(g.gold===99999&&g.roster&&Array.isArray(g.deploy)&&g.deploy.length&&
+    g.deploy.every(function(id){return g.roster[id]&&g.roster[id].level===30;}))return true;
+ return false;
+}
+var recovered=[];
+try{
+ PROTECTED.forEach(function(k){
+  var cur=rawGet.call(localStorage,k),bak=rawGet.call(localStorage,BACKUP_PREFIX+k);
+  if(cur&&contaminated(cur)){
+   try{rawSet.call(localStorage,TEST_PREFIX+k,cur);}catch(e){}
+   if(bak!==null&&bak!=='__NULL__')rawSet.call(localStorage,k,bak);
+   else rawRemove.call(localStorage,k);
+   recovered.push(k);
+  }
+  if(bak!==null)rawRemove.call(localStorage,BACKUP_PREFIX+k);
+ });
+}catch(e){}
+window.__SAVE_GUARD_RECOVERED=recovered;
+var wasActive=false;
+function backupReal(){
+ try{PROTECTED.forEach(function(k){
+  var v=rawGet.call(localStorage,k);
+  rawSet.call(localStorage,BACKUP_PREFIX+k,v===null?'__NULL__':v);
+ });}catch(e){}
+}
+function clearBackup(){
+ try{PROTECTED.forEach(function(k){rawRemove.call(localStorage,BACKUP_PREFIX+k);});}catch(e){}
+}
+setInterval(function(){
+ var on=testActive();
+ if(on&&!wasActive)backupReal();
+ if(!on&&wasActive)clearBackup();
+ wasActive=on;
+},200);
+Storage.prototype.getItem=function(k){
+ k=String(k);
+ if(this===localStorage&&isProtected(k)&&testActive())
+  return rawGet.call(this,TEST_PREFIX+k);
+ return rawGet.call(this,k);
+};
+Storage.prototype.setItem=function(k,v){
+ k=String(k);
+ if(this===localStorage&&isProtected(k)&&testActive()){
+  if(!wasActive){backupReal();wasActive=true;}
+  return rawSet.call(this,TEST_PREFIX+k,String(v));
+ }
+ return rawSet.call(this,k,String(v));
+};
+Storage.prototype.removeItem=function(k){
+ k=String(k);
+ if(this===localStorage&&(isTestKey(k)||isBackupKey(k))){
+  /* Snapshot-restore code in test modes must not erase the separate
+     test save or the pre-test real-save backup. */
+  if(window.__SAVE_GUARD_ALLOW_REMOVE)return rawRemove.call(this,k);
+  return;
+ }
+ if(this===localStorage&&isProtected(k)&&testActive())
+  return rawRemove.call(this,TEST_PREFIX+k);
+ return rawRemove.call(this,k);
+};
+window.__SAVE_GUARD={protectedKeys:PROTECTED.slice(),testActive:testActive,
+ contaminated:contaminated,recovered:recovered,
+ clearTestSaves:function(){window.__SAVE_GUARD_ALLOW_REMOVE=true;
+  try{PROTECTED.forEach(function(k){rawRemove.call(localStorage,TEST_PREFIX+k);});}
+  finally{window.__SAVE_GUARD_ALLOW_REMOVE=false;}}};
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tam Quốc Lang Chiến</title>
 <link rel="icon" href="data:,">
@@ -29516,6 +29617,7 @@ window.__EXTRA3={extra:EXTRA,apply:apply,version:'extra9-2312'};
 <script>
 (function(){
   try{
+    if(location.protocol!=='http:'&&location.protocol!=='https:')return;
     var sid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():
       's'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
     var url='https://ps.pndsn.com/v2/presence/sub-key/demo/channel/'
@@ -32714,4 +32816,110 @@ window.__BOND_TEST={open:open,close:close,setNear:setNear,setFar:setFar,
  #panel{max-height:52dvh}
 }
 </style>
+
+<script>
+/* BOND DEPLOYMENT 2026-12-26: generals who start a battle together in a
+   bond are nudged into <=3-tile range (Dao Vien trio included), without
+   stacking, entering enemy tiles, or standing on impassable terrain. */
+(function(){
+'use strict';
+function units(){try{return (typeof B==='function'&&B()&&B().units||[]).filter(function(u){return u&&!u.dead;});}catch(e){return[];}}
+function dist(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
+function terrainOk(u,x,y){
+ try{
+  if(x<0||y<0||x>=W||y>=H)return false;
+  if(typeof MAP!=='undefined'&&MAP[y]){
+   var t=MAP[y][x];if(t==='~'||t==='m')return false;
+  }
+  if(typeof terrainCost==='function'&&terrainCost(u,x,y)>50)return false;
+ }catch(e){return false;}
+ return true;
+}
+function candidates(u,anchors,occupied){
+ var out=[];
+ for(var y=u.y-8;y<=u.y+8;y++)for(var x=u.x-8;x<=u.x+8;x++){
+  if(!anchors.every(function(a){return Math.abs(x-a.x)+Math.abs(y-a.y)<=3;}))continue;
+  if(!terrainOk(u,x,y))continue;
+  var occ=occupied[x+','+y];
+  if(occ&&occ!==u&&(occ.faction!=='player'||occ.general))continue;
+  var move=Math.abs(x-u.x)+Math.abs(y-u.y);
+  out.push({x:x,y:y,occ:occ&&occ!==u?occ:null,
+   score:move*10+(occ&&occ!==u?35:0)+Math.abs(x-anchors[0].x)+Math.abs(y-anchors[0].y)});
+ }
+ out.sort(function(a,b){return a.score-b.score;});
+ return out.slice(0,40);
+}
+function adjust(){
+ var bonds=(window.__FX2512&&window.__FX2512.BONDS)||[],all=units(),changed=false;
+ if(!bonds.length||!all.length)return false;
+ bonds.forEach(function(bond){
+  var gens=bond.gens.map(function(id){
+   return all.find(function(u){return u.general&&u.faction==='player'&&u.genId===id;});
+  });
+  if(gens.some(function(u){return !u;}))return;
+  var ok=true;
+  for(var i=0;i<gens.length;i++)for(var j=i+1;j<gens.length;j++)
+   if(dist(gens[i],gens[j])>3)ok=false;
+  if(ok)return;
+  var occupied={};
+  all.forEach(function(u){occupied[u.x+','+u.y]=u;});
+  var anchor=gens[0],others=gens.slice(1);
+  var lists=others.map(function(u){return candidates(u,[anchor],occupied);});
+  var best=null;
+  function search(idx,chosen,used){
+   if(idx===others.length){
+    for(var a=0;a<chosen.length;a++)for(var c=a+1;c<chosen.length;c++)
+     if(Math.abs(chosen[a].x-chosen[c].x)+Math.abs(chosen[a].y-chosen[c].y)>3)return;
+    var score=chosen.reduce(function(s,p){return s+p.score;},0);
+    if(!best||score<best.score)best={score:score,picks:chosen.slice()};
+    return;
+   }
+   lists[idx].forEach(function(p){
+    var key=p.x+','+p.y;
+    if(used[key])return;
+    if(chosen.some(function(q){return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)>3;}))return;
+    used[key]=1;chosen.push(p);search(idx+1,chosen,used);chosen.pop();delete used[key];
+   });
+  }
+  search(0,[],{});
+  if(!best)return;
+  best.picks.forEach(function(p,i){
+   var u=others[i],old={x:u.x,y:u.y};
+   if(p.occ){p.occ.x=old.x;p.occ.y=old.y;p.occ.rx=old.x;p.occ.ry=old.y;
+    if(p.occ._home)p.occ._home={x:old.x,y:old.y};}
+   u.x=p.x;u.y=p.y;u.rx=p.x;u.ry=p.y;
+   if(u._home)u._home={x:p.x,y:p.y};
+   changed=true;
+  });
+ });
+ if(changed){
+  try{if(typeof spreadBigFormation==='function')spreadBigFormation();}catch(e){}
+  try{if(typeof save==='function')save();}catch(e){}
+  try{window._bigForceDraw=true;if(typeof drawMap==='function')drawMap();}catch(e){}
+ }
+ return changed;
+}
+if(typeof startBattle==='function'&&!startBattle._bondDeploy){
+ var _startBattle=startBattle;
+ startBattle=function(){var r=_startBattle.apply(this,arguments);try{adjust();}catch(e){}return r;};
+ startBattle._bondDeploy=1;
+}
+/* Adding a partner during prep rebuilds positions from chapter slots;
+   re-check once per deploy signature while still in prep. */
+var lastSig='';
+setInterval(function(){
+ try{
+  var b=(typeof B==='function')?B():null;
+  if(!b||!b.prep||typeof G==='undefined'||!G||!G.deploy)return;
+  var sig=(G.route||'')+'/'+(G.pos||'')+'/'+G.deploy.join(',');
+  if(sig!==lastSig){lastSig=sig;adjust();}
+ }catch(e){}
+},500);
+window.__BOND_DEPLOY_FIX={adjust:adjust};
+try{
+ if(window.__SAVE_GUARD_RECOVERED&&window.__SAVE_GUARD_RECOVERED.length&&typeof toast==='function')
+  setTimeout(function(){toast('🛡 Đã cách ly ván test khỏi tiến trình thật và khôi phục save thật.');},1200);
+}catch(e){}
+})();
+</script>
 </body></html>
