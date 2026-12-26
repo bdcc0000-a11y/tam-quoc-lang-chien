@@ -17524,6 +17524,11 @@ setInterval(()=>{addExitButton();
  document.body.classList.toggle('auditPrep',!!(bar&&bar.classList.contains('on')));
  // KHÔNG kẹp vàng ở chuẩn bị: vàng mở ván 1300, lựa chọn nhận lương
  // thảo +200 phải giữ nguyên 1500 (bản cũ tự tụt về 1300 — lỗi thật).
+ // Ván cũ từng bị kẹp ăn 200 vàng: cộng trả đúng một lần.
+ try{if(typeof G!=='undefined'&&G&&G._auditGoldCapped){
+  delete G._auditGoldCapped;G.gold=(G.gold||0)+200;save();
+  toast('💰 Cộng trả 200 vàng lương thảo bị lỗi cũ ăn mất');
+  const el=document.getElementById('p5Gold');if(el)el.textContent='💰 '+G.gold;}}catch(e){}
 },1400);
 
 // ---------- xác nhận kết thúc lượt ----------
