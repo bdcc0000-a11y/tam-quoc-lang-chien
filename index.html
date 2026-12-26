@@ -32534,4 +32534,96 @@ window.__BOND_TEST={open:open,close:close,setNear:setNear,setFar:setFar,
 })();
 </script>
 
+<style id="uiFix2612Css">
+/* UI FIX 2026-12-26: test bar / unit panel / class ceremony / prep foot / duel skill card.
+   Layout only; no gameplay, save, or balance changes. */
+/* 1) Test bar: 4 columns x 2 rows instead of 3-4 tall rows covering the map */
+#testBar{display:none;flex-wrap:wrap;gap:5px;padding:5px 6px;box-sizing:border-box}
+#testBar .btn{flex:1 1 21%;min-width:0;min-height:44px;padding:5px 2px;font-size:12px;line-height:1.15;
+ white-space:normal;overflow-wrap:anywhere}
+#testBar #btnTestAll{flex:2 1 44%}
+#scr-battle:has(>#testBar[style*="flex"]) #toast{top:154px}
+/* 2) Unit/forecast panel: info area keeps a readable fixed height even with Undo */
+#panel{max-height:min(48dvh,340px);box-sizing:border-box}
+#panelInfo{flex:0 0 auto;height:clamp(62px,13dvh,92px);max-height:none;min-height:62px;
+ overflow-y:auto;overscroll-behavior:contain;line-height:1.38}
+#btnUndoMove{min-height:42px;margin-top:6px;line-height:1.15;white-space:normal}
+#panelBtns{flex-wrap:wrap;gap:6px;margin-top:6px}
+#panelBtns .btn{flex:1 1 28%;min-width:0;min-height:42px;padding:5px 2px;font-size:12.5px;
+ line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+/* 4a) Prep footer: 2x2 on phones, one row of four on wide screens */
+#prepFoot{flex-wrap:wrap;gap:7px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#prepFoot .btn{flex:1 1 40%;min-width:0;min-height:48px;padding:7px 4px;font-size:14.5px;
+ line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+@media (min-width:560px){#prepFoot .btn{flex:1 1 0}}
+/* 4b) Duel skill card: old centre label never shows over the card;
+   speed/skip stay at the arena bottom, clear of the card */
+#duelSkill{display:none!important}
+#duelSkillCard{left:8px;right:8px;top:8px;width:auto;max-width:none;transform:none;
+ max-height:98px;box-sizing:border-box;padding:6px 10px 6px 6px;gap:8px}
+#duelSkillPortrait{flex:0 0 40px;width:40px;height:40px}
+#duelSkillName{font-size:15.5px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#duelSkillDesc{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#duelSpeed,#duelSkip{top:auto!important;bottom:8px!important;min-height:42px!important;
+ line-height:1.15;z-index:7}
+#duelSkip{right:8px!important;min-width:82px!important}
+#duelSpeed{right:98px!important;min-width:52px!important}
+/* 3) Class ceremony (cfx2 + legacy cfx): stack form -> title -> stats -> result
+   by viewport height so nothing overlaps on short screens */
+#cfx2Btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#cfx2Btns .btn{min-height:46px;padding:7px 4px;font-size:14px;line-height:1.2;
+ white-space:normal;overflow-wrap:anywhere}
+#cfx2Btns .btn.primary{grid-column:1/-1}
+#cfxBtns .btn{line-height:1.2}
+@media (max-height:700px){
+ #cfx2.done .cfx2Form{top:30px;width:132px}
+ #cfx2.done #cfx2Text{top:168px}
+ #cfx2.done #cfx2Title{font-size:23px;line-height:1.15;padding:0 40px}
+ #cfx2.done .cfx2Troop::after{display:none}
+ #cfx2.done #cfx2Sub{font-size:13px}
+ #cfx2.done #cfx2Stats{top:254px;bottom:auto;gap:5px}
+ #cfx2.done .cfx2Stat{padding:4px 9px;font-size:12.5px;line-height:1.25}
+ #cfx2.done #cfx2Sprite{top:104px;width:62px;height:62px}
+ #cfx2.done .cfx2Troop{top:112px;width:46px;height:54px}
+ #cfx2Result{max-height:calc(100% - 346px);overflow-y:auto;overscroll-behavior:contain;padding:9px 11px}
+ #cfx2Gain{font-size:13.5px;line-height:1.4}
+ .cfx2Form{top:74px;width:min(56vw,204px)}
+ #cfx2Text{top:292px}
+ #cfx2Title{font-size:27px}
+ #cfx2Sprite{top:226px}
+ .cfx2Troop{top:248px}
+ #cfx2Stats{bottom:64px}
+ #classFx.done .cfxForm{top:30px;width:124px}
+ #classFx.done #cfxText{top:160px}
+ #classFx.done #cfxStats{top:228px;bottom:auto}
+ #cfxResult{max-height:calc(100% - 318px);overflow-y:auto}
+}
+@media (max-height:560px){
+ #cfx2.done .cfx2Form{top:22px;width:108px}
+ #cfx2.done #cfx2Emblem{top:6px;width:40px;height:40px}
+ #cfx2.done #cfx2Text{top:136px}
+ #cfx2.done #cfx2Title{font-size:20px}
+ #cfx2.done #cfx2Sub{display:none}
+ #cfx2.done #cfx2Stats{top:214px}
+ #cfx2.done #cfx2Sprite{top:78px;width:52px;height:52px}
+ #cfx2.done .cfx2Troop{top:86px;width:40px;height:48px}
+ #cfx2Result{max-height:calc(100% - 262px)}
+ #cfx2Btns .btn{min-height:44px;font-size:13.5px}
+ .cfx2Form{top:56px;width:min(48vw,168px)}
+ #cfx2Plate{top:24px}
+ #cfx2Text{top:238px}
+ #cfx2Title{font-size:23px}
+ #cfx2Sprite{top:182px;width:72px;height:72px}
+ .cfx2Troop{top:202px;width:46px;height:54px}
+ #cfx2Stats{bottom:48px;gap:5px}
+ #classFx.done .cfxForm{top:22px;width:104px}
+ #classFx.done #cfxText{top:132px}
+ #classFx.done #cfxTitle{font-size:19px}
+ #classFx.done #cfxStats{top:182px;bottom:auto}
+ #cfxResult{max-height:calc(100% - 252px)}
+ #panel{max-height:52dvh}
+}
+</style>
 </body></html>
