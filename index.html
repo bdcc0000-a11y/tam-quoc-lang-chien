@@ -330,6 +330,22 @@ else sound.style.display='none';
 // PERF 2026-12-25: atlas base64 dung chung qua CSS var khai bao 1 lan.
 // Truoc day moi o linh/chan dung/icon nhung lai nguyen atlas (bang chuan bi
 // 6,7MB HTML) -> cham tuong dung 0,6-1,2s, battle bi quet DOM lien tuc.
+window.__spriteVer=0;
+window.__spriteRetry=(function(){var last=new WeakMap();
+ return function(img){if(!img)return;var now=performance.now();
+  if(now-(last.get(img)||0)<700)return;last.set(img,now);
+  var done=function(){window.__spriteVer++;
+   try{if(typeof GRADE_CACHE!=='undefined')for(var k in GRADE_CACHE)delete GRADE_CACHE[k];}catch(e){}
+   try{if(window.SpriteNormalizer&&SpriteNormalizer.clearCache)SpriteNormalizer.clearCache();}catch(e){}
+   try{_bigForceDraw=true;}catch(e){}
+   try{if(typeof drawMap==='function')drawMap();}catch(e){}};
+  if(img.decode)img.decode().then(done).catch(function(){setTimeout(done,350);});
+  else setTimeout(done,350);};})();
+window.__cellHasBody=function(cv){try{
+ var g=cv.getContext('2d',{willReadFrequently:true});
+ var d=g.getImageData(0,0,cv.width,cv.height).data;
+ for(var i=3;i<d.length;i+=16)if(d[i]>45)return true;
+ return false;}catch(e){return true;}};
 window.__bgVar=(function(){
  // Atlas lon (>4MB) khong luu thang data URI vao CSS var duoc (trinh duyet
  // tu choi im lang -> o sprite trang) nen doi sang blob URL ngan dung chung.
@@ -362,7 +378,7 @@ window.__bgVar=(function(){
   cbs.forEach(function(cb){try{cb(url);}catch(_){}});}
  function fail(e,uri){
   // Du phong cuoi: tra lai data URI goc (atlas nho van hien duoc).
-  e.state='ready';e.url=uri;stats.errors++;setVar(e,uri);e.cbs=[];}
+  e.state='ready';e.url=uri;stats.errors++;setVar(e,uri);var cbs=e.cbs;e.cbs=[];cbs.forEach(function(cb){try{cb(uri);}catch(_){}});}
  function convert(e,uri,done){
   var comma=uri.indexOf(',');
   if(comma<0){fail(e,uri);done();return;}
@@ -612,7 +628,9 @@ if(window.__bgVar&&__bgVar.prewarm){
  ['class_battle_sprites','class_portraits','portraits','sprites'].forEach(function(k){
   var u=ASSETS.assets[k];if(!u)return;
   __bgVar.prewarm(u,function(url){ASSETS.assets[k]=url;
-   if((k==='class_battle_sprites'||k==='class_portraits')&&IMG[k])IMG[k].src=url;});});}
+   if((k==='class_battle_sprites'||k==='class_portraits')&&IMG[k]){
+    IMG[k].addEventListener('load',function(){window.__spriteRetry(IMG[k]);},{once:true});
+    IMG[k].src=url;}});});}
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function portraitStyle(key,size){const i=PORTRAIT_KEYS.indexOf(key);
@@ -1316,7 +1334,9 @@ function gradedCell(img,sx,sy,sw,sh,tier,faction){if(!img||!img.complete||!img.n
  let c=GRADE_CACHE[key];
  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;
   const g=c.getContext('2d');g.filter=spriteFilter(faction,tier||0);
-  g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);GRADE_CACHE[key]=c;}
+  g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+  if(!window.__cellHasBody(c)){window.__spriteRetry(img);return null;}
+  GRADE_CACHE[key]=c;}
  return c;}
 function silhouetteCell(img,sx,sy,sw,sh){if(!img||!img.complete||!img.naturalWidth||sx+sw>img.naturalWidth||sy+sh>img.naturalHeight)return null;
  const key='sil'+(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
@@ -1325,7 +1345,9 @@ function silhouetteCell(img,sx,sy,sw,sh){if(!img||!img.complete||!img.naturalWid
  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;
   const g=c.getContext('2d');g.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
   g.globalCompositeOperation='source-in';g.fillStyle='#171208';
-  g.fillRect(0,0,sw,sh);GRADE_CACHE[key]=c;}
+  g.fillRect(0,0,sw,sh);
+  if(!window.__cellHasBody(c)){window.__spriteRetry(img);return null;}
+  GRADE_CACHE[key]=c;}
  return c;}
 function drawCellGraded(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
  // viền tối dày quanh sprite: silhouette lệch 8 hướng ~1,3px đích
@@ -5336,6 +5358,8 @@ if(GA){
  const swap=(name,src)=>{const im=new Image();GA_IMGS[name]=im;im.onload=()=>{IMG[name]=im;
    // Atlas thật thay atlas chờ: bỏ đệm ô cũ để không giữ ô trống/sai hàng.
    try{if(typeof GRADE_CACHE!=='undefined')for(const k in GRADE_CACHE)delete GRADE_CACHE[k];}catch(e){}
+   try{if(window.SpriteNormalizer&&SpriteNormalizer.clearCache)SpriteNormalizer.clearCache();}catch(e){}
+   window.__spriteVer=(window.__spriteVer||0)+1;
    try{window.__stageFogUntil=performance.now()+1200;if(typeof drawMap==='function')drawMap();}catch(e){}};im.src=src;};
  swap('portraits',GA.portraits);swap('sprites',GA.sprites);swap('battle_sprites',GA.battleSprites);
  if(window.__bgVar&&__bgVar.prewarm){
@@ -10881,6 +10905,7 @@ gradedCell=function(img,sx,sy,sw,sh,tier,faction){
   g.globalAlpha=1;g.globalCompositeOperation='source-atop';
   g.fillStyle=faction==='enemy'?'rgba(255,96,32,.20)':'rgba(24,190,170,.18)';
   g.fillRect(0,0,sw,sh);
+  if(!window.__cellHasBody(c)){window.__spriteRetry(img);return null;}
   GRADE_CACHE[key]=c;}
  return c;};
 drawCellGraded=function(ctx,img,sx,sy,sw,sh,dx,dy,dw,dh,tier,faction,gradeInfo,troopType){
@@ -11055,7 +11080,7 @@ drawMap=function(){
    (UI.selected?UI.selected.uid:0)+','+(UI.mode||'')+','+
    (UI.moveTiles?Object.keys(UI.moveTiles).length:0)+','+
    (UI.targets?UI.targets.length:0)+','+B().phase+','+B().turn+','+
-   (typeof floats!=='undefined'?floats.length:0)+','+(_sprReady?1:0);
+   (typeof floats!=='undefined'?floats.length:0)+','+(_sprReady?1:0)+','+(window.__spriteVer||0);
   for(const u of B().units)
    sig+='|'+u.uid+','+u.x+','+u.y+','+Math.round(u.rx*20)+','+
     Math.round(u.ry*20)+','+u.hp+','+(u.acted?1:0)+(u.dead?1:0);
@@ -17884,6 +17909,38 @@ drawMap=function(){
   ctx.restore();
    if(window.__DUAL_DRAW_OVERLAY)window.__DUAL_DRAW_OVERLAY(ctx,wrap,bounds);
   if(window.__TRI_DRAW_OVERLAY)window.__TRI_DRAW_OVERLAY(ctx,wrap,bounds);
+  // Map dem: lop khi quyen phu toi len than quan (mau sang noi hon than,
+  // nhin nhu chi thay thanh mau). Ve lai than + mau tren lop dem cho quan
+  // o vung da mo; vung chang khoa van bi suong che, khong lo quan.
+  if(r.theme==='night_raid'){
+   try{
+    const bb=B(),ch=curChapter();
+    const lockY=ch&&ch._triStage40x96?((bb._triStage||1)===1?64:(bb._triStage||1)===2?32:0)
+     :ch&&ch._dualStage40x64?((bb._dualStage||1)===1?32:0):0;
+    ctx.save();ctx.setTransform(sx,0,0,sy,0,0);ctx.translate(-camX,-camY);
+    const now=performance.now();
+    const vis=alive().filter(u=>u.y>=lockY).sort((a,b2)=>a.ry-b2.ry);
+    for(const u of vis){
+     const cx=(u.rx+0.5)*tile,cy=(u.ry+0.5)*tile;
+     if(cx<camX-tile*2||cy<camY-tile*2||cx>camX+wrap.clientWidth+tile*2||cy>camY+wrap.clientHeight+tile*2)continue;
+     const isClassGen=u.general&&u.classForm!==undefined;
+     const frame=u.moving?(((Math.floor(now/115)+u.uid)%2)?4:3):0;
+     const size=isClassGen?tile*1.84:(u.general?tile*1.24:tile*0.80);
+     ctx.globalAlpha=u.acted&&u.faction==='player'?0.85:1;
+     drawSprite(ctx,u.sprite,frame,cx,cy,
+      size*(u.gradeTier===2?1.09:u.gradeTier===1?1.05:1),
+      u.sprite==='zhangbao',isClassGen?{gen:u.genId,form:u.classForm}:null,
+      unitGrade(u),u.genId,u.general?null:u.type,u.faction,!!u.general);
+     ctx.globalAlpha=1;
+     const frac=Math.max(0,Math.min(1,u.hp/u.maxHp));
+     const bw=tile*0.64,bx0=cx-bw/2,by0=Math.min(H*tile-4,cy+tile*0.23);
+     ctx.fillStyle='rgba(10,12,6,.78)';ctx.fillRect(bx0-0.5,by0-0.5,bw+1,5);
+     ctx.fillStyle=frac>0.5?(u.faction==='player'?'#5ee07a':'#ff8a5c'):frac>0.25?'#ffc14d':'#ff5040';
+     ctx.fillRect(bx0,by0,bw*frac,4);
+    }
+    ctx.restore();
+   }catch(e){}
+  }
  }
 };
 // nut bat/tat luoi + quan tinh camera + minimap keo (giu UI cu)
@@ -20784,6 +20841,7 @@ function install(){
 }
 atlasImg.onload = function(){
   if (global.SpriteNormalizer && global.SpriteNormalizer.clearCache) global.SpriteNormalizer.clearCache();
+  if (global.__spriteRetry) global.__spriteRetry(atlasImg);
 };
 global.ClassSpritesRemastered = { VERSION, OIL_HEROES, UNIFIED_HEROES, PENDING_HEROES, ATLAS_URI, PATCH_MAP, CW, CH, ATLAS_COLS, ATLAS_ROWS, atlasImg, install };
 install();
@@ -21236,8 +21294,14 @@ function drawTier2Motes(ctx, genId, form, faction, now, seed, visH){
 
 // Clean a single sprite cell & measure its true torso-weighted body height + foot anchor
 function sanitizeAndMeasure(img, sx, sy, sw, sh, cacheKey){
-  if (CELL_CACHE.has(cacheKey)) return CELL_CACHE.get(cacheKey);
   if (!img || !img.complete || !img.naturalWidth) return null;
+  if (sx < 0 || sy < 0 || sx + sw > img.naturalWidth || sy + sh > img.naturalHeight){
+    if (window.__spriteRetry) window.__spriteRetry(img);
+    return null;
+  }
+  cacheKey = cacheKey + '|' + img.naturalWidth + 'x' + img.naturalHeight +
+    '|' + (img.src ? img.src.length : 0);
+  if (CELL_CACHE.has(cacheKey)) return CELL_CACHE.get(cacheKey);
 
   const cv = document.createElement('canvas');
   cv.width = sw; cv.height = sh;
@@ -21248,9 +21312,8 @@ function sanitizeAndMeasure(img, sx, sy, sw, sh, cacheKey){
   let imgData;
   try { imgData = ctx.getImageData(0, 0, sw, sh); }
   catch (e) {
-    const fallback = { canvas: cv, sw, sh, bodyH: sh * 0.72, footX: sw * 0.5, footY: sh * 0.94, cleanedPx: 0 };
-    CELL_CACHE.set(cacheKey, fallback);
-    return fallback;
+    if (window.__spriteRetry) window.__spriteRetry(img);
+    return null;
   }
 
   const d = imgData.data;
@@ -21279,9 +21342,11 @@ function sanitizeAndMeasure(img, sx, sy, sw, sh, cacheKey){
   }
 
   if (!comps.length){
-    const empty = { canvas: cv, sw, sh, bodyH: sh * 0.72, footX: sw * 0.5, footY: sh * 0.94, cleanedPx: 0 };
-    CELL_CACHE.set(cacheKey, empty);
-    return empty;
+    // O trong = atlas chua giai ma xong / bi Safari thu hoi bo nho giai ma.
+    // Khong dem o trong vinh vien: tra null de ve than du phong, tu giai
+    // ma lai va ve lai khi san sang.
+    if (window.__spriteRetry) window.__spriteRetry(img);
+    return null;
   }
 
   comps.sort((a, b) => b.px - a.px);
