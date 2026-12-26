@@ -33481,4 +33481,101 @@ window.__NO_REPLAY={curCleared:curCleared,advancePastCleared:advancePastCleared,
 })();
 </script>
 
+<script>
+// ===== TINA 2026-12-27: thua giữ Lv/EXP thật (người test báo vẫn mất) =====
+// Nguyên nhân sót: grantXp cộng EXP vào roster nhưng không tự lưu —
+// đóng game/thua đúng nhịp địch kết liễu là EXP vừa kiếm mất khi mở
+// lại; nút Tiếp tục chưa xử lý pha defeat nên rơi vào màn thoại.
+// Vá: lưu ngay khi cộng EXP (gộp trong 250ms + chốt khi ẩn/đóng trang),
+// Tiếp tục sau thua về thẳng chuẩn bị đi lại map, màn thua hiện rõ
+// Lv/EXP giữ lại + EXP còn thiếu lên cấp từng tướng ra trận.
+(function(){'use strict';
+function testActive(){try{return !!((window.__TEST_CHAPTER&&window.__TEST_CHAPTER.active)||
+ (typeof TESTMAP!=='undefined'&&TESTMAP));}catch(e){return false;}}
+function clone(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return null;}}
+var saveTimer=null,savePending=false;
+function flushSave(){savePending=false;
+ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+ if(testActive())return;
+ try{if(typeof save==='function')save();}catch(e){}}
+function saveSoon(){if(testActive())return;savePending=true;
+ if(saveTimer)return;
+ saveTimer=setTimeout(flushSave,250);}
+window.addEventListener('pagehide',function(){if(savePending)flushSave();});
+window.addEventListener('beforeunload',function(){if(savePending)flushSave();});
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='hidden'&&savePending)flushSave();});
+if(typeof grantXp==='function'){
+ var _grantXp=grantXp;
+ grantXp=function(gen,amt){
+  var r=_grantXp.apply(this,arguments);
+  if(!testActive()&&typeof G!=='undefined'&&G&&G.roster&&G.roster[gen]&&G.roster[gen].joined)
+   saveSoon();
+  return r;};}
+function need(lv){return lv>=30?0:45+12*(lv-1);}
+function keepLines(){
+ try{
+  var keys=(G.deploy&&G.deploy.length?G.deploy:Object.keys(G.roster||{}))
+   .filter(function(k){return G.roster[k]&&G.roster[k].joined;});
+  return keys.map(function(k){var r=G.roster[k];
+   var name=(typeof GENS!=='undefined'&&GENS[k]&&GENS[k].name)||k;
+   if(r.level>=30)return name+' Lv30 (MAX)';
+   return name+' Lv'+r.level+' · EXP '+(r.xp||0)+'/'+need(r.level)+
+    ' (còn '+(need(r.level)-(r.xp||0))+' lên Lv'+(r.level+1)+')';
+  }).join('<br>');
+ }catch(e){return '';}}
+function showKeepLines(){
+ var el=document.getElementById('resultStats');if(!el)return;
+ var old=document.getElementById('defeatKeepLv');if(old)old.remove();
+ var d=document.createElement('div');d.id='defeatKeepLv';
+ d.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #c9a44e;border-radius:8px;background:rgba(60,44,10,.45);line-height:1.55;text-align:left';
+ d.innerHTML='<b>⭐ Lv/EXP đã kiếm được giữ nguyên:</b><br>'+keepLines();
+ el.appendChild(d);}
+function mergePeak(roster,cls){
+ try{if(window.__REPLAY_PEAK&&window.__REPLAY_PEAK.mergePeak)
+  window.__REPLAY_PEAK.mergePeak(roster,cls);}catch(e){}}
+if(typeof finishBattle==='function'){
+ var _finish=finishBattle;
+ finishBattle=function(result){
+  var peakR=(typeof G!=='undefined'&&G)?clone(G.roster||{}):null;
+  var peakC=(typeof G!=='undefined'&&G)?clone(G.classState||{}):null;
+  var r=_finish.apply(this,arguments);
+  if(!testActive()&&typeof G!=='undefined'&&G&&G.phase==='defeat'){
+   mergePeak(peakR,peakC);showKeepLines();flushSave();}
+  return r;};}
+if(typeof nextAfterResult==='function'){
+ var _next=nextAfterResult;
+ nextAfterResult=function(){
+  var defeat=typeof G!=='undefined'&&G&&G.phase==='defeat'&&!testActive();
+  var peakR=defeat?clone(G.roster||{}):null;
+  var peakC=defeat?clone(G.classState||{}):null;
+  var r=_next.apply(this,arguments);
+  if(defeat){mergePeak(peakR,peakC);flushSave();}
+  return r;};}
+// Tiếp tục sau thua: về thẳng chuẩn bị đi lại chính map đó, giữ Lv/EXP.
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest?e.target.closest('#btnContinue'):null;
+ if(!t||testActive())return;
+ var phase=null;
+ try{var s=JSON.parse(localStorage.getItem('tqlc_tuyendai_v1')||'null');
+  phase=s&&s.phase;}catch(err){}
+ if(phase!=='defeat')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(err){}
+ try{if(typeof startMusic==='function')startMusic();}catch(err){}
+ if(typeof loadSave==='function'&&loadSave()&&typeof G!=='undefined'&&G){
+  if(typeof ensureRoster==='function')ensureRoster();
+  // thua khi chơi lại chương đã thắng: vẫn đi lại chính map đó
+  try{if(G.clearedMaps&&G.clearedMaps[(G.route||'common')+':'+(G.pos||1)])
+   G._replayWin=true;}catch(err){}
+  G.phase='prep';flushSave();
+  if(typeof showPrep==='function')showPrep();
+  try{if(typeof toast==='function')
+   toast('↻ Đi lại map này — Lv/EXP đã kiếm giữ nguyên');}catch(err){}
+ }
+},true);
+window.__DEFEAT_KEEP={flush:flushSave,lines:keepLines,show:showKeepLines};
+})();
+</script>
+
 </body></html>
