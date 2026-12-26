@@ -17522,11 +17522,8 @@ function addExitButton(){
 setInterval(()=>{addExitButton();
  const bar=document.getElementById('big5PrepBar');
  document.body.classList.toggle('auditPrep',!!(bar&&bar.classList.contains('on')));
- // Vàng chương 1 lúc chuẩn bị chốt 1300, lựa chọn intro tự bấm không cộng lén.
- try{if(bar&&bar.classList.contains('on')&&typeof G!=='undefined'&&G&&
-  (G.pos===1&&G.route==='common')&&hiredTroopCount()===0&&G.gold>1300&&!G._auditGoldCapped){
-  G.gold=1300;G._auditGoldCapped=1;save();
-  const el=document.getElementById('p5Gold');if(el)el.textContent='💰 1300';}}catch(e){}
+ // KHÔNG kẹp vàng ở chuẩn bị: vàng mở ván 1300, lựa chọn nhận lương
+ // thảo +200 phải giữ nguyên 1500 (bản cũ tự tụt về 1300 — lỗi thật).
 },1400);
 
 // ---------- xác nhận kết thúc lượt ----------
@@ -31623,14 +31620,34 @@ window.__ULT240={version:'ult240-2512',roster:ROSTER,peak:PEAK,families:FAM,
 'use strict';
 function lang(){try{return localStorage.getItem('tqlc_lang')||'vi';}catch(e){return 'vi';}}
 function L(vi,en,zh){var l=lang();return l==='en'?en:l==='zh'?zh:vi;}
-// Tải ván giữa chặng 2: khôi phục mục tiêu/theme chặng 2 (chapter object không lưu)
+// Tải ván giữa chặng: khôi phục mục tiêu/theme đúng chặng đang đánh
+// (chapter object không nằm trong save nên tải lại trang obj/theme về
+// chặng 1 — Map 7-2 Thục từng hiện mục tiêu 1/3 + ban ngày, lỗi thật).
 function restoreStage(){
  try{
   if(typeof G==='undefined'||!G||!G.battle)return;
   var ch=(typeof curChapter==='function')?curChapter():null;
-  if(ch&&ch._dualCfg&&G.battle._dualStage===2){
-   ch.obj=ch._dualCfg.obj2;ch._activeTheme=ch._dualCfg.stage2Theme;
+  if(!ch)return;
+  var obj=null,theme=null;
+  if(ch._triCfg){
+   var cfg=ch._triCfg,st=G.battle._triStage||1;
+   theme=cfg.themes[st-1];
+   obj=st===1?'[Chặng 1/3 · '+cfg.labels[0]+'] Phá phòng tuyến tiền duyên, hạ Boss Chặng 1 mở cửa vào chiến trường 3 phe!'
+     :st===2?'[Chặng 2/3 · '+cfg.labels[1]+'] TAM QUỐC HỖN CHIẾN! Lợi dụng '+cfg.thirdName+' tự đánh nhau, hạ Boss Chặng 2 mở cửa Hoàng Thành!'
+     :'[Chặng 3/3 · '+cfg.labels[2]+'] LIÊN HOÀN CÔNG THÀNH! Phá đột kích bọc hậu và hạ Boss Vô Song (F7) đoạt chiến thắng!';
+  }else if(ch._dualCfg){
+   var d2=G.battle._dualStage===2;
+   obj=d2?ch._dualCfg.obj2:ch._dualCfg.obj1;
+   theme=d2?ch._dualCfg.stage2Theme:ch._dualCfg.stage1Theme;
+  }
+  if(obj&&(ch.obj!==obj||ch._activeTheme!==theme)){
+   ch.obj=obj;ch._activeTheme=theme;
    if(typeof updateTop==='function')updateTop();
+   // Ép vẽ lại thật: chống nhấp nháy có thể bỏ qua khung này vì
+   // chữ ký khung không chứa theme, nền đêm sẽ không hiện.
+   window.__stageFogUntil=performance.now()+1600;
+   if(typeof drawMap==='function'){drawMap();
+    setTimeout(function(){try{drawMap();}catch(e){}},1000);}
   }
  }catch(e){}
 }
@@ -31639,7 +31656,7 @@ if(typeof loadSave==='function'&&!loadSave._wlAudit){
  var wrappedLoad=function(){var r=_load.apply(this,arguments);restoreStage();return r;};
  wrappedLoad._wlAudit=1;loadSave=wrappedLoad;
 }
-setInterval(restoreStage,1500);
+setInterval(restoreStage,500);
 // Thắng Map 5 Quần Hùng: vào màn kết tuyến luôn, không bắt chuyển chức tướng dự bị trước
 if(typeof nextAfterResult==='function'&&!nextAfterResult._wlAudit){
  var _next=nextAfterResult;
