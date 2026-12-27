@@ -30880,7 +30880,32 @@ function eligible(u){
  return isStageBoss(u)||levelOf(u)>=20;
 }
 function relicFor(u){return RELIC_OF[u.genId]||RELIC_POOL[0];}
-function randomRelic(){return RELIC_POOL[Math.floor(Math.random()*RELIC_POOL.length)];}
+// thần khí hóa điên chỉ rớt phe người chơi đang chơi (15 món/phe)
+function playerFaction(){
+ try{
+  var ch=(typeof curChapter==='function')?curChapter():null;
+  var r=(ch&&ch.route)||((typeof G!=='undefined'&&G)?G.route:null);
+  if(r==='shu'||r==='wei'||r==='wu'||r==='warlord')return r;
+ }catch(e){}
+ return 'shu'; // map chung 1-5 người chơi là Thục
+}
+function relicPoolFor(f){
+ var fo=(window.__TUYENDAI&&window.__TUYENDAI.factionOf)||null;
+ if(fo){
+  var pool=RELIC_POOL.filter(function(id){return fo[RELICS[id].owner]===f;});
+  if(pool.length)return pool;
+ }
+ var at={shu:0,wei:15,wu:30,warlord:45}[f]||0;
+ return RELIC_POOL.slice(at,at+15);
+}
+function factionName(f){
+ return f==='wei'?L('Tào Ngụy','Wei','曹魏'):f==='wu'?L('Đông Ngô','Wu','东吴'):
+  f==='warlord'?L('Quần Hùng','Warlords','群雄'):L('Thục Hán','Shu','蜀汉');
+}
+function randomRelic(){
+ var pool=relicPoolFor(playerFaction());
+ return pool[Math.floor(Math.random()*pool.length)];
+}
 function portraitCss(u){
  try{
   if(u.classForm!==undefined&&typeof classPortraitStyle==='function')
@@ -30932,9 +30957,10 @@ function showEnrage(u,relicId){
   setTimeout(function(){
    if(u._enraged&&!u.dead)u.hp=u.maxHp;
    var it=ITEMS[relicId];
-   sub.innerHTML=L('Biến to, hồi đầy <b>10/10 HP</b> · <b>+3 Công −2 Thủ</b><br>Hạ dạng điên: <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b> (chỉ đúng tướng chủ nhân đeo được)',
-     'Grows huge, restored to <b>10/10 HP</b> · <b>+3 AT −2 DF</b><br>Slay it: <b>50% chance to drop 1 random relic of 60</b> (owner only)',
-     '体型暴涨，恢复 <b>10/10 HP</b> · <b>+3 攻击 −2 防御</b><br>击杀后 <b>50% 随机掉落60件神器之一</b>（仅主人可装备）');
+   var pf=factionName(playerFaction());
+   sub.innerHTML=L('Biến to, hồi đầy <b>10/10 HP</b> · <b>+3 Công −2 Thủ</b><br>Hạ dạng điên: <b>50% rớt 1 trong 15 thần khí phe '+pf+'</b> (chỉ đúng tướng chủ nhân đeo được)',
+     'Grows huge, restored to <b>10/10 HP</b> · <b>+3 AT −2 DF</b><br>Slay it: <b>50% chance to drop 1 of the 15 '+pf+' relics</b> (owner only)',
+     '体型暴涨，恢复 <b>10/10 HP</b> · <b>+3 攻击 −2 防御</b><br>击杀后 <b>50% 掉落'+pf+'15件神器之一</b>（仅主人可装备）');
    tap.textContent=L('Chạm để tiếp tục','Tap to continue','点击继续');
    tap.style.opacity='1';
   },3400);
@@ -31110,15 +31136,16 @@ function injectDetail(){
   var it=ITEMS[u._relicId||relicFor(u)];
   var box=document.createElement('div');
   box.className='box';box.setAttribute('data-enrage','1');
+  var pf=factionName(playerFaction());
   box.innerHTML=u._enraged
    ?'🔥 <b>'+L('ĐANG HÓA ĐIÊN','ENRAGED','狂化中')+'</b><br>'+
-    L('Biến to, +3 Công −2 Thủ. Hạ được có <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b>, chỉ đúng tướng chủ nhân đeo được.',
-      'Huge, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 random relic of 60</b>, owner only.',
-      '体型暴涨，+3攻击 −2防御。击杀后<b>50%随机掉落60件神器之一</b>，仅主人可装备。')
+    L('Biến to, +3 Công −2 Thủ. Hạ được có <b>50% rớt 1 trong 15 thần khí phe '+pf+'</b>, chỉ đúng tướng chủ nhân đeo được.',
+      'Huge, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 of the 15 '+pf+' relics</b>, owner only.',
+      '体型暴涨，+3攻击 −2防御。击杀后<b>50%掉落'+pf+'15件神器之一</b>，仅主人可装备。')
    :'🔥 <b>'+L('Boss map cuối — 20% hóa điên khi gục','Final-map boss — 20% enrage on death','最终地图首领——倒下时20%狂化')+'</b><br>'+
-    L('Hóa điên: biến to, hồi đầy 10/10 HP, +3 Công −2 Thủ. Hạ dạng điên có <b>50% rớt ngẫu nhiên 1 trong 60 thần khí</b>, chỉ đúng tướng chủ nhân đeo được.',
-      'Enraged: huge, back to 10/10 HP, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 random relic of 60</b>, owner only.',
-      '狂化：体型暴涨，恢复10/10 HP，+3攻击 −2防御。击杀后<b>50%随机掉落60件神器之一</b>，仅主人可装备。');
+    L('Hóa điên: biến to, hồi đầy 10/10 HP, +3 Công −2 Thủ. Hạ dạng điên có <b>50% rớt 1 trong 15 thần khí phe '+pf+'</b>, chỉ đúng tướng chủ nhân đeo được.',
+      'Enraged: huge, back to 10/10 HP, +3 AT −2 DF. Slaying it has a <b>50% chance to drop 1 of the 15 '+pf+' relics</b>, owner only.',
+      '狂化：体型暴涨，恢复10/10 HP，+3攻击 −2防御。击杀后<b>50%掉落'+pf+'15件神器之一</b>，仅主人可装备。');
   stats.insertAdjacentElement('afterend',box);
  }catch(e){}
 }
@@ -31175,6 +31202,7 @@ document.addEventListener('click',function(ev){
 },true);
 window.__ENRAGE={relicIconSpan:relicIconSpan,RELIC_ATLAS:RELIC_ATLAS,eligible:eligible,relicFor:relicFor,mapNoOf:mapNoOf,
  force:function(){forceNext=true;},forceDrop:function(v){forceDrop=!!v;},
+ playerFaction:playerFaction,relicPoolFor:relicPoolFor,randomRelic:randomRelic,grantRelic:grantRelic,
  hide:hideEnrage,RELICS:RELICS,RELIC_OF:RELIC_OF,sanitizeRelics:sanitizeRelics};
 })();
 </script>
