@@ -30973,6 +30973,56 @@ function hideEnrage(){
  try{if(typeof drawMap==='function')drawMap();}catch(e){}
 }
 
+
+// ---------- thần khí trùng: +1 cấp, random +1 stat (TINA 2026-12-27) ----------
+var RELIC_STATS=['at','df','mp','move','aura'];
+function relicStatName(k){
+ return k==='at'?L('Công','ATK','攻击'):k==='df'?L('Thủ','DEF','防御'):
+  k==='mp'?L('MP','MP','MP'):k==='move'?L('Di chuyển','Move','移动'):
+  L('Vùng chỉ huy','Command range','指挥范围');
+}
+function relicPlusOf(id){
+ try{
+  if(typeof G==='undefined'||!G)return{lv:0,bonus:{}};
+  G.relicPlus=G.relicPlus||{};
+  var p=G.relicPlus[id];
+  if(!p||typeof p!=='object')return{lv:0,bonus:{}};
+  p.lv=Math.max(0,Math.floor(p.lv||0));
+  p.bonus=(p.bonus&&typeof p.bonus==='object')?p.bonus:{};
+  RELIC_STATS.forEach(function(k){p.bonus[k]=Math.max(0,Math.floor(p.bonus[k]||0));});
+  return p;
+ }catch(e){return{lv:0,bonus:{}};}
+}
+function syncRelicPlus(){
+ try{
+  if(typeof ITEMS!=='object')return;
+  RELIC_POOL.forEach(function(id){
+   var base=RELICS[id],it=ITEMS[id];if(!base||!it)return;
+   var p=relicPlusOf(id),parts=[];
+   RELIC_STATS.forEach(function(k){
+    it[k]=(base[k]||0)+(p.bonus[k]||0);
+    if(it[k])parts.push('+'+it[k]+' '+relicStatName(k));
+   });
+   it.name=base.name+(p.lv>0?' +'+p.lv:'');
+   it.desc=L('Thần khí','Relic','神器')+(p.lv>0?' +'+p.lv:'')+' · '+parts.join(' ')+
+    ' · '+L('chỉ '+base.ownerName+' đeo được','only '+base.ownerName+' can equip','仅'+base.ownerName+'可装备')+
+    (p.lv>0?' · '+L('đã cường hóa +'+p.lv+' (trùng rớt +1 cấp, random +1 stat)','enhanced +'+p.lv+' (duplicate: +1 level, random +1 stat)','已强化+'+p.lv+'（重复掉落+1级，随机+1属性）'):'');
+  });
+ }catch(e){}
+}
+function upgradeRelic(id){
+ var base=RELICS[id];
+ G.relicPlus=G.relicPlus||{};
+ if(!G.relicPlus[id]||typeof G.relicPlus[id]!=='object')G.relicPlus[id]={lv:0,bonus:{}};
+ var p=relicPlusOf(id);
+ var pool=RELIC_STATS.filter(function(k){return (base[k]||0)>0||k==='at'||k==='df';});
+ var stat=pool[Math.floor(Math.random()*pool.length)];
+ p.lv+=1;p.bonus[stat]=(p.bonus[stat]||0)+1;
+ syncRelicPlus();
+ return{lv:p.lv,stat:stat,bonus:p.bonus[stat]};
+}
+syncRelicPlus();setInterval(syncRelicPlus,1500);
+
 function grantRelic(u,forcedId){
  var id=forcedId||randomRelic(),it=ITEMS[id];
  try{
@@ -30983,9 +31033,12 @@ function grantRelic(u,forcedId){
    if((G.roster[k].equip||[]).indexOf(id)>=0){owned=true;break;}
   }
   if(owned){
-   G.gold=(G.gold||0)+800;
-   if(typeof toast==='function')toast(L('🏆 Rớt lại ','🏆 Duplicate relic ','🏆 重复神器 ')+
-    (it?it.name:id)+L(' — đổi thành 800 vàng',' — converted to 800 gold','——兑换800金'));
+   var up=upgradeRelic(id);
+   if(typeof toast==='function')toast(L('🏆 Thần khí trùng! ','🏆 Duplicate relic! ','🏆 重复神器！')+
+    (ITEMS[id]?ITEMS[id].name:id)+
+    L(' — lên +'+up.lv+', random +1 '+relicStatName(up.stat)+' (tổng +'+up.bonus+' từ cường hóa)',
+      ' — now +'+up.lv+', random +1 '+relicStatName(up.stat)+' (+'+up.bonus+' total from enhancement)',
+      '——升至+'+up.lv+'，随机+1'+relicStatName(up.stat)+'（强化共+'+up.bonus+'）'));
   }else{
    G.equipBag.push(id);
    if(typeof toast==='function')toast(L('🏆 THẦN KHÍ RỚT: ','🏆 RELIC DROPPED: ','🏆 神器掉落：')+
@@ -31203,7 +31256,8 @@ document.addEventListener('click',function(ev){
 window.__ENRAGE={relicIconSpan:relicIconSpan,RELIC_ATLAS:RELIC_ATLAS,eligible:eligible,relicFor:relicFor,mapNoOf:mapNoOf,
  force:function(){forceNext=true;},forceDrop:function(v){forceDrop=!!v;},
  playerFaction:playerFaction,relicPoolFor:relicPoolFor,randomRelic:randomRelic,grantRelic:grantRelic,
- hide:hideEnrage,RELICS:RELICS,RELIC_OF:RELIC_OF,sanitizeRelics:sanitizeRelics};
+ hide:hideEnrage,RELICS:RELICS,RELIC_OF:RELIC_OF,sanitizeRelics:sanitizeRelics,
+ relicPlusOf:relicPlusOf,syncRelicPlus:syncRelicPlus,upgradeRelic:upgradeRelic};
 })();
 </script>
 
