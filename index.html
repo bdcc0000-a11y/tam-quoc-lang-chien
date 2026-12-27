@@ -31006,7 +31006,8 @@ function syncRelicPlus(){
    it.name=base.name+(p.lv>0?' +'+p.lv:'');
    it.desc=L('Thần khí','Relic','神器')+(p.lv>0?' +'+p.lv:'')+' · '+parts.join(' ')+
     ' · '+L('chỉ '+base.ownerName+' đeo được','only '+base.ownerName+' can equip','仅'+base.ownerName+'可装备')+
-    (p.lv>0?' · '+L('đã cường hóa +'+p.lv+' (trùng rớt +1 cấp, random +1 stat)','enhanced +'+p.lv+' (duplicate: +1 level, random +1 stat)','已强化+'+p.lv+'（重复掉落+1级，随机+1属性）'):'');
+    (p.lv>0?' · '+L('đã cường hóa +'+p.lv+' (trùng rớt +1 cấp, random +1 stat)','enhanced +'+p.lv+' (duplicate: +1 level, random +1 stat)','已强化+'+p.lv+'（重复掉落+1级，随机+1属性）'):'')+
+     ((window.__RELIC_FX&&__RELIC_FX.fxTextGen(base.owner))?' · '+__RELIC_FX.fxTextGen(base.owner):'');
   });
  }catch(e){}
 }
@@ -33657,6 +33658,354 @@ document.addEventListener('click',function(e){
  }
 },true);
 window.__DEFEAT_KEEP={flush:flushSave,lines:keepLines,show:showKeepLines};
+})();
+</script>
+
+<script>
+// ===== HIỆU ỨNG THẦN KHÍ 60 MÓN (2026-12-27) =====
+// Mỗi món: 1 hiệu ứng chính + 1 hiệu ứng phụ theo chủ nhân/lore.
+// 33 họ cơ chế; chỉ chủ nhân đeo mới kích hoạt; địch không dùng.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var FAM={
+ allyAt:['Đồng minh kề bên +1 Công','Adjacent allies +1 AT','邻近友军攻击+1'],
+ allyDf:['Đồng minh kề bên +1 Thủ','Adjacent allies +1 DF','邻近友军防御+1'],
+ enemyDf:['Địch kề bên −1 Thủ','Adjacent enemies −1 DF','邻近敌人防御−1'],
+ regen:['Đầu lượt hồi 1 HP','Heal 1 HP at turn start','回合开始恢复1HP'],
+ mpRegen:['Đầu lượt hồi 1 MP','Restore 1 MP at turn start','回合开始恢复1MP'],
+ crit:['Chí mạng +6%','Critical chance +6%','暴击率+6%'],
+ execute:['Đánh địch ≤3 HP: +2 Công','+2 AT vs enemies at ≤3 HP','对HP≤3敌人攻击+2'],
+ knock:['Đòn thường 25% hất lùi địch 1 ô','Normal hits: 25% knockback 1 tile','普攻25%击退1格'],
+ lowHp:['Khi ≤4 HP: +2 Công','At ≤4 HP: +2 AT','HP≤4时攻击+2'],
+ dodge:['Né đòn thường +6%','Normal-attack dodge +6%','普攻闪避+6%'],
+ lifesteal:['Đòn thường 35% hồi 1 HP','Normal hits: 35% heal 1 HP','普攻35%恢复1HP'],
+ cd:['Giảm hồi chiêu skill 1 lượt (tối thiểu 1)','Skill cooldown −1 (minimum 1)','技能冷却−1（最低1）'],
+ skillResist:['Kháng skill +12%','Skill resistance +12%','技能抗性+12%'],
+ antiGeneral:['Đánh tướng địch +2 Công','+2 AT vs enemy generals','对敌将攻击+2'],
+ antiTroop:['Đánh lính địch +2 Công','+2 AT vs enemy troops','对敌军攻击+2'],
+ firstStrike:['Đòn thường đầu tiên mỗi trận +2 sát thương','First normal attack each battle +2 damage','每战首次普攻伤害+2'],
+ pierce:['Xuyên giáp: đòn thường vào tướng địch +1 sát thương','Armor pierce: +1 damage vs enemy generals','破甲：对敌将伤害+1'],
+ stun:['Đòn thường 20% làm địch chậm lượt sau','Normal hits: 20% slow next turn','普攻20%使敌人下回合减速'],
+ burn:['Đòn thường 25% gây cháy 2 lượt','Normal hits: 25% burn for 2 turns','普攻25%点燃2回合'],
+ skillDmg:['Skill gây +1 sát thương lên mục tiêu đầu','Skills deal +1 damage to first target','技能对首个目标伤害+1'],
+ debuffAt:['Đòn thường 25% giảm Công địch','Normal hits: 25% reduce enemy AT','普攻25%降低敌人攻击'],
+ defDown:['Đòn thường 25% phá 1 Thủ địch','Normal hits: 25% break 1 DF','普攻25%破防1点'],
+ mpKill:['Hạ địch hồi 1 MP','Defeating an enemy restores 1 MP','击败敌人恢复1MP'],
+ gold:['Hạ địch nhận +80 vàng','Defeating an enemy grants +80 gold','击败敌人获得80金'],
+ healAlly:['Hạ địch: đồng minh yếu nhất hồi 1 HP','On kill: weakest ally heals 1 HP','击杀时最弱友军恢复1HP'],
+ troopBuff:['Lính thân binh +1 Công +1 Thủ','Own troops +1 AT +1 DF','亲兵攻击+1防御+1'],
+ statusResist:['Kháng trạng thái xấu 40%','40% debuff resistance','40%抵抗负面状态'],
+ shield:['Khiên đầu trận chặn 2 sát thương đầu','Battle-start shield blocks first 2 damage','开局护盾抵挡首次2点伤害'],
+ reflect:['Bị đòn thường: phản 1 sát thương','Reflect 1 damage when hit by normal attacks','受普攻时反弹1点伤害'],
+ counter:['Đánh trả +1 sát thương','Counterattacks +1 damage','反击伤害+1'],
+ splash:['Đòn thường lan 1 sát thương sang địch kề mục tiêu','Normal hits splash 1 damage to an adjacent enemy','普攻溅射邻近敌人1点伤害'],
+ exp:['EXP nhận được +20%','EXP gained +20%','经验获得+20%'],
+ undying:['Mỗi trận 1 lần: đòn chí tử để lại 1 HP','Once per battle: survive a lethal hit at 1 HP','每战一次：致命伤害保留1HP']
+};
+// chủ nhân: [chính, phụ, tên hiệu ứng]
+var FX={
+ liubei:['allyAt','regen','Nhân Đức Hộ Quân'],guanyu:['crit','execute','Thanh Long Đoạn Hồn'],
+ zhangfei:['knock','lowHp','Hổ Gầm Phá Trận'],zhaoyun:['dodge','lifesteal','Thất Tiến Thất Xuất'],
+ zhugeliang:['cd','skillResist','Bát Quái Thần Cơ'],huangzhong:['crit','antiGeneral','Bách Bộ Xuyên Dương'],
+ machao:['firstStrike','knock','Tây Lương Thiết Kỵ'],weiyan:['pierce','stun','Tử Ngọ Kỳ Tập'],
+ pangtong:['burn','skillDmg','Phượng Sồ Hỏa Kế'],fazheng:['debuffAt','mpKill','Kỳ Mưu Đoạn Sách'],
+ jiangwei:['troopBuff','statusResist','Kỳ Lân Kế Thừa'],liaohua:['regen','shield','Tiên Phong Bền Bỉ'],
+ zhangbao_son:['lowHp','crit','Yến Nhân Huyết Mạch'],guanxing:['execute','splash','Thanh Long Kế Thế'],
+ chuthuong:['reflect','allyDf','Hộ Chủ Trung Can'],
+ caocao:['enemyDf','mpKill','Gian Hùng Áp Trận'],taonhan:['shield','allyDf','Bát Môn Kim Tỏa'],
+ hahoudon:['lowHp','lifesteal','Nuốt Mắt Cuồng Chiến'],xiahouyuan:['firstStrike','crit','Thiên Lý Thần Hành'],
+ zhangliao:['splash','knock','Tiêu Dao Phá Vạn'],xuhuang:['pierce','defDown','Trường Phủ Khai Sơn'],
+ zhanghe:['dodge','debuffAt','Xảo Biến Vô Hình'],guojia:['cd','exp','Quỷ Tài Đoản Mệnh'],
+ xunyu:['allyAt','mpRegen','Vương Tá An Dân'],simayi:['skillDmg','statusResist','Ẩn Nhẫn Phục Long'],
+ dianwei:['counter','reflect','Cổ Chi Ác Lai'],xuchu:['shield','stun','Hổ Si Trấn Chủ'],
+ taothuan:['troopBuff','firstStrike','Hổ Báo Kỵ Doanh'],yujin:['allyDf','statusResist','Nghiêm Quân Bất Động'],
+ yuejin:['antiTroop','exp','Tiên Đăng Đoạt Trại'],
+ sunquan:['allyAt','gold','Giang Đông Cơ Nghiệp'],sunce:['firstStrike','crit','Tiểu Bá Vương Oai'],
+ chudu:['burn','skillDmg','Hỏa Thiêu Xích Bích'],lusu:['mpRegen','healAlly','Tháp Thượng Liên Minh'],
+ lumeng:['pierce','dodge','Bạch Y Độ Giang'],luxun:['burn','debuffAt','Di Lăng Hỏa Trận'],
+ ganning:['splash','gold','Cẩm Phàm Dạ Tập'],taishici:['crit','antiGeneral','Thần Tiễn Vô Hư'],
+ huanggai:['lifesteal','burn','Khổ Nhục Hỏa Thuyền'],chengpu:['allyDf','reflect','Thiết Tích Trấn Giang'],
+ zhoutai:['undying','regen','Hộ Chủ Bất Diệt'],lingtong:['counter','dodge','Cẩm Phàm Thiếu Niên'],
+ dingfeng:['stun','firstStrike','Tuyết Dạ Đoạt Doanh'],sunshangxiang:['dodge','crit','Cung Yêu Kiêu Hùng'],
+ buzhi:['exp','allyAt','An Nam Định Quốc'],
+ lubu:['crit','splash','Nhân Trung Lữ Bố'],diaochan:['debuffAt','stun','Liên Hoàn Mỹ Nhân Kế'],
+ yuanshao:['allyAt','shield','Hà Bắc Môn Phiệt'],vienthuat:['gold','mpRegen','Ngọc Tỷ Xưng Đế'],
+ dongzhuo:['enemyDf','lifesteal','Thiên Ma Áp Thế'],huaxiong:['antiGeneral','knock','Tây Lương Kiêu Tướng'],
+ gongsunzan:['troopBuff','dodge','Bạch Mã Nghĩa Tòng'],madeng:['firstStrike','troopBuff','Hắc Phong Thiết Kỵ'],
+ hansui:['enemyDf','exp','Cửu Khúc Lão Mưu'],liubiao:['allyDf','healAlly','Kinh Châu An Bang'],
+ zhangjiao:['stun','skillDmg','Thái Bình Lôi Pháp'],zhangbao:['defDown','burn','Địa Công Thần Hỏa'],
+ zhangliang:['knock','mpRegen','Nhân Công Thần Phong'],kongrong:['healAlly','exp','Nhân Nghĩa Tụ Dân'],
+ taoqian:['regen','gold','Từ Châu Nhân Chính']
+};
+function famText(f){var t=FAM[f];return t?L(t[0],t[1],t[2]):f;}
+function fxOfGen(gen){return FX[gen]||null;}
+function fxTextGen(gen){var f=FX[gen];if(!f)return'';
+ return '✦ '+f[2]+': '+famText(f[0])+' · '+famText(f[1]);}
+function relicIdOf(gen){return 'relic_'+gen;}
+function wearing(u){
+ if(!u||!u.general||u.faction!=='player'||!FX[u.genId])return null;
+ try{
+  var eq=(u.equip&&u.equip.length)?u.equip:
+   ((typeof G!=='undefined'&&G.roster&&G.roster[u.genId])?G.roster[u.genId].equip||[]:[]);
+  return eq.indexOf(relicIdOf(u.genId))>=0?FX[u.genId]:null;
+ }catch(e){return null;}
+}
+function has(u,fam){var f=wearing(u);return !!f&&(f[0]===fam||f[1]===fam);}
+function units(){try{return (typeof B==='function'&&B()&&B().units)||[];}catch(e){return[];}}
+function aliveU(){return units().filter(function(u){return u&&!u.dead;});}
+function distU(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
+function floatFx(u,txt){try{if(u&&typeof addFloat==='function')
+ addFloat(u.x,u.y-0.7,'✦ '+txt,'#ffd873');}catch(e){}}
+function trigger(u){var f=wearing(u);if(f)floatFx(u,f[2]);}
+
+// ---- Công/Thủ hiệu dụng ----
+if(typeof effAt==='function'&&!effAt._relicFx){
+ var _effAt=effAt;
+ var wEffAt=function(u,foe){var v=_effAt(u,foe);try{
+  if(u&&foe){
+   if(has(u,'lowHp')&&u.hp<=4)v+=2;
+   if(has(u,'execute')&&foe.hp<=3)v+=2;
+   if(has(u,'antiGeneral')&&foe.general)v+=2;
+   if(has(u,'antiTroop')&&!foe.general)v+=2;
+  }
+  if(u&&!u.general){ // lính thân binh của chủ thần khí
+   var cmd=aliveU().find(function(t){return t.general&&t.genId===u.genId&&t.faction===u.faction;});
+   if(cmd&&has(cmd,'troopBuff'))v+=1;
+  }
+  if(u&&aliveU().some(function(t){return t!==u&&t.faction===u.faction&&distU(t,u)<=1&&has(t,'allyAt');}))v+=1;
+ }catch(e){}return v;};
+ wEffAt._relicFx=1;effAt=wEffAt;
+}
+if(typeof effDf==='function'&&!effDf._relicFx){
+ var _effDf=effDf;
+ var wEffDf=function(u,foe){var v=_effDf(u,foe);try{
+  if(u&&!u.general){
+   var cmd=aliveU().find(function(t){return t.general&&t.genId===u.genId&&t.faction===u.faction;});
+   if(cmd&&has(cmd,'troopBuff'))v+=1;
+  }
+  if(u&&aliveU().some(function(t){return t!==u&&t.faction===u.faction&&distU(t,u)<=1&&has(t,'allyDf');}))v+=1;
+  if(u&&aliveU().some(function(t){return t.faction!==u.faction&&distU(t,u)<=1&&has(t,'enemyDf');}))v-=1;
+ }catch(e){}return Math.max(0,v);};
+ wEffDf._relicFx=1;effDf=wEffDf;
+}
+// ---- chí mạng ----
+if(typeof dmgRange==='function'&&!dmgRange._relicFx){
+ var _dmgRange=dmgRange;
+ var wDmgRange=function(att,def,attHp,opts){var r=_dmgRange(att,def,attHp,opts);try{
+  if(r&&r.critP!==undefined&&has(att,'crit'))r.critP=Math.min(0.40,r.critP+0.06);
+ }catch(e){}return r;};
+ wDmgRange._relicFx=1;dmgRange=wDmgRange;
+}
+// ---- né / xuyên giáp / đòn đầu / đánh trả ----
+if(typeof rollForecast==='function'&&!rollForecast._relicFx){
+ var _roll=rollForecast;
+ var wRoll=function(f){var r=_roll(f);try{
+  var att=f&&(f.att||f.attacker),def=f&&(f.def||f.defender||f.target);
+  if(def&&r.dmg>0&&has(def,'dodge')&&Math.random()<0.06){
+   r.dmg=0;r.dodged=true;setTimeout(function(){floatFx(def,L('NÉ thần khí','Relic dodge','神器闪避'));},350);}
+  if(att&&r.counter>0&&has(att,'dodge')&&Math.random()<0.06){
+   r.counter=0;r.counterDodged=true;setTimeout(function(){floatFx(att,L('NÉ thần khí','Relic dodge','神器闪避'));},700);}
+  if(att&&def&&r.dmg>0&&has(att,'pierce')&&def.general){r.dmg+=1;f._relicPierce=1;}
+  if(att&&r.dmg>0&&has(att,'firstStrike')&&!att._relicFirstUsed){
+   att._relicFirstUsed=1;r.dmg+=2;f._relicFirst=1;}
+  if(def&&r.counter>0&&has(def,'counter'))r.counter+=1;
+ }catch(e){}return r;};
+ wRoll._relicFx=1;rollForecast=wRoll;
+}
+// ---- ngữ cảnh gây sát thương: khiên/bất diệt/kháng skill/hạ địch ----
+var ctx=null,guard=false;
+function onKill(caster,victim){
+ if(!caster||!caster.general||caster.dead)return;
+ if(has(caster,'mpKill')&&caster.mp!==undefined){
+  var old=caster.mp;caster.mp=Math.min(caster.maxMp||10,old+1);
+  if(caster.mp>old)floatFx(caster,'+1 MP');}
+ if(has(caster,'gold')){try{G.gold=(G.gold||0)+80;floatFx(caster,'+80 '+L('vàng','gold','金'));}catch(e){}}
+ if(has(caster,'healAlly')){
+  var weak=aliveU().filter(function(t){return t.faction===caster.faction&&t.hp<(t.maxHp||10);})
+   .sort(function(a,b){return a.hp-b.hp;})[0];
+  if(weak){weak.hp=Math.min(weak.maxHp||10,weak.hp+1);floatFx(weak,'+1 HP');}}
+}
+if(typeof dealDamage==='function'&&!dealDamage._relicFx){
+ var _deal=dealDamage;
+ var wDeal=function(u,dmg){
+  var wasDead=u&&u.dead,before=u?u.hp:0;
+  try{
+   if(u&&dmg>0&&!u.dead){
+    if(has(u,'shield')&&!u._relicShieldUsed){
+     var block=Math.min(2,dmg);u._relicShieldUsed=1;dmg-=block;
+     floatFx(u,L('khiên chặn ','shield blocks ','护盾抵挡')+block);}
+    if(ctx&&ctx.skill&&has(u,'skillResist')&&ctx.caster&&u.faction!==ctx.caster.faction)
+     dmg=Math.max(0,dmg-Math.floor(dmg*0.12)-(dmg>=4?1:0));
+    if(ctx&&ctx.skill&&ctx.caster&&has(ctx.caster,'skillDmg')&&!ctx._skillBonusUsed&&
+       u.faction!==ctx.caster.faction){ctx._skillBonusUsed=1;dmg+=1;trigger(ctx.caster);}
+    if(has(u,'undying')&&!u._relicUndyingUsed&&dmg>=u.hp){
+     u._relicUndyingUsed=1;dmg=u.hp-1;trigger(u);}
+   }
+  }catch(e){}
+  var r=_deal(u,dmg);
+  try{
+   if(ctx&&ctx.caster&&u&&!wasDead&&before>0&&u.dead&&u.faction!==ctx.caster.faction)
+    onKill(ctx.caster,u);
+  }catch(e){}
+  return r;
+ };
+ wDeal._relicFx=1;dealDamage=wDeal;
+}
+// ---- đòn thường: hiệu ứng trúng đòn + phản đòn ----
+function onHit(att,def,dmg){
+ if(!att||!def||dmg<=0||def.dead&&!has(att,'lifesteal'))return;
+ if(has(att,'lifesteal')&&Math.random()<0.35&&att.hp<(att.maxHp||10)){
+  att.hp=Math.min(att.maxHp||10,att.hp+1);floatFx(att,'+1 HP');}
+ if(def.dead)return;
+ if(has(att,'stun')&&Math.random()<0.20){
+  try{def._slowTurn=(typeof B==='function'&&B())?B().turn+1:99;}catch(e){}
+  floatFx(def,L('chậm lượt sau','slowed','减速'));}
+ if(has(att,'burn')&&Math.random()<0.25){def.burn=Math.max(def.burn||0,2);
+  floatFx(def,L('cháy','burn','燃烧'));}
+ if(has(att,'debuffAt')&&Math.random()<0.25){def.atkDown=Math.max(def.atkDown||0,1);
+  floatFx(def,L('giảm Công','AT down','攻击下降'));}
+ if(has(att,'defDown')&&Math.random()<0.25){def.defDown=Math.max(def.defDown||0,1);
+  floatFx(def,L('phá Thủ','DF break','破防'));}
+ if(has(att,'splash')){
+  var near=aliveU().find(function(t){return t!==def&&t.faction!==att.faction&&distU(t,def)<=1;});
+  if(near&&!guard){guard=true;try{dealDamage(near,1);}catch(e){}guard=false;
+   floatFx(near,L('lan −1','splash −1','溅射−1'));}}
+ if(has(att,'knock')&&Math.random()<0.25){
+  var dx=Math.sign(def.x-att.x),dy=Math.sign(def.y-att.y);
+  if(dx&&dy){if(Math.abs(def.x-att.x)>=Math.abs(def.y-att.y))dy=0;else dx=0;}
+  var nx=def.x+dx,ny=def.y+dy;
+  var occupied=aliveU().some(function(t){return t.x===nx&&t.y===ny;});
+  var terrain='.';try{terrain=MAP[ny][nx];}catch(e){}
+  if(!occupied&&terrain!=='#'&&terrain!=='~'&&nx>=0&&ny>=0){
+   def.x=nx;def.y=ny;def.rx=nx;def.ry=ny;floatFx(def,L('hất lùi','knockback','击退'));
+   try{if(typeof drawMap==='function')drawMap();}catch(e){}}}
+ if(has(def,'reflect')&&att&&!att.dead&&!guard){
+  guard=true;try{dealDamage(att,1);}catch(e){}guard=false;
+  floatFx(att,L('phản −1','reflect −1','反弹−1'));}
+}
+if(typeof playDuel==='function'&&!playDuel._relicFx){
+ var _duel=playDuel;
+ var wDuel=async function(att,def,f,skillName,skillOpts){
+  var prev=ctx;if(!skillOpts)ctx={caster:att,skill:false};
+  try{
+   var r=await _duel(att,def,f,skillName,skillOpts);
+   try{if(!skillOpts&&f){onHit(att,def,f.dmg||0);onHit(def,att,f.counter||0);
+    if(f._relicPierce)trigger(att);if(f._relicFirst)trigger(att);}}catch(e){}
+   return r;
+  }finally{ctx=prev;}
+ };
+ wDuel._relicFx=1;playDuel=wDuel;
+}
+// ---- skill: giảm hồi chiêu + kháng trạng thái ----
+function statusSnap(){var m={};aliveU().forEach(function(u){
+ m[u.uid]={u:u,atkDown:u.atkDown||0,defDown:u.defDown||0,burn:u.burn||0,
+  sil:u._silencedTurn||0,slow:u._slowTurn||0};});return m;}
+if(typeof castSkill==='function'&&!castSkill._relicFx){
+ var _cast=castSkill;
+ var wCast=async function(u,def,extra){
+  var beforeCd=u?Object.assign({},u._skillCd||{}):{},beforeMain=u?(u.cd||0):0;
+  var before=statusSnap(),prev=ctx;ctx={caster:u,skill:true};
+  try{
+   var r=await _cast(u,def,extra);
+   try{
+    Object.keys(before).forEach(function(uid){var s=before[uid],t=s.u;
+     if(!t||t.dead||!u||t.faction===u.faction||!has(t,'statusResist'))return;
+     var changed=(t.atkDown||0)>s.atkDown||(t.defDown||0)>s.defDown||
+      (t.burn||0)>s.burn||(t._silencedTurn||0)>s.sil||(t._slowTurn||0)>s.slow;
+     if(changed&&Math.random()<0.40){t.atkDown=s.atkDown;t.defDown=s.defDown;
+      t.burn=s.burn;t._silencedTurn=s.sil;t._slowTurn=s.slow;
+      floatFx(t,L('kháng trạng thái','debuff resisted','抵抗负面状态'));}});
+    if(u&&has(u,'cd')){var cut=false;
+     if(u._skillCd)Object.keys(u._skillCd).forEach(function(k){
+      if((u._skillCd[k]||0)>(beforeCd[k]||0)&&u._skillCd[k]>1){u._skillCd[k]--;cut=true;}});
+     if((u.cd||0)>beforeMain&&u.cd>1){u.cd--;cut=true;}
+     if(cut)floatFx(u,L('hồi chiêu −1','cooldown −1','冷却−1'));}
+   }catch(e){}
+   return r;
+  }finally{ctx=prev;}
+ };
+ wCast._relicFx=1;castSkill=wCast;
+}
+// ---- EXP +20% ----
+if(typeof grantXp==='function'&&!grantXp._relicFx){
+ var _xp=grantXp;
+ var wXp=function(gen,amt){
+  try{
+   var eq=(typeof G!=='undefined'&&G.roster&&G.roster[gen])?G.roster[gen].equip||[]:[];
+   if(FX[gen]&&(FX[gen][0]==='exp'||FX[gen][1]==='exp')&&eq.indexOf(relicIdOf(gen))>=0)
+    amt=Math.round(amt*1.2);
+  }catch(e){}
+  return _xp(gen,amt);
+ };
+ wXp._relicFx=1;grantXp=wXp;
+}
+// ---- đầu lượt: hồi HP/MP; reset cờ theo trận ----
+var lastTurnKey='';
+setInterval(function(){try{
+ if(document.hidden||typeof B!=='function'||!B()||!B().units)return;
+ var b=B(),key=(b.turn||0)+'/'+(b.phase||'')+'/'+(b.units.length||0);
+ if(b.phase!=='player'||key===lastTurnKey)return;
+ var first=lastTurnKey==='';lastTurnKey=key;
+ aliveU().forEach(function(u){
+  if(first||b.turn<=1){u._relicShieldUsed=0;u._relicUndyingUsed=0;u._relicFirstUsed=0;}
+  if(has(u,'regen')&&u.hp<(u.maxHp||10)){
+   u.hp=Math.min(u.maxHp||10,u.hp+1);floatFx(u,'+1 HP');}
+  if(has(u,'mpRegen')&&u.mp!==undefined&&u.mp<(u.maxMp||10)){
+   u.mp=Math.min(u.maxMp||10,u.mp+1);floatFx(u,'+1 MP');}
+ });
+}catch(e){}},700);
+// ---- hiện rõ: mô tả món + chi tiết tướng + thông báo rớt ----
+function paintDesc(){try{
+ if(typeof ITEMS!=='object')return;
+ Object.keys(FX).forEach(function(gen){
+  var it=ITEMS[relicIdOf(gen)];if(!it)return;
+  var txt=fxTextGen(gen);
+  if(String(it.desc||'').indexOf(FX[gen][2])<0)it.desc=String(it.desc||'')+' · '+txt;
+  it.relicFx=txt;
+ });
+}catch(e){}}
+paintDesc();setInterval(paintDesc,900);
+function paintDetail(){try{
+ var card=document.getElementById('talentCard');if(!card)return;
+ if(card.querySelector('[data-relic-fx]'))return;
+ var u=window.__TALENT&&window.__TALENT.curUnit;
+ if(!u||!u.general||!FX[u.genId])return;
+ var worn=!!wearing(u);
+ var box=document.createElement('div');box.className='box';
+ box.setAttribute('data-relic-fx','1');
+ box.innerHTML='🏆 <b>'+esc(L('Hiệu ứng thần khí','Relic effect','神器效果'))+'</b> '+
+  (worn?'<span style="color:#b7f28a">('+esc(L('đang kích hoạt','active','生效中'))+')</span>':
+   '<span style="color:#cbb78e">('+esc(L('đeo thần khí để kích hoạt','equip the relic to activate','装备神器后生效'))+')</span>')+
+  '<br>'+esc(fxTextGen(u.genId));
+ var stats=card.querySelector('.stats');
+ if(stats)stats.insertAdjacentElement('afterend',box);else card.appendChild(box);
+}catch(e){}}
+try{var card0=document.getElementById('talentCard');
+ if(card0)new MutationObserver(function(){paintDetail();})
+  .observe(card0,{childList:true,subtree:true});}catch(e){}
+if(typeof toast==='function'&&!toast._relicFx){
+ var _toast=toast;
+ var wToast=function(msg){try{
+  var s=String(msg||'');
+  if(s.indexOf('🏆')>=0&&typeof ITEMS==='object'){
+   var gen=Object.keys(FX).find(function(g){
+    var it=ITEMS[relicIdOf(g)];return it&&s.indexOf(it.name.replace(/ \+\d+$/,''))>=0;});
+   if(gen&&s.indexOf(FX[gen][2])<0)msg=s+' · '+fxTextGen(gen);
+  }}catch(e){}
+  return _toast(msg);};
+ wToast._relicFx=1;toast=wToast;
+}
+function audit(){
+ var fams={},combos={};
+ Object.keys(FX).forEach(function(g){fams[FX[g][0]]=1;fams[FX[g][1]]=1;
+  combos[FX[g][0]+'+'+FX[g][1]]=1;});
+ return{relics:Object.keys(FX).length,families:Object.keys(fams).length,
+  combos:Object.keys(combos).length,familyList:Object.keys(fams)};
+}
+window.__RELIC_FX={FX:FX,FAM:FAM,fxTextGen:fxTextGen,wearing:wearing,has:has,audit:audit};
 })();
 </script>
 
