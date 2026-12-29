@@ -35226,25 +35226,13 @@ function openPanel(){
   panel.addEventListener('click',function(e){if(e.target===panel)closePanel();});
  }
  var r=record();
- panel.innerHTML='<div style="width:100%;max-width:430px;max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#2a160d,#140d09);border:2px solid #e8b15a;border-radius:16px;padding:16px;box-shadow:0 14px 44px rgba(0,0,0,.7);color:#f7ead0">'+
-  '<h3 style="margin:0 0 4px;color:#ffd873;font-size:21px">🔥 '+L('THỬ THÁCH LỊCH SỬ','HISTORICAL CHALLENGES','历史挑战')+'</h3>'+
-  '<div style="color:#cbb78e;font-size:13px;line-height:1.45;margin-bottom:12px">'+
-   L('Trận đánh nổi tiếng đúng tiến trình lịch sử. Mọi tướng Lv30 dạng cuối, đeo sẵn thần khí. Không đụng tiến trình tuyến chính.',
-     'Famous battles following history. Every general Lv30 in final form with a relic. Campaign progress untouched.',
-     '依历史进程的名战。所有武将30级最终形态并装备神器。不影响主线进度。')+'</div>'+
+ panel.innerHTML='<div style="width:100%;max-width:430px;background:linear-gradient(180deg,#2a160d,#140d09);border:2px solid #e8b15a;border-radius:16px;padding:16px;box-shadow:0 14px 44px rgba(0,0,0,.7);color:#f7ead0">'+
+  '<h3 style="margin:0 0 12px;color:#ffd873;font-size:21px;text-align:center">🔥 '+L('THỬ THÁCH LỊCH SỬ','HISTORICAL CHALLENGES','历史挑战')+'</h3>'+
   '<div style="border:1.5px solid #ff8e4d;border-radius:12px;padding:12px;background:rgba(90,30,10,.35)">'+
-   '<div style="font-weight:900;font-size:17px;color:#ffe9b0">🔥 '+L('Xích Bích','Red Cliffs','赤壁')+' · HARD</div>'+
-   '<div style="font-size:13px;line-height:1.5;margin:6px 0">'+
-    L('Chỉ chọn 1 phe, đem đúng 6 tướng Lv30 thần khí (đổi đội hình ở màn chuẩn bị). Phe còn lại là đồng minh 🟢 xanh lá tự đánh. Địch 16 đạo tướng Tào qua 3 chặng + phục kích liên tục tối đa 9 đạo.',
-      'Pick one faction and field exactly 6 Lv30 relic generals (swap in prep). The other faction fights as green AI allies. Enemies: 16 Cao squads over 3 stages plus up to 9 ambush squads.',
-      '只选一方，带6名30级神器武将（准备界面可换）。另一方为绿色AI盟军。敌军3阶段16支曹军部队，另有最多9支伏兵。')+'</div>'+
-   '<div style="font-size:12.5px;color:#cbb78e">'+L('Đã thắng','Wins','已胜')+': <b>'+(r.wins||0)+'</b>'+
-    (r.bestTurns?' · '+L('Kỷ lục','Best','最佳')+': <b>'+r.bestTurns+' '+L('lượt','turns','回合')+'</b>':'')+
-    ' · '+L('Lượt vào trận','Attempts','尝试')+': <b>'+(r.attempts||0)+'</b></div>'+
-   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:10px;min-height:52px">🔴 '+L('Cầm quân NGÔ — 6 tướng, Chu Du chủ soái','Lead WU — 6 generals, Zhou Yu commands','率吴军——6将，周瑜主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Gia Cát Lượng, Quan Vũ, Chu Thương tự đánh; Trương Phi/Triệu Vân phục kích Hoa Dung','Green troops: Zhuge Liang, Guan Yu, Zhou Cang fight on their own; Zhang Fei/Zhao Yun ambush at Huarong','绿色部队：诸葛亮、关羽、周仓自动作战；张飞/赵云伏击华容')+'</small></button>'+
-   '<button class="btn primary" id="xbStartShu" style="width:100%;margin-top:8px;min-height:52px">🟢 '+L('Cầm quân THỤC — 6 tướng, Lưu Bị chủ soái','Lead SHU — 6 generals, Liu Bei commands','率蜀军——6将，刘备主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Chu Du, Lỗ Túc, Hoàng Cái tự đánh; Cam Ninh/Lữ Mông đổ bộ viện binh','Green troops: Zhou Yu, Lu Su, Huang Gai fight on their own; Gan Ning/Lu Meng land as reinforcements','绿色部队：周瑜、鲁肃、黄盖自动作战；甘宁/吕蒙登陆援军')+'</small></button></div>'+
-  '<div style="margin-top:10px;font-size:13px;color:#a68f68;line-height:1.6">'+
-   '🔒 '+L('Tam Anh Chiến Lữ Bố · Trường Bản · Quan Độ · Di Lăng — sắp mở','Three Heroes vs Lu Bu · Changban · Guandu · Yiling — coming soon','三英战吕布·长坂·官渡·夷陵——即将开放')+'</div>'+
+   '<div style="font-weight:900;font-size:19px;color:#ffe9b0;text-align:center">🔥 '+L('Xích Bích','Red Cliffs','赤壁')+' · HARD</div>'+
+   ((r.wins||r.bestTurns)?'<div style="font-size:12.5px;color:#cbb78e;text-align:center;margin-top:4px">'+L('Đã thắng','Wins','已胜')+': <b>'+(r.wins||0)+'</b>'+(r.bestTurns?' · '+L('Kỷ lục','Best','最佳')+': <b>'+r.bestTurns+' '+L('lượt','turns','回合')+'</b>':'')+'</div>':'')+
+   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:12px;min-height:52px;font-size:17px">🔴 '+L('NGÔ','WU','吴')+'</button>'+
+   '<button class="btn primary" id="xbStartShu" style="width:100%;margin-top:8px;min-height:52px;font-size:17px">🟢 '+L('THỤC','SHU','蜀')+'</button></div>'+
   '<button class="btn" id="xbClose" style="width:100%;margin-top:12px;min-height:44px">✕ '+L('Đóng','Close','关闭')+'</button></div>';
  panel.style.display='flex';panel.classList.add('on');
  panel.querySelector('#xbStartWu').onclick=function(){start('wu');};
