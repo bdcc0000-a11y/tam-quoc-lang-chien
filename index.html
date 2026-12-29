@@ -13410,7 +13410,7 @@ function renderDetail(){
       'có (+'+auraBonusOf(u)+')':'không')+'</b></span>'}
   </div>
   <div class="box">${u.general?
-    (eq!==null?'🎒 Trang bị: '+eq+'<br><small>Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.</small>':'🎒 Trang bị: chưa có')
+    (eq!==null?'🎒 Trang bị: '+eq+'<br><small>'+((typeof B==='function'&&B()&&!B().prep&&!B().over)?'🔒 Trong trận không tháo trang bị được — giữ nguyên đồ tới hết trận.':'Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.')+'</small>':'🎒 Trang bị: chưa có')
    :esc(TROOPS[u.type]?TROOPS[u.type].desc:'')+'<br>'+
     (typeof counterText==='function'?counterText(u.type):'')}
    ${status.length?'<br>Trạng thái: '+esc(status.join(' · ')):''}</div>`;
@@ -18394,7 +18394,7 @@ function dress(){
    box.innerHTML='<b>Trang bị</b>';
    box.appendChild(slots);
    box.insertAdjacentHTML('beforeend',
-    '<small>Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.</small>');
+    '<small>'+((typeof B==='function'&&B()&&!B().prep&&!B().over)?'🔒 Trong trận không tháo trang bị được — giữ nguyên đồ tới hết trận.':'Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại/đổi món.')+'</small>');
   });
   swapEmoji(card);
  }
@@ -34316,11 +34316,11 @@ var POOLS={
  wu:{lord:'chudu',
   pool:['chudu','huanggai','ganning','lumeng','luxun','lusu','chengpu','zhoutai','lingtong','dingfeng'],
   def:['chudu','huanggai','ganning','lumeng','luxun','lusu'],
-  ally:['zhugeliang','guanyu','liubei','zhangfei','zhaoyun','pangtong']},
+  ally:['zhugeliang','guanyu']},
  shu:{lord:'liubei',
   pool:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','pangtong','huangzhong','machao','weiyan','liaohua'],
   def:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','pangtong'],
-  ally:['chudu','lusu','huanggai','ganning','lumeng','luxun']}};
+  ally:['chudu','lusu','huanggai']}};
 var chosen='wu';
 var PLAYER=POOLS.wu.pool.slice(),RESERVE=[],ALLY=POOLS.wu.ally.slice();
 var PEAK={chudu:'BB',huanggai:'BB',ganning:'AB',lumeng:'AB',luxun:'AA',zhugeliang:'AA',liubei:'AA',guanyu:'AB',zhangfei:'BA',zhaoyun:'AB',lusu:'AA',chengpu:'BA',zhoutai:'BA',lingtong:'AB',dingfeng:'BA',pangtong:'AA',sunquan:'AA',huangzhong:'BA',machao:'AB',weiyan:'BA',liaohua:'AB'};
@@ -34328,7 +34328,7 @@ var active=false,snapshot=null,eventsDone={},sparePending=false;
 var ambushCount=0,nextAmbushTurn=2,ambushSide=0,pendingAmbushDlg=null;
 var AMBUSH_CAP=9,AMBUSH_LEADERS=['guojia','dianwei'];
 function lordId(){return POOLS[chosen].lord;}
-function allyLordId(){return chosen==='wu'?'liubei':'chudu';}
+function allyLordId(){return chosen==='wu'?'zhugeliang':'chudu';}
 var REC_KEY='tqlc_challenge_xichbich_v1';
 function record(){try{return JSON.parse(localStorage.getItem(REC_KEY)||'{}')||{};}catch(e){return{};}}
 function saveRecord(r){try{localStorage.setItem(REC_KEY,JSON.stringify(r));}catch(e){}}
@@ -34416,9 +34416,9 @@ try{
    D('chudu','Xích Bích cháy đỏ Trường Giang. Từ hôm nay, thiên hạ chia ba!',
      'Red Cliffs burns the Yangtze crimson. From today, the realm stands divided in three!',
      '赤壁烧红长江。自今日起，天下三分！')];
-  ch._scoutSign=L('Trinh sát HARD: phe mình 6 tướng, đồng minh xanh lá 6 tướng tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
-    'HARD scouts: your 6 generals plus 6 green AI allies vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
-    '困难斥候：己方6将加绿色AI盟军6将，迎战3阶段16支曹军30级神器部队，另有最多9支伏兵（郭嘉/典韦袭击我军与盟军，斥候提前报告）。阶段1保护黄盖、击败蔡瑁。阶段2火攻，击败张辽。阶段3华容：将曹操逼至HP≤3，关羽放行。己方主帅倒下即败！');
+  ch._scoutSign=L('Trinh sát HARD: phe mình 6 tướng, đồng minh xanh lá (chọn Thục: Chu Du/Lỗ Túc/Hoàng Cái; chọn Ngô: Gia Cát Lượng/Quan Vũ) tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
+    'HARD scouts: your 6 generals plus green AI allies (Shu pick: Zhou Yu/Lu Su/Huang Gai; Wu pick: Zhuge Liang/Guan Yu) vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
+    '困难斥候：己方6将加绿色AI盟军（选蜀：周瑜/鲁肃/黄盖；选吴：诸葛亮/关羽），迎战3阶段16支曹军30级神器部队，另有最多9支伏兵（郭嘉/典韦袭击我军与盟军，斥候提前报告）。阶段1保护黄盖、击败蔡瑁。阶段2火攻，击败张辽。阶段3华容：将曹操逼至HP≤3，关羽放行。己方主帅倒下即败！');
   delete ch._trapSign;
   chapters.push(ch);chapter=ch;
  }
@@ -34525,6 +34525,25 @@ try{
  }
 }catch(e){}
 
+// TINA 2026-12-29: trong trận không tháo đồ (tháo là không mặc lại được)
+try{
+ var inBattleNow=function(){try{var b=(typeof B==='function')?B():null;return !!(b&&!b.prep&&!b.over);}catch(e){return false;}};
+ document.addEventListener('click',function(ev){
+  var t=ev.target&&ev.target.closest?ev.target.closest('[data-unequip],[data-p5uneq],[data-unequip-detail]'):null;
+  if(t&&inBattleNow()){
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   try{toast(L('🔒 Trong trận không tháo trang bị được — giữ nguyên đồ tới hết trận','🔒 Equipment cannot be removed during battle — it stays on until the battle ends','🔒 战斗中不能卸下装备——保持到战斗结束'));}catch(e){}
+  }
+ },true);
+ setInterval(function(){
+  var lockNow=inBattleNow();
+  document.querySelectorAll('[data-unequip],[data-p5uneq],[data-unequip-detail]').forEach(function(b){
+   if(lockNow){if(!b.dataset._xbLock){b.dataset._xbLock='1';b.dataset._xbTxt=b.textContent;}
+    b.disabled=true;b.textContent='🔒';b.title=L('Trong trận không tháo được','Locked during battle','战斗中锁定');}
+   else if(b.dataset._xbLock){delete b.dataset._xbLock;b.disabled=false;b.textContent=b.dataset._xbTxt||'Tháo';}
+  });
+ },300);
+}catch(e){}
 function snapshotAll(){
  var ls={};
  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);ls[k]=localStorage.getItem(k);}}catch(e){}
@@ -34634,14 +34653,41 @@ function spawnAlly(){
     var tu=makeTroopUnit(id,'player',t,ts[0],ts[1]);
     tu._ally=1;tu.acted=true;b.units.push(tu);
    });
-   try{addFloat(u.x,u.y,'🟢 '+L('ĐỒNG MINH','ALLY','盟军'),'#5ee07a');}catch(e){}
   });
   try{toast('🟢 '+(chosen==='wu'
-    ?L('Đồng minh Thục (xanh lá) tự đánh cánh trái — anh không điều khiển được.','Shu allies (green) fight on the left on their own — you cannot command them.','蜀军盟军（绿色）在左翼自动作战——无法指挥。')
-    :L('Đồng minh Ngô (xanh lá) tự đánh cánh trái, giữ Hoàng Cái/hỏa công — anh không điều khiển được.','Wu allies (green) fight on the left and guard Huang Gai/the fire attack — you cannot command them.','吴军盟军（绿色）在左翼自动作战，保护黄盖/火攻——无法指挥。')));}catch(e){}
+    ?L('Gia Cát Lượng + Quan Vũ (xanh lá) tự đánh cánh trái — anh không điều khiển được.','Zhuge Liang + Guan Yu (green) fight on the left on their own — you cannot command them.','诸葛亮+关羽（绿色）在左翼自动作战——无法指挥。')
+    :L('Chu Du + Lỗ Túc + Hoàng Cái (xanh lá) tự đánh cánh trái, giữ hỏa công — anh không điều khiển được.','Zhou Yu + Lu Su + Huang Gai (green) fight on the left and guard the fire attack — you cannot command them.','周瑜+鲁肃+黄盖（绿色）在左翼自动作战，保护火攻——无法指挥。')));}catch(e){}
   try{if(typeof drawMap==='function')drawMap();}catch(e){}
   return n;
  }catch(e){console.error('xb spawnAlly',e);return 0;}
+}
+function spawnAllyReinforce(ids){
+ try{
+  var b=B();if(!b||b.over)return 0;
+  var pg=b.units.filter(function(u){return u.faction==='player'&&u.general&&!u.dead;});
+  var ay=pg.length?Math.round(pg.reduce(function(a,u){return a+u.y;},0)/pg.length):60;
+  var n=0;
+  ids.forEach(function(id,i){
+   if(b.units.some(function(u){return u.genId===id&&u.general&&!u.dead;}))return;
+   var g=GENS[id];if(!g)return;
+   var cs=(typeof genClassStats==='function')?genClassStats(id):{hp:10,at:14,df:10,move:5,radius:3,aura:1,mp:12,skill:g.skill,skillPow:0};
+   var form=(typeof classFormOf==='function')?classFormOf(id):6;
+   var spot=freeTileNear(b,7+i*4,ay);
+   var u=makeUnit({genId:id,name:g.name,title:(typeof formTitle==='function'?formTitle(id,form):g.title),
+    faction:'player',general:true,type:'gen',maxHp:cs.hp,at:cs.at,df:cs.df,move:cs.move,
+    minR:1,maxR:1,aura:cs.radius,auraBonus:cs.aura,skillName:cs.skill,skillPow:cs.skillPow,
+    cdCut:cs.cdCut||0,x:spot[0],y:spot[1],sprite:id,portrait:id,classForm:form});
+   u.mp=cs.mp;u.maxMp=cs.mp;u.level=30;u._ally=1;u._allyReinforce=1;u.acted=true;u.equip=['relic_'+id];
+   b.units.push(u);n++;
+   var types=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong']).slice(0,2);
+   types.forEach(function(t){var ts=freeTileNear(b,spot[0]+1,spot[1]+1);
+    var tu=makeTroopUnit(id,'player',t,ts[0],ts[1]);tu._ally=1;tu._allyReinforce=1;tu.acted=true;b.units.push(tu);});
+   try{addFloat(u.x,u.y,'🟢 '+g.name,'#5ee07a');}catch(e){}
+  });
+  if(n)try{toast('🟢 '+L('Quân xanh lá phục kích/viện binh tới!','Green ambush reinforcements arrive!','绿色伏兵/援军到了！'));}catch(e){}
+  try{if(typeof drawMap==='function')drawMap();}catch(e){}
+  return n;
+ }catch(e){console.error('xb ally reinforce',e);return 0;}
 }
 async function aiActAlly(u){
  if(!u||u.dead)return;
@@ -34697,7 +34743,7 @@ async function allyTurn(){
  var allies=alive().filter(function(u){return u._ally;});
  if(!allies.length)return;
  try{var pn=document.getElementById('panelName');
-  if(pn)pn.textContent='🟢 '+L('Đồng minh đang hành động…','Allies are acting…','盟军行动中…');}catch(e){}
+  if(pn)pn.textContent='🟢 '+L('Quân xanh lá đang hành động…','Green troops are acting…','绿色部队行动中…');}catch(e){}
  b.phase='enemy';try{if(typeof updateTop==='function')updateTop();}catch(e){}
  allies.forEach(function(u){u.acted=false;u.moved=false;});
  for(var i=0;i<allies.length;i++){
@@ -34794,7 +34840,7 @@ try{
    if(active&&u&&u._ally){
     try{UI.moveTiles=null;UI.targets=null;UI.forecast=null;UI.mode=null;
      if(typeof stashTiles!=='undefined')stashTiles=null;}catch(e){}
-    try{toast('🟢 '+L('Đồng minh tự đánh — không điều khiển được','Allies fight on their own — not under your command','盟军自动作战——无法指挥'));}catch(e){}
+    try{toast('🟢 '+L('Quân xanh lá tự đánh — không điều khiển được','Green troops fight on their own — not under your command','绿色部队自动作战——无法指挥'));}catch(e){}
    }
    return r;
   };
@@ -34837,19 +34883,6 @@ try{
    var isAlly=active&&genId&&ALLY.indexOf(genId)>=0&&faction==='player';
    var r=_drawSprite.call(this,ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,
      isAlly?'ally':faction,isGen);
-   if(isAlly&&isGen){
-    try{ctx.save();
-     ctx.font='bold '+Math.max(8,Math.round(size*0.105))+'px system-ui,sans-serif';
-     ctx.textAlign='center';
-     var label='🟢 '+L('ĐỒNG MINH','ALLY','盟军');
-     var w=ctx.measureText(label).width+8;
-     ctx.fillStyle='rgba(8,60,24,.88)';
-     ctx.beginPath();
-     if(ctx.roundRect)ctx.roundRect(cx-w/2,cy-size*0.74,w,12,6);else ctx.rect(cx-w/2,cy-size*0.74,w,12);
-     ctx.fill();ctx.strokeStyle='rgba(140,255,170,.95)';ctx.lineWidth=1;ctx.stroke();
-     ctx.fillStyle='#d8ffd8';ctx.fillText(label,cx,cy-size*0.74+9);
-     ctx.restore();}catch(e){}
-   }
    return r;
   };
   wrappedDraw._xb=1;drawSprite=wrappedDraw;
@@ -34977,9 +35010,9 @@ function tickEvents(){
     D('chudu','Thái Mạo giữ liên hoàn thuyền. Bảo vệ Hoàng lão tướng quân — hạ Thái Mạo, hỏa công mới thành!',
      'Cai Mao holds the chained ships. Protect old General Huang — defeat Cai Mao and the fire attack will succeed!',
      '蔡瑁守连环船。保护黄老将军——击败蔡瑁，火攻方成！'),
-    D(allyLordId(),'Đồng minh xanh lá giữ cánh trái tự đánh. Quân Tào còn phục kích liên tục — trinh sát sẽ báo, tối đa 9 đạo!',
-     'Green allies hold the left and fight on their own. Cao ambushes will keep coming — scouts will warn us, up to 9 squads!',
-     '绿色盟军守左翼自动作战。曹军伏兵不断——斥候会报告，最多9支！')]);
+    D(allyLordId(),'Quân xanh lá giữ cánh trái tự đánh. Quân Tào còn phục kích liên tục — trinh sát sẽ báo, tối đa 9 đạo!',
+     'Green troops hold the left and fight on their own. Cao ambushes will keep coming — scouts will warn us, up to 9 squads!',
+     '绿色部队守左翼自动作战。曹军伏兵不断——斥候会报告，最多9支！')]);
    return;
   }
   if(!eventsDone.wind&&st===1&&b.turn>=3&&b.phase==='player'){
@@ -34995,6 +35028,7 @@ function tickEvents(){
   if(!eventsDone.fire&&st>=2){
    eventsDone.fire=1;
    var hits=fireAttack();
+   if(chosen==='shu')spawnAllyReinforce(['ganning','lumeng']);
    showDialogue([
     D('huanggai','Thừa tướng, Hoàng Cái tới hàng đây… Lửa! Thuyền nào cũng là thuyền lửa, ha ha!',
      'Chancellor, Huang Gai comes to surrender… Fire! Every ship is a fire ship, ha ha!','丞相，黄盖来降……火！船船皆是火船，哈哈！'),
@@ -35010,6 +35044,7 @@ function tickEvents(){
   }
   if(!eventsDone.huarong&&st>=3&&b.phase==='player'){
    eventsDone.huarong=1;
+   if(chosen==='wu')spawnAllyReinforce(['zhangfei','zhaoyun']);
    showDialogue([
     D('caocao','Ha ha! Chu Du, Gia Cát Lượng — nếu là ta, đã mai phục ở Hoa Dung này rồi. Bọn chúng vô mưu!',
      'Ha ha! Zhou Yu, Zhuge Liang — were I you, I would ambush here at Huarong. They have no plan!',
@@ -35143,8 +35178,8 @@ function openPanel(){
    '<div style="font-size:12.5px;color:#cbb78e">'+L('Đã thắng','Wins','已胜')+': <b>'+(r.wins||0)+'</b>'+
     (r.bestTurns?' · '+L('Kỷ lục','Best','最佳')+': <b>'+r.bestTurns+' '+L('lượt','turns','回合')+'</b>':'')+
     ' · '+L('Lượt vào trận','Attempts','尝试')+': <b>'+(r.attempts||0)+'</b></div>'+
-   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:10px;min-height:52px">🔴 '+L('Cầm quân NGÔ — 6 tướng, Chu Du chủ soái','Lead WU — 6 generals, Zhou Yu commands','率吴军——6将，周瑜主帅')+'<br><small style="font-weight:600">🟢 '+L('Đồng minh Thục: Gia Cát Lượng, Quan Vũ + 4 tướng tự đánh','Shu allies: Zhuge Liang, Guan Yu + 4 generals fight on their own','蜀军盟军：诸葛亮、关羽等6将自动作战')+'</small></button>'+
-   '<button class="btn primary" id="xbStartShu" style="width:100%;margin-top:8px;min-height:52px">🟢 '+L('Cầm quân THỤC — 6 tướng, Lưu Bị chủ soái','Lead SHU — 6 generals, Liu Bei commands','率蜀军——6将，刘备主帅')+'<br><small style="font-weight:600">🟢 '+L('Đồng minh Ngô: Chu Du, Lỗ Túc, Hoàng Cái + 3 tướng — Hoàng Cái trá hàng hỏa công','Wu allies: Zhou Yu, Lu Su, Huang Gai + 3 generals — Huang Gai feigns surrender for the fire attack','吴军盟军：周瑜、鲁肃、黄盖等6将——黄盖诈降火攻')+'</small></button></div>'+
+   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:10px;min-height:52px">🔴 '+L('Cầm quân NGÔ — 6 tướng, Chu Du chủ soái','Lead WU — 6 generals, Zhou Yu commands','率吴军——6将，周瑜主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Gia Cát Lượng, Quan Vũ tự đánh; Trương Phi/Triệu Vân phục kích Hoa Dung','Green troops: Zhuge Liang, Guan Yu fight on their own; Zhang Fei/Zhao Yun ambush at Huarong','绿色部队：诸葛亮、关羽自动作战；张飞/赵云伏击华容')+'</small></button>'+
+   '<button class="btn primary" id="xbStartShu" style="width:100%;margin-top:8px;min-height:52px">🟢 '+L('Cầm quân THỤC — 6 tướng, Lưu Bị chủ soái','Lead SHU — 6 generals, Liu Bei commands','率蜀军——6将，刘备主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Chu Du, Lỗ Túc, Hoàng Cái tự đánh; Cam Ninh/Lữ Mông đổ bộ viện binh','Green troops: Zhou Yu, Lu Su, Huang Gai fight on their own; Gan Ning/Lu Meng land as reinforcements','绿色部队：周瑜、鲁肃、黄盖自动作战；甘宁/吕蒙登陆援军')+'</small></button></div>'+
   '<div style="margin-top:10px;font-size:13px;color:#a68f68;line-height:1.6">'+
    '🔒 '+L('Tam Anh Chiến Lữ Bố · Trường Bản · Quan Độ · Di Lăng — sắp mở','Three Heroes vs Lu Bu · Changban · Guandu · Yiling — coming soon','三英战吕布·长坂·官渡·夷陵——即将开放')+'</div>'+
   '<button class="btn" id="xbClose" style="width:100%;margin-top:12px;min-height:44px">✕ '+L('Đóng','Close','关闭')+'</button></div>';
@@ -35199,7 +35234,7 @@ window.__CHALLENGE={start:start,exit:exit,open:openPanel,chapter:chapter,
  get active(){return active;},sweepRelics:sweepRelics,record:record,
  get player(){return PLAYER.slice();},get ally(){return ALLY.slice();},
  get chosen(){return chosen;},get ambushCount(){return ambushCount;},
- spawnAlly:spawnAlly,spawnAmbushMaybe:spawnAmbushMaybe,
+ spawnAlly:spawnAlly,spawnAllyReinforce:spawnAllyReinforce,spawnAmbushMaybe:spawnAmbushMaybe,
  forceAmbush:function(){nextAmbushTurn=0;return spawnAmbushMaybe();}};
 })();
 </script>
