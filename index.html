@@ -34316,14 +34316,14 @@ var POOLS={
  wu:{lord:'chudu',
   pool:['chudu','huanggai','ganning','lumeng','luxun','lusu','chengpu','zhoutai','lingtong','dingfeng'],
   def:['chudu','huanggai','ganning','lumeng','luxun','lusu'],
-  ally:['zhugeliang','guanyu']},
+  ally:['zhugeliang','guanyu','chuthuong']},
  shu:{lord:'liubei',
   pool:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','pangtong','huangzhong','machao','weiyan','liaohua'],
   def:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','pangtong'],
   ally:['chudu','lusu','huanggai']}};
 var chosen='wu';
 var PLAYER=POOLS.wu.pool.slice(),RESERVE=[],ALLY=POOLS.wu.ally.slice();
-var PEAK={chudu:'BB',huanggai:'BB',ganning:'AB',lumeng:'AB',luxun:'AA',zhugeliang:'AA',liubei:'AA',guanyu:'AB',zhangfei:'BA',zhaoyun:'AB',lusu:'AA',chengpu:'BA',zhoutai:'BA',lingtong:'AB',dingfeng:'BA',pangtong:'AA',sunquan:'AA',huangzhong:'BA',machao:'AB',weiyan:'BA',liaohua:'AB'};
+var PEAK={chudu:'BB',huanggai:'BB',ganning:'AB',lumeng:'AB',luxun:'AA',zhugeliang:'AA',liubei:'AA',guanyu:'AB',zhangfei:'BA',zhaoyun:'AB',lusu:'AA',chengpu:'BA',zhoutai:'BA',lingtong:'AB',dingfeng:'BA',pangtong:'AA',chuthuong:'AA',sunquan:'AA',huangzhong:'BA',machao:'AB',weiyan:'BA',liaohua:'AB'};
 var active=false,snapshot=null,eventsDone={},sparePending=false;
 var ambushCount=0,nextAmbushTurn=2,ambushSide=0,pendingAmbushDlg=null;
 var AMBUSH_CAP=9,AMBUSH_LEADERS=['guojia','dianwei'];
@@ -34416,9 +34416,9 @@ try{
    D('chudu','Xích Bích cháy đỏ Trường Giang. Từ hôm nay, thiên hạ chia ba!',
      'Red Cliffs burns the Yangtze crimson. From today, the realm stands divided in three!',
      '赤壁烧红长江。自今日起，天下三分！')];
-  ch._scoutSign=L('Trinh sát HARD: phe mình 6 tướng, đồng minh xanh lá (chọn Thục: Chu Du/Lỗ Túc/Hoàng Cái; chọn Ngô: Gia Cát Lượng/Quan Vũ) tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
-    'HARD scouts: your 6 generals plus green AI allies (Shu pick: Zhou Yu/Lu Su/Huang Gai; Wu pick: Zhuge Liang/Guan Yu) vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
-    '困难斥候：己方6将加绿色AI盟军（选蜀：周瑜/鲁肃/黄盖；选吴：诸葛亮/关羽），迎战3阶段16支曹军30级神器部队，另有最多9支伏兵（郭嘉/典韦袭击我军与盟军，斥候提前报告）。阶段1保护黄盖、击败蔡瑁。阶段2火攻，击败张辽。阶段3华容：将曹操逼至HP≤3，关羽放行。己方主帅倒下即败！');
+  ch._scoutSign=L('Trinh sát HARD: phe mình 6 tướng, đồng minh xanh lá (chọn Thục: Chu Du/Lỗ Túc/Hoàng Cái; chọn Ngô: Gia Cát Lượng/Quan Vũ/Chu Thương) tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
+    'HARD scouts: your 6 generals plus green AI allies (Shu pick: Zhou Yu/Lu Su/Huang Gai; Wu pick: Zhuge Liang/Guan Yu/Zhou Cang) vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
+    '困难斥候：己方6将加绿色AI盟军（选蜀：周瑜/鲁肃/黄盖；选吴：诸葛亮/关羽/周仓），迎战3阶段16支曹军30级神器部队，另有最多9支伏兵（郭嘉/典韦袭击我军与盟军，斥候提前报告）。阶段1保护黄盖、击败蔡瑁。阶段2火攻，击败张辽。阶段3华容：将曹操逼至HP≤3，关羽放行。己方主帅倒下即败！');
   delete ch._trapSign;
   chapters.push(ch);chapter=ch;
  }
@@ -34661,7 +34661,7 @@ function spawnAlly(){
    });
   });
   try{toast('🟢 '+(chosen==='wu'
-    ?L('Gia Cát Lượng + Quan Vũ (xanh lá) tự đánh cánh trái — anh không điều khiển được.','Zhuge Liang + Guan Yu (green) fight on the left on their own — you cannot command them.','诸葛亮+关羽（绿色）在左翼自动作战——无法指挥。')
+    ?L('Gia Cát Lượng + Quan Vũ + Chu Thương (xanh lá) tự đánh cánh trái — anh không điều khiển được.','Zhuge Liang + Guan Yu + Zhou Cang (green) fight on the left on their own — you cannot command them.','诸葛亮+关羽+周仓（绿色）在左翼自动作战——无法指挥。')
     :L('Chu Du + Lỗ Túc + Hoàng Cái (xanh lá) tự đánh cánh trái, giữ hỏa công — anh không điều khiển được.','Zhou Yu + Lu Su + Huang Gai (green) fight on the left and guard the fire attack — you cannot command them.','周瑜+鲁肃+黄盖（绿色）在左翼自动作战，保护火攻——无法指挥。')));}catch(e){}
   try{if(typeof drawMap==='function')drawMap();}catch(e){}
   return n;
@@ -35241,7 +35241,7 @@ function openPanel(){
    '<div style="font-size:12.5px;color:#cbb78e">'+L('Đã thắng','Wins','已胜')+': <b>'+(r.wins||0)+'</b>'+
     (r.bestTurns?' · '+L('Kỷ lục','Best','最佳')+': <b>'+r.bestTurns+' '+L('lượt','turns','回合')+'</b>':'')+
     ' · '+L('Lượt vào trận','Attempts','尝试')+': <b>'+(r.attempts||0)+'</b></div>'+
-   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:10px;min-height:52px">🔴 '+L('Cầm quân NGÔ — 6 tướng, Chu Du chủ soái','Lead WU — 6 generals, Zhou Yu commands','率吴军——6将，周瑜主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Gia Cát Lượng, Quan Vũ tự đánh; Trương Phi/Triệu Vân phục kích Hoa Dung','Green troops: Zhuge Liang, Guan Yu fight on their own; Zhang Fei/Zhao Yun ambush at Huarong','绿色部队：诸葛亮、关羽自动作战；张飞/赵云伏击华容')+'</small></button>'+
+   '<button class="btn primary" id="xbStartWu" style="width:100%;margin-top:10px;min-height:52px">🔴 '+L('Cầm quân NGÔ — 6 tướng, Chu Du chủ soái','Lead WU — 6 generals, Zhou Yu commands','率吴军——6将，周瑜主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Gia Cát Lượng, Quan Vũ, Chu Thương tự đánh; Trương Phi/Triệu Vân phục kích Hoa Dung','Green troops: Zhuge Liang, Guan Yu, Zhou Cang fight on their own; Zhang Fei/Zhao Yun ambush at Huarong','绿色部队：诸葛亮、关羽、周仓自动作战；张飞/赵云伏击华容')+'</small></button>'+
    '<button class="btn primary" id="xbStartShu" style="width:100%;margin-top:8px;min-height:52px">🟢 '+L('Cầm quân THỤC — 6 tướng, Lưu Bị chủ soái','Lead SHU — 6 generals, Liu Bei commands','率蜀军——6将，刘备主帅')+'<br><small style="font-weight:600">🟢 '+L('Quân xanh lá: Chu Du, Lỗ Túc, Hoàng Cái tự đánh; Cam Ninh/Lữ Mông đổ bộ viện binh','Green troops: Zhou Yu, Lu Su, Huang Gai fight on their own; Gan Ning/Lu Meng land as reinforcements','绿色部队：周瑜、鲁肃、黄盖自动作战；甘宁/吕蒙登陆援军')+'</small></button></div>'+
   '<div style="margin-top:10px;font-size:13px;color:#a68f68;line-height:1.6">'+
    '🔒 '+L('Tam Anh Chiến Lữ Bố · Trường Bản · Quan Độ · Di Lăng — sắp mở','Three Heroes vs Lu Bu · Changban · Guandu · Yiling — coming soon','三英战吕布·长坂·官渡·夷陵——即将开放')+'</div>'+
