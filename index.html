@@ -34402,9 +34402,9 @@ try{
   ch.choice={q:L('Hoàng Cái xin dùng khổ nhục kế, trá hàng mang hỏa thuyền vào trại Tào.',
       'Huang Gai asks to feign surrender and sail fire ships into Cao Cao’s camp.',
       '黄盖请行苦肉计，诈降携火船入曹营。'),
-   opts:[{label:L('Đánh Hoàng Cái, trá hàng hỏa công','Beat Huang Gai; feign surrender'),
+   opts:[{label:L('Đánh Hoàng Cái, trá hàng hỏa công','Beat Huang Gai; feign surrender','打黄盖，诈降火攻'),
           desc:L('Hỏa công chặng 2 mạnh hơn, Hoàng Cái sẵn sàng xuất skill','Stronger stage-2 fire attack; Huang Gai’s skill ready','阶段2火攻更强，黄盖技能就绪'),fx:'xb_fire'},
-         {label:L('Giữ Hoàng Cái, thu quân lương','Keep Huang Gai back; take supplies'),
+         {label:L('Giữ Hoàng Cái, thu quân lương','Keep Huang Gai back; take supplies','保黄盖，收军粮'),
           desc:L('+2.000 vàng, hỏa công yếu hơn','+2,000 gold, weaker fire attack','+2000金，火攻较弱'),fx:'gold2000'}]};
   ch.end=[
    D('guanyu','Tào Thừa tướng… năm xưa Quan mỗ mang ơn không giết. Hôm nay Hoa Dung này, xin mở đường cho ngài đi.',
@@ -34493,7 +34493,12 @@ try{
    var r=_showPrep.apply(this,arguments);
    if(active){
     try{
+     var po=document.getElementById('prepObj');
+     if(po)po.innerHTML=L('🔥 <b>Xích Bích HARD</b> — đúng 6 tướng Lv30 thần khí, mỗi tướng tối đa <b>4 đội lính</b>. Chủ soái gục là thua; Hoàng Cái gục trước hỏa công cũng thua.',
+       '🔥 <b>Red Cliffs HARD</b> — exactly 6 Lv30 relic generals, up to <b>4 troop units</b> each. Lose if your commander falls, or Huang Gai falls before the fire attack.',
+       '🔥 <b>赤壁困难</b>——6名30级神器武将，每将最多<b>4支部队</b>。主帅倒下即败；火攻前黄盖倒下亦败。');
      PLAYER.forEach(function(id){
+      if(G.hires[id]&&G.hires[id].length>4)G.hires[id]=G.hires[id].slice(0,4);
       if(!G.hires[id]||!G.hires[id].length)
        G.hires[id]=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong','cung']).slice(0,3);
      });
@@ -34554,7 +34559,8 @@ function restoreAll(snap){
  try{
   var keys=[];for(var i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
   keys.forEach(function(k){if(!(k in snap.ls)&&k!==REC_KEY)localStorage.removeItem(k);});
-  Object.keys(snap.ls).forEach(function(k){localStorage.setItem(k,snap.ls[k]);});
+  // kỷ lục thử thách giữ nguyên giá trị mới, không khôi phục bản cũ
+  Object.keys(snap.ls).forEach(function(k){if(k!==REC_KEY)localStorage.setItem(k,snap.ls[k]);});
  }catch(e){}
  try{G=snap.g?JSON.parse(snap.g):null;}catch(e){}
 }
@@ -34647,7 +34653,7 @@ function spawnAlly(){
     cdCut:cs.cdCut||0,x:spot[0],y:spot[1],sprite:id,portrait:id,classForm:form});
    u.mp=cs.mp;u.maxMp=cs.mp;u.level=30;u._ally=1;u.acted=true;u.equip=['relic_'+id];
    b.units.push(u);n++;
-   var types=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong']).slice(0,2);
+   var types=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong','cung']).slice(0,3);
    types.forEach(function(t){
     var ts=freeTileNear(b,spot[0]+1,spot[1]+1);
     var tu=makeTroopUnit(id,'player',t,ts[0],ts[1]);
@@ -34679,7 +34685,7 @@ function spawnAllyReinforce(ids){
     cdCut:cs.cdCut||0,x:spot[0],y:spot[1],sprite:id,portrait:id,classForm:form});
    u.mp=cs.mp;u.maxMp=cs.mp;u.level=30;u._ally=1;u._allyReinforce=1;u.acted=true;u.equip=['relic_'+id];
    b.units.push(u);n++;
-   var types=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong']).slice(0,2);
+   var types=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong','cung']).slice(0,3);
    types.forEach(function(t){var ts=freeTileNear(b,spot[0]+1,spot[1]+1);
     var tu=makeTroopUnit(id,'player',t,ts[0],ts[1]);tu._ally=1;tu._allyReinforce=1;tu.acted=true;b.units.push(tu);});
    try{addFloat(u.x,u.y,'🟢 '+g.name,'#5ee07a');}catch(e){}
@@ -34710,7 +34716,14 @@ async function aiActAlly(u){
     var score=(inRange?1000:-d*10)+(10-t.hp)*6+(t.general?18:0);
     if(inRange&&typeof forecast==='function'){
      var f=forecast(Object.assign({},u,{x:nd.x,y:nd.y}),t);
-     score+=f.dmg*8-f.counter*5+(f.dmg>=t.hp?120:0);
+     score+=f.dmg*8-f.counter*9+(f.dmg>=t.hp?120:0);
+     if(u.general&&f.counter>=u.hp)score-=700;
+    }
+    if(u.general){
+     var exp=0;for(var j=0;j<foes.length;j++)
+      if(Math.abs(foes[j].x-nd.x)+Math.abs(foes[j].y-nd.y)<=3)exp++;
+     score-=exp*55;
+     if(u.hp<=4)score+=Math.min(6,d)*45;
     }
     if(score>bestScore){bestScore=score;best={n:nd,target:inRange?t:null};}
    }
@@ -34820,6 +34833,11 @@ try{
     spawnAlly();
     await allyTurn();
     if(B()&&B().over)return;
+    // Đồng minh tung skill trong pha 'enemy' làm lớp duel bật
+    // UI.turnBusy/UI.lock (tưởng đang giữa lượt địch thật); nếu không
+    // gỡ, lượt địch thật bị chặn trả về sớm và trận kẹt pha địch.
+    try{UI.turnBusy=false;UI.lock=false;
+     var _eb=document.getElementById('btnEndTurn');if(_eb)_eb.disabled=false;}catch(e){}
     spawnAmbushMaybe();
     var prevSpeed=null;
     try{if(typeof duelSpeed!=='undefined'&&duelSpeed<3){prevSpeed=duelSpeed;duelSpeed=3;}}catch(e){}
@@ -34880,7 +34898,8 @@ try{
  if(typeof drawSprite==='function'&&!drawSprite._xb){
   var _drawSprite=drawSprite;
   var wrappedDraw=function(ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,faction,isGen){
-   var isAlly=active&&genId&&ALLY.indexOf(genId)>=0&&faction==='player';
+   var reinforce=chosen==='shu'?['ganning','lumeng']:['zhangfei','zhaoyun'];
+   var isAlly=active&&genId&&(ALLY.indexOf(genId)>=0||reinforce.indexOf(genId)>=0)&&faction==='player';
    var r=_drawSprite.call(this,ctx,key,frame,cx,cy,size,flip,cls,grade,genId,troopType,
      isAlly?'ally':faction,isGen);
    return r;
@@ -34991,7 +35010,51 @@ function tickEvents(){
   if(typeof G==='undefined'||!G||typeof B!=='function'||!B()||B().over||B().prep)return;
   var b=B(),st=b._triStage||1;
   if(chapter)chapter.obj=stageObjective(st);
+  // banner chặng gốc ghi hỗn chiến 3 phe/Map 10 — thay đúng Xích Bích
+  var _bn=document.getElementById('triPhaseBanner');
+  if(_bn&&!_bn._xbFixed){_bn._xbFixed=1;
+   var _divs=_bn.querySelectorAll('div');
+   var _txt=st===2
+    ?[L('🔥 CHẶNG 2/3 — HỎA CÔNG 🔥','🔥 STAGE 2/3 — FIRE ATTACK 🔥','🔥 阶段2/3 — 火攻 🔥'),
+      L('HỎA THIÊU LIÊN HOÀN!','THE CHAINED SHIPS BURN!','火烧连环！'),
+      L('Thuyền lửa đốt liên hoàn, quân Tào hỗn loạn. Hạ Trương Liêu mở đường Hoa Dung! Toàn quân tiếp tế +4 HP.',
+        'Fire ships burn the chain; Cao’s army panics. Defeat Zhang Liao to open Huarong Road! Army resupplied +4 HP.',
+        '火船烧连环，曹军大乱。击败张辽打开华容道！全军补给+4 HP。')]
+    :[L('⚔ CHẶNG 3/3 — HOA DUNG ĐẠO ⚔','⚔ STAGE 3/3 — HUARONG ROAD ⚔','⚔ 阶段3/3 — 华容道 ⚔'),
+      L('TRUY KÍCH TÀO THÁO!','PURSUE CAO CAO!','追击曹操！'),
+      L('Ép Tào Tháo xuống ≤3 HP — Quan Vũ sẽ tha theo đúng sử. Toàn quân tiếp tế +5 HP.',
+        'Drive Cao Cao to ≤3 HP — Guan Yu will spare him, as history tells. Army resupplied +5 HP.',
+        '将曹操逼至HP≤3——关羽将依史放行。全军补给+5 HP。')];
+   // div lồng: [0] khung, [1] eyebrow, [2] title, [3] sub
+   if(_divs[1])_divs[1].textContent=_txt[0];
+   if(_divs[2])_divs[2].textContent=_txt[1];
+   if(_divs[3])_divs[3].textContent=_txt[2];
+  }
   spawnAlly();
+  // qua chặng: tàn quân chặng trước tan rã (hỏa công/Hoa Dung), phục kích vẫn ở lại;
+  // tiếp tế thêm 1 đội lính cho tướng còn sống thiếu quân — tránh hao mòn không đường thắng
+  if(st>(b._xbLastStage||1)){
+   b._xbLastStage=st;
+   var routed=0;
+   b.units.forEach(function(u){
+    if(!u.dead&&u.faction==='enemy'&&!u._ambush&&(u._triStageTag||1)<st){u.dead=true;routed++;}
+   });
+   var gens=b.units.filter(function(u){return !u.dead&&u.general&&u.faction==='player';});
+   gens.forEach(function(gu){
+    var troops=b.units.filter(function(u){return !u.dead&&!u.general&&u.faction==='player'&&u.genId===gu.genId;});
+    if(troops.length<3&&typeof makeTroopUnit==='function'){
+     var types=(typeof tdDefaultHires==='function'?tdDefaultHires(gu.genId):['bo']);
+     var spot=freeTileNear(b,gu.x,gu.y+1);
+     var tu=makeTroopUnit(gu.genId,'player',types[troops.length%types.length],spot[0],spot[1]);
+     if(gu._ally)tu._ally=1;
+     tu.acted=true;b.units.push(tu);
+    }
+   });
+   if(routed)try{toast(L('🔥 Tàn quân chặng trước tan rã rút lui! Tiếp tế thêm lính cho tướng còn sống.',
+     '🔥 The previous stage’s remnants rout! Living generals receive fresh troops.',
+     '🔥 前阶段残军溃退！存活武将获得补充部队。'));}catch(e){}
+   try{if(typeof drawMap==='function')drawMap();}catch(e){}
+  }
   if(b.phase==='player')b.units.forEach(function(u){if(u._ally)u.acted=true;});
   sweepRelics();
   if(pendingAmbushDlg&&b.phase==='player'&&eventsDone.start){
@@ -35188,8 +35251,100 @@ function openPanel(){
  panel.querySelector('#xbStartShu').onclick=function(){start('shu');};
  panel.querySelector('#xbClose').onclick=function(){closePanel();};
 }
+// banner chặng + tiêu đề trận đúng Xích Bích (không dùng chữ 3 phe/Map 10)
+try{
+ if(typeof startBattle==='function'&&!startBattle._xb){
+  var _startBattle=startBattle;
+  var wrappedStart=function(){
+   try{
+    if(active&&chosen==='wu'&&typeof G!=='undefined'&&G&&Array.isArray(G.deploy)&&
+       G.deploy.indexOf('huanggai')<0){
+     var idx=G.deploy.length-1;
+     while(idx>0&&G.deploy[idx]==='chudu')idx--;
+     if(idx>=0)G.deploy[idx]='huanggai';
+     toast(L('🔥 Hoàng Cái bắt buộc ra trận để hỏa công','🔥 Huang Gai must deploy for the fire attack','🔥 黄盖必须出战行火攻'));
+    }
+    if(active&&G&&G.hires)Object.keys(G.hires).forEach(function(id){
+     if(G.hires[id]&&G.hires[id].length>4)G.hires[id]=G.hires[id].slice(0,4);});
+   }catch(e){}
+   return _startBattle.apply(this,arguments);
+  };
+  wrappedStart._xb=1;startBattle=wrappedStart;
+ }
+ if(typeof showTriBanner==='function'&&!showTriBanner._xb){
+  var _banner=showTriBanner;
+  var wrappedBanner=function(eyebrow,title,sub,accent){
+   if(active){
+    var st=(typeof B==='function'&&B())?(B()._triStage||1):1;
+    if(st===2)return _banner(L('🔥 CHẶNG 2/3 — HỎA CÔNG 🔥','🔥 STAGE 2/3 — FIRE ATTACK 🔥','🔥 阶段2/3 — 火攻 🔥'),
+     L('HỎA THIÊU LIÊN HOÀN!','THE CHAINED SHIPS BURN!','火烧连环！'),
+     L('Thuyền lửa đốt liên hoàn, quân Tào hỗn loạn. Hạ Trương Liêu mở đường Hoa Dung! Toàn quân tiếp tế +4 HP.',
+       'Fire ships burn the chain; Cao’s army panics. Defeat Zhang Liao to open Huarong Road! Army resupplied +4 HP.',
+       '火船烧连环，曹军大乱。击败张辽打开华容道！全军补给+4 HP。'),'#ff8e4d');
+    if(st>=3)return _banner(L('⚔ CHẶNG 3/3 — HOA DUNG ĐẠO ⚔','⚔ STAGE 3/3 — HUARONG ROAD ⚔','⚔ 阶段3/3 — 华容道 ⚔'),
+     L('TRUY KÍCH TÀO THÁO!','PURSUE CAO CAO!','追击曹操！'),
+     L('Ép Tào Tháo xuống ≤3 HP — Quan Vũ sẽ tha theo đúng sử. Toàn quân tiếp tế +5 HP.',
+       'Drive Cao Cao to ≤3 HP — Guan Yu will spare him, as history tells. Army resupplied +5 HP.',
+       '将曹操逼至HP≤3——关羽将依史放行。全军补给+5 HP。'),'#ff8e4d');
+   }
+   return _banner.apply(this,arguments);
+  };
+  wrappedBanner._xb=1;showTriBanner=wrappedBanner;
+ }
+ if(typeof updateTop==='function'&&!updateTop._xb){
+  var _updateTop=updateTop;
+  var wrappedTop=function(){
+   var r=_updateTop.apply(this,arguments);
+   try{
+    if(active&&typeof B==='function'&&B()){
+     var el=document.getElementById('battleTitle');
+     if(el){var st=B()._triStage||1;
+      el.textContent=L('Xích Bích','Red Cliffs','赤壁')+' · '+
+       (chapter?chapter._triCfg.labels[st-1]:'')+' · '+
+       L('Lượt','Turn','回合')+' '+B().turn+'/70';}
+    }
+   }catch(e){}
+   return r;
+  };
+  wrappedTop._xb=1;updateTop=wrappedTop;
+ }
+ // địch/đồng minh đi nhanh trong thử thách dày quân (không diễn 185ms/ô)
+ if(typeof animateMove==='function'&&!animateMove._xb){
+  var _animateMove=animateMove;
+  var wrappedMove=async function(u,path){
+   if(active&&u&&(u.faction==='enemy'||u._ally)&&path&&path.length>1){
+    u.moving=true;
+    for(var i=1;i<path.length;i++){
+     var a=path[i-1],b2=path[i],t0=performance.now();
+     while(performance.now()-t0<45){
+      var p=(performance.now()-t0)/45;
+      u.rx=a.x+(b2.x-a.x)*p;u.ry=a.y+(b2.y-a.y)*p;
+      await new Promise(function(r){setTimeout(r,16);});
+     }
+     u.rx=b2.x;u.ry=b2.y;
+    }
+    var last=path[path.length-1];
+    u.x=last.x;u.y=last.y;u.rx=u.x;u.ry=u.y;u.moving=false;
+    return;
+   }
+   return _animateMove.apply(this,arguments);
+  };
+  wrappedMove._xb=1;animateMove=wrappedMove;
+ }
+}catch(e){}
 function renderButton(){
  try{
+  // chọn Ngô: Hoàng Cái bắt buộc ra trận (gục trước hỏa công là thua,
+  // tháo khỏi đội là thua ngay khi vào trận)
+  if(active&&chosen==='wu'&&typeof G!=='undefined'&&G&&G.phase==='prep'&&
+     Array.isArray(G.deploy)&&G.deploy.indexOf('huanggai')<0){
+   var idx=G.deploy.length-1;
+   while(idx>0&&G.deploy[idx]==='chudu')idx--;
+   if(idx>=0){G.deploy[idx]='huanggai';
+    try{toast(L('🔥 Hoàng Cái bắt buộc ra trận để hỏa công','🔥 Huang Gai must deploy for the fire attack','🔥 黄盖必须出战行火攻'));}catch(e){}
+    try{if(typeof renderPrep==='function')renderPrep();}catch(e){}
+   }
+  }
   var host=document.getElementById('titleBtns');if(!host)return;
   var btn=document.getElementById('btnChallenge');
   if(!btn){
