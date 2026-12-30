@@ -34562,9 +34562,9 @@ function restoreAll(snap){
  if(!snap)return;
  try{
   var keys=[];for(var i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
-  keys.forEach(function(k){if(!(k in snap.ls)&&k!==REC_KEY)localStorage.removeItem(k);});
+  keys.forEach(function(k){if(!(k in snap.ls)&&k!==REC_KEY&&k!=='tqlc_challenge_xichbich_save_v2')localStorage.removeItem(k);});
   // kỷ lục thử thách giữ nguyên giá trị mới, không khôi phục bản cũ
-  Object.keys(snap.ls).forEach(function(k){if(k!==REC_KEY)localStorage.setItem(k,snap.ls[k]);});
+  Object.keys(snap.ls).forEach(function(k){if(k!==REC_KEY&&k!=='tqlc_challenge_xichbich_save_v2')localStorage.setItem(k,snap.ls[k]);});
  }catch(e){}
  try{G=snap.g?JSON.parse(snap.g):null;}catch(e){}
 }
@@ -35419,7 +35419,14 @@ css.textContent=
 '#talentCard .eqCleanFx{color:#b7f28a;font-size:12px;line-height:1.4;margin-top:2px}'+
 '#talentCard .eqCleanEmpty{color:#a8946e;font-size:12px;padding:5px 2px}'+
 '#talentCard .eqCleanLock{color:#cbb78e;font-size:11.5px;margin-top:6px}'+
-'#talentCard .eqCleanUneq{flex:0 0 auto;background:#3a2c10;color:#ffd873;border:1px solid #c9a24d;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:700;min-height:36px}';
+'#talentCard .eqCleanUneq{flex:0 0 auto;background:#3a2c10;color:#ffd873;border:1px solid #c9a24d;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:700;min-height:36px}'+
+'#talentCard .eqSlots3{display:flex;gap:10px;margin-top:8px}'+
+'#talentCard .eqSlot3{flex:0 0 58px;width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-size:28px;background:radial-gradient(circle at 50% 30%,#2a1e12,#120c08 85%);border:2px solid rgba(212,168,84,.7);border-radius:10px;color:#cbb78e;cursor:pointer;padding:0}'+
+'#talentCard .eqSlot3.empty{border-style:dashed;opacity:.75;font-size:24px}'+
+'#talentCard .eqSlot3.sel{border-color:#ffd873;box-shadow:0 0 0 2px #ffd873 inset,0 0 10px rgba(255,216,115,.5)}'+
+'#talentCard .eqSlot3 img{width:50px;height:50px;object-fit:contain;pointer-events:none}'+
+'#talentCard .eqSlotDetail{margin-top:8px;padding:8px 10px;border:1px solid rgba(200,155,75,.35);border-radius:9px;background:rgba(0,0,0,.25)}'+
+'#talentCard .eqBagBtn{display:flex;width:100%;align-items:center;gap:8px;margin-top:6px;background:#3a2c10;color:#ffe9b0;border:1px solid #c9a24d;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:700;min-height:44px;text-align:left}';
 document.head.appendChild(css);
 
 function inBattle(){try{var b=(typeof B==='function')?B():null;return !!(b&&!b.prep&&!b.over);}catch(e){return false;}}
@@ -35445,7 +35452,7 @@ function clean(){
   if(!u||!u.general)return;
   var ids=equipIds(u);
   var battle=inBattle();
-  var sig=u.genId+'|'+u.faction+'|'+ids.join(',')+'|'+lang()+'|'+(battle?1:0);
+  var sig=u.genId+'|'+u.faction+'|'+ids.join(',')+'|'+lang()+'|'+(battle?1:0)+'|'+((window.__eqSlotSel&&window.__eqSlotSel.gen===u.genId)?window.__eqSlotSel.idx:-1)+'|'+(((typeof G!=='undefined'&&G.equipBag)||[]).join(','));
   var existing=card.querySelector('[data-equip-clean]');
   // các khối trang bị/hiệu ứng cũ do nhiều lớp vá dựng
   var olds=[].slice.call(card.querySelectorAll('.box')).filter(function(b){
@@ -35465,50 +35472,72 @@ function clean(){
 
   var box=document.createElement('div');
   box.className='box';box.setAttribute('data-equip-clean','1');box.dataset.sig=sig;box.dataset.ancEquip='1';
+  // TINA 2026-12-30: 3 ô trang bị như cũ, chỉ hiện icon; bấm ô mới xem
+  // chi tiết món đó. Thần khí mặc ô nào cũng được, 2 ô kia đồ thường.
+  var sel=(window.__eqSlotSel&&window.__eqSlotSel.gen===u.genId)?window.__eqSlotSel.idx:-1;
   var html='<b>🎒 '+esc(L('Trang bị','Equipment','装备'))+'</b> '+
-   '<span style="color:#cbb78e">('+ids.length+'/3)</span>';
-  if(!ids.length){
-   html+='<div class="eqCleanEmpty">'+esc(L('Chưa đeo món nào — 3 ô trống.',
-    'Nothing equipped — 3 empty slots.','未装备任何物品——3个空槽。'))+'</div>';
+   '<span style="color:#cbb78e">('+ids.length+'/3)</span>'+
+   '<div class="eqSlots3">';
+  for(var si=0;si<3;si++){
+   var sid=ids[si],sit=sid?((typeof ITEMS==='object')?ITEMS[sid]:null):null;
+   html+='<button class="eqSlot3'+(sit?'':' empty')+(sel===si?' sel':'')+
+    '" data-eq-slot="'+si+'" data-eq-id="'+esc(sid||'')+'" aria-label="'+
+    esc(sit?sit.name:L('Ô trống','Empty slot','空槽'))+'">'+
+    (sit?'<span data-eq-ico="'+esc(sid)+'">'+esc(sit.icon||'🎒')+'</span>':'+')+'</button>';
   }
-  ids.forEach(function(id){
-   var it=(typeof ITEMS==='object')?ITEMS[id]:null;if(!it)return;
-   var isRelic=!!it.owner;
-   var fx='';
-   if(isRelic&&window.__RELIC_FX&&__RELIC_FX.fxTextGen(it.owner)){
-    fx='<div class="eqCleanFx">🏆 '+esc(L('Hiệu ứng thần khí','Relic effect','神器效果'))+
-     ' <span style="color:#b7f28a">('+esc(L('đang kích hoạt','active','生效中'))+')</span><br>'+
-     esc(lang()==='vi'?__RELIC_FX.fxTextGen(it.owner):
-       __RELIC_FX.fxTextGen(it.owner).replace(/^✦ [^:]+: /,'✦ '))+'</div>';
+  html+='</div>';
+  if(sel>=0&&sel<3){
+   var did=ids[sel],dit=did?((typeof ITEMS==='object')?ITEMS[did]:null):null;
+   if(dit){
+    var isRelic=!!dit.owner;
+    var fx='';
+    if(isRelic&&window.__RELIC_FX&&__RELIC_FX.fxTextGen(dit.owner)){
+     fx='<div class="eqCleanFx">🏆 '+esc(L('Hiệu ứng thần khí','Relic effect','神器效果'))+
+      ' <span style="color:#b7f28a">('+esc(L('đang kích hoạt','active','生效中'))+')</span><br>'+
+      esc(lang()==='vi'?__RELIC_FX.fxTextGen(dit.owner):
+        __RELIC_FX.fxTextGen(dit.owner).replace(/^✦ [^:]+: /,'✦ '))+'</div>';
+    }
+    var owner=isRelic?(' · '+esc(L('chỉ ','only ','仅'))+'<span>'+esc(dit.ownerName)+'</span>'+
+      esc(L(' đeo được',' can equip','可装备'))):'';
+    var plus=(dit.name.match(/ \+\d+$/)||[''])[0];
+    var dispName=(isRelic&&lang()!=='vi')?
+      '<span>'+esc(dit.ownerName)+'</span> '+esc(L('','Relic','神器'))+esc(plus):esc(dit.name);
+    html+='<div class="eqSlotDetail"><div class="eqCleanName">'+dispName+'</div>'+
+     '<div class="eqCleanSub">'+esc(statLine(dit))+owner+'</div>'+fx;
+    if(u.faction==='player'&&!battle&&!isRelic)
+     html+='<button class="eqCleanUneq" data-clean-unequip="'+esc(did)+
+      '" style="margin-top:7px">'+esc(L('Tháo','Unequip','卸下'))+'</button>';
+    else if(u.faction==='player'&&!battle&&isRelic)
+     html+='<div class="eqCleanLock">🏆 '+esc(L('Thần khí của chủ nhân — giữ nguyên ô này, 2 ô kia mặc đồ thường.',
+      'Owner relic — it stays in this slot; wear normal gear in the other two.',
+      '主人神器——固定此槽，其余两槽穿普通装备。'))+'</div>';
+    html+='</div>';
+   }else{
+    html+='<div class="eqSlotDetail"><div class="eqCleanName">'+
+     esc(L('Ô trống','Empty slot','空槽'))+'</div>';
+    if(u.faction==='player'&&!battle){
+     var bag=((typeof G!=='undefined'&&G.equipBag)||[]).filter(function(bid){
+      var bit=(typeof ITEMS==='object')?ITEMS[bid]:null;
+      return bit&&!bit.owner&&ids.indexOf(bid)<0;});
+     if(bag.length){
+      html+='<div class="eqCleanSub">'+esc(L('Mặc đồ thường từ kho:','Wear normal gear from bag:','从仓库穿普通装备：'))+'</div>';
+      bag.forEach(function(bid){var bit=ITEMS[bid];
+       html+='<button class="eqBagBtn" data-clean-wear="'+esc(bid)+'">'+
+        esc(bit.icon||'🎒')+' '+esc(bit.name)+' · '+esc(statLine(bit))+'</button>';});
+     }else{
+      html+='<div class="eqCleanSub">'+esc(L('Kho chưa có đồ thường — mua ở Cửa hàng lúc chuẩn bị.',
+       'No normal gear in bag — buy some in the Shop during preparation.',
+       '仓库暂无普通装备——准备时在商店购买。'))+'</div>';
+     }
+    }
+    html+='</div>';
    }
-   var owner=isRelic?(' · '+esc(L('chỉ ','only ','仅'))+'<span>'+esc(it.ownerName)+'</span>'+
-     esc(L(' đeo được',' can equip','可装备'))):'';
-   var plus=(it.name.match(/ \+\d+$/)||[''])[0];
-   var dispName=(isRelic&&lang()!=='vi')?
-     '<span>'+esc(it.ownerName)+'</span> '+esc(L('','Relic','神器'))+esc(plus):esc(it.name);
-   var uneq=(u.faction==='player'&&!battle)?
-    '<button class="eqCleanUneq" data-clean-unequip="'+esc(id)+'">'+
-    esc(L('Tháo','Unequip','卸下'))+'</button>':'';
-   html+='<div class="eqCleanRow"><div class="eqCleanIco" data-eq-ico="'+esc(id)+'">'+
-    esc(it.icon||'🎒')+'</div><div class="eqCleanMain">'+
-    '<div class="eqCleanName">'+dispName+'</div>'+
-    '<div class="eqCleanSub">'+esc(statLine(it))+owner+'</div>'+fx+
-    '</div>'+uneq+'</div>';
-  });
-  if(ids.length&&ids.length<3){
-   html+='<div class="eqCleanEmpty">'+esc(L('Ô trống','Empty slots','空槽'))+
-    ' × '+(3-ids.length)+'</div>';
   }
   if(battle&&ids.length){
    html+='<div class="eqCleanLock">🔒 '+esc(L(
     'Trong trận không tháo trang bị được — giữ nguyên đồ tới hết trận.',
     'Equipment cannot be removed during battle.',
     '战斗中不能卸下装备。'))+'</div>';
-  }else if(u.faction==='player'&&ids.length){
-   html+='<div class="eqCleanLock">'+esc(L(
-    'Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại.',
-    'Unequipped items return to the bag; re-equip in the Shop.',
-    '卸下的装备回仓库，可在商店重新装备。'))+'</div>';
   }
   box.innerHTML=html;
   var stats=card.querySelector('.stats');
@@ -35525,6 +35554,38 @@ function clean(){
  }catch(e){}
 }
 document.addEventListener('click',function(ev){
+ var slotBtn=ev.target&&ev.target.closest?ev.target.closest('[data-eq-slot]'):null;
+ if(slotBtn){
+  var uu=window.__TALENT&&window.__TALENT.curUnit;if(!uu)return;
+  var idx=+slotBtn.dataset.eqSlot;
+  if(window.__eqSlotSel&&window.__eqSlotSel.gen===uu.genId&&window.__eqSlotSel.idx===idx)
+   window.__eqSlotSel=null;
+  else window.__eqSlotSel={gen:uu.genId,idx:idx};
+  var c0=document.getElementById('talentCard');
+  var o0=c0&&c0.querySelector('[data-equip-clean]');if(o0)o0.remove();
+  clean();return;
+ }
+ var wearBtn=ev.target&&ev.target.closest?ev.target.closest('[data-clean-wear]'):null;
+ if(wearBtn){
+  try{
+   if(inBattle())return;
+   var uw=window.__TALENT&&window.__TALENT.curUnit;if(!uw)return;
+   var wid=wearBtn.dataset.cleanWear,rw=G.roster[uw.genId];if(!rw)return;
+   rw.equip=rw.equip||[];
+   if(rw.equip.length>=3||rw.equip.indexOf(wid)>=0)return;
+   G.equipBag=(G.equipBag||[]).filter(function(x,i,a){return i!==a.indexOf(wid);});
+   rw.equip.push(wid);
+   if(uw.equip&&uw.equip.indexOf(wid)<0)uw.equip.push(wid);
+   try{if(window.__p5RefreshStats)__p5RefreshStats(uw.genId);
+       if(window.__p5RenderSheet)__p5RenderSheet();}catch(e){}
+   try{save();if(typeof toast==='function')
+    toast(L('Đã mặc ','Equipped ','已装备 ')+((ITEMS[wid]||{}).name||wid));}catch(e){}
+   var cw=document.getElementById('talentCard');
+   var ow=cw&&cw.querySelector('[data-equip-clean]');if(ow)ow.remove();
+   clean();
+  }catch(e){}
+  return;
+ }
  var t=ev.target&&ev.target.closest?ev.target.closest('[data-clean-unequip]'):null;
  if(!t)return;
  try{
@@ -35552,6 +35613,343 @@ try{
 }catch(e){}
 setInterval(clean,350);
 window.__EQUIP_DETAIL_FIX={clean:clean};
+})();
+</script>
+
+<script>
+// ===== XB2_3012 (TINA 2026-12-30) =====
+// 1) Đầu màn chuẩn bị Xích Bích có nút Chuyển chức: chọn 1 trong 4 dạng
+//    cuối Lv30 cho từng tướng, đổi dạng thay danh sách lính thuê theo dạng
+//    mới (lính cũ ngoài danh sách giải tán hoàn vàng rõ ràng), skill/ULT/
+//    chỉ số đổi theo classState.
+// 2) Tướng địch + đồng minh xanh random dạng cuối mỗi lần chơi mới.
+// 3) Save thử thách riêng (không liên quan story): vào Thử thách hiện
+//    Chơi tiếp đúng phe/lượt/chặng/đội hình, chơi mới, xóa save thử thách.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var FORMS=['AA','AB','BA','BB'];
+var FORM_BATTLE={AA:3,AB:4,BA:5,BB:6};
+var ENEMY_IDS=['yujin','yuejin','zhanghe','xiahouyuan','hahoudon','thaimo',
+ 'xuhuang','taonhan','simayi','zhangliao','xunyu','taothuan','xuchu','caocao',
+ 'trinhduc2','taohong2','guojia','dianwei'];
+var ALLY_EXTRA=['ganning','lumeng','zhangfei','zhaoyun'];
+var SAVE_KEY2='tqlc_challenge_xichbich_save_v2';
+function challengeActive(){return !!(window.__CHALLENGE&&__CHALLENGE.active);}
+function formLabel(fk){
+ return {AA:L('Đại Thống Soái','Grand Commander','大统帅'),
+  AB:L('Vô Song (Thống)','Peerless (Commander)','无双（统帅）'),
+  BA:L('Đại Tướng Quân','Grand General','大将军'),
+  BB:L('Vô Song','Peerless','无双')}[fk]||fk;}
+function curFormKey(id){
+ var st=(typeof G!=='undefined'&&G&&G.classState)?G.classState[id]:null;
+ return (st&&st.branch&&st.tier2)?st.branch+st.tier2:null;}
+function setFormKey(id,fk){
+ if(typeof G==='undefined'||!G)return;
+ G.classState=G.classState||{};
+ G.classState[id]={branch:fk[0],tier2:fk[1]};
+ var r=G.roster&&G.roster[id];
+ if(r){r.branch=fk[0];r.tier2=fk[1];}
+}
+function troopNames(types){
+ return (types||[]).map(function(t){
+  try{return (typeof TROOPS!=='undefined'&&TROOPS[t])?TROOPS[t].name:t;}catch(e){return t;}
+ }).join(' · ');}
+function formTroops(id,fk){
+ // danh sách lính dạng cuối qua ctStats allow (đã vá theo FINAL_RAW)
+ try{
+  var keep=G.classState[id];
+  G.classState[id]={branch:fk[0],tier2:fk[1]};
+  var specFn=(window.__BIG5&&__BIG5.prep&&__BIG5.prep.spec)||
+   (typeof p6Spec==='function'?p6Spec:null);
+  var types=specFn?specFn(id).types.slice()
+   :genClassStats(id).allow.slice(0,3);
+  if(keep)G.classState[id]=keep;else delete G.classState[id];
+  return types;
+ }catch(e){return[];}
+}
+function ultName(id,fk){
+ try{if(window.__ULT240&&__ULT240.ultNameL)return __ULT240.ultNameL(id,fk);}catch(e){}
+ return '';}
+// ---------- random dạng địch + đồng minh mỗi ván mới ----------
+function randomizeForms(){
+ if(!challengeActive()||typeof G==='undefined'||!G||G._xbForms)return false;
+ var player=(window.__CHALLENGE.player||[]);
+ var ally=(window.__CHALLENGE.ally||[]).concat(ALLY_EXTRA);
+ var forms={};
+ ENEMY_IDS.concat(ally).forEach(function(id){
+  if(player.indexOf(id)>=0)return;
+  if(forms[id])return;
+  var fk=FORMS[Math.floor(Math.random()*4)];
+  forms[id]=fk;setFormKey(id,fk);
+  var r=G.roster&&G.roster[id];
+  if(r){r.level=30;if(ally.indexOf(id)>=0&&(!r.equip||!r.equip.length))r.equip=['relic_'+id];}
+ });
+ G._xbForms=forms;
+ return true;
+}
+// địch dùng đúng dạng random (ULT + bù trừ chỉ số)
+try{
+ if(window.__FORM_ULT&&!__FORM_ULT._xb2){
+  var _enemyForm=__FORM_ULT.enemyForm;
+  __FORM_ULT.enemyForm=function(gen){
+   try{
+    if(challengeActive()&&typeof G!=='undefined'&&G&&G._xbForms&&G._xbForms[gen])
+     return G._xbForms[gen];
+   }catch(e){}
+   return _enemyForm(gen);};
+  __FORM_ULT._xb2=1;
+ }
+}catch(e){}
+// sprite/danh hiệu đơn vị địch + đồng minh theo dạng random
+function paintForms(){
+ try{
+  if(!challengeActive()||typeof G==='undefined'||!G||!G.battle||!G.battle.units)return;
+  G.battle.units.forEach(function(u){
+   if(!u||!u.general)return;
+   var fk=null;
+   if(u.faction==='enemy')fk=G._xbForms&&G._xbForms[u.genId];
+   else if(u._ally)fk=curFormKey(u.genId);
+   if(!fk)return;
+   var bf=FORM_BATTLE[fk];
+   if(u.classForm!==bf){u.classForm=bf;
+    try{if(typeof formTitle==='function')u.title=formTitle(u.genId,bf);}catch(e){}}
+  });
+ }catch(e){}
+}
+// ---------- save thử thách riêng ----------
+var lastSaveSig='';
+function challengeSave(){
+ try{return JSON.parse(localStorage.getItem(SAVE_KEY2)||'null');}catch(e){return null;}
+}
+function persist(){
+ if(!challengeActive()||typeof G==='undefined'||!G||!G._challenge)return;
+ try{
+  if(G.battle&&G.battle.over)return;
+  var sig=[G._xbFaction,G.phase,G.gold,(G.deploy||[]).join(','),
+   G.battle?G.battle.turn:0,G.battle?(G.battle._triStage||1):0,
+   G.battle?G.battle.units.filter(function(u){return !u.dead;}).length:0,
+   JSON.stringify(G.hires||{}),JSON.stringify(G.classState||{})].join('|');
+  if(sig===lastSaveSig)return;
+  lastSaveSig=sig;
+  localStorage.setItem(SAVE_KEY2,JSON.stringify({
+   v:2,faction:G._xbFaction,phase:G.phase,savedAt:Date.now(),G:G}));
+ }catch(e){}
+}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY2);}catch(e){}lastSaveSig='';}
+function continueChallenge(){
+ var sv=challengeSave();
+ if(!sv||!sv.G)return false;
+ // vào khung thử thách trước (snapshot story + active), rồi nạp G đã lưu
+ var ok=window.__CHALLENGE.start(sv.faction==='shu'?'shu':'wu');
+ if(!ok)return false;
+ try{
+  G=sv.G;
+  if(!G._xbForms)randomizeForms();
+  lastSaveSig='';
+  var b=G.battle;
+  if(b&&!b.over&&!b.prep){
+   // tiếp tục đúng trận: lượt/chặng/đội hình giữ nguyên trong G.battle
+   if(b.phase==='enemy'){b.phase='player';
+    b.units.forEach(function(u){if(u.faction==='player'&&!u._ally){u.acted=false;u.moved=false;}});}
+   try{UI.lock=false;UI.turnBusy=false;UI.selected=null;}catch(e){}
+   try{if(typeof setMapMode==='function')setMapMode(false);}catch(e){}
+   show('battle');
+   try{resizeMap();updateTop();panelIdle();drawMap();}catch(e){}
+  }else if(G.phase==='prep'||(b&&b.prep)){
+   showPrep();
+  }else{
+   showStory();
+  }
+  try{toast('🔥 '+L('Chơi tiếp Xích Bích — đúng chỗ đang dở','Resuming Red Cliffs where you left off','继续赤壁——回到上次进度'));}catch(e){}
+  persist();
+  return true;
+ }catch(e){console.error('xb2 continue',e);return false;}
+}
+// thắng/thua xong thì xóa save thử thách (ván đã kết thúc)
+try{
+ if(typeof finishBattle==='function'&&!finishBattle._xb2){
+  var _finish2=finishBattle;
+  var wrappedFinish2=function(){
+   var was=challengeActive();
+   var r=_finish2.apply(this,arguments);
+   if(was)clearSave();
+   return r;};
+  wrappedFinish2._xb2=1;finishBattle=wrappedFinish2;
+ }
+}catch(e){}
+// panel thử thách: thêm Chơi tiếp + Xóa save khi có ván dở
+function paintPanel(){
+ try{
+  var panel=document.getElementById('xbPanel');
+  if(!panel||panel.style.display==='none')return;
+  var sv=challengeSave();
+  var old=document.getElementById('xbContinueBox');
+  if(!sv||!sv.G){if(old)old.remove();return;}
+  if(old&&old.dataset.at===String(sv.savedAt))return;
+  if(old)old.remove();
+  var g=sv.G,b=g.battle;
+  var info=(sv.faction==='shu'?L('THỤC','SHU','蜀'):L('NGÔ','WU','吴'))+
+   (b&&!b.prep?' · '+L('Chặng','Stage','阶段')+' '+(b._triStage||1)+'/3 · '+
+     L('Lượt','Turn','回合')+' '+(b.turn||1)
+    :' · '+L('Đang chuẩn bị','In preparation','准备中'));
+  var box=document.createElement('div');
+  box.id='xbContinueBox';box.dataset.at=String(sv.savedAt);
+  box.style.cssText='margin-top:12px;border:1.5px solid #ffd873;border-radius:12px;padding:12px;background:rgba(90,60,10,.35)';
+  box.innerHTML='<div style="font-weight:900;color:#ffe9b0;text-align:center">💾 '+
+   esc(L('Ván Xích Bích đang dở','Red Cliffs in progress','赤壁进行中'))+' · '+esc(info)+'</div>'+
+   '<button class="btn primary" id="xbContinue" style="width:100%;margin-top:10px;min-height:52px;font-size:17px">▶ '+
+   esc(L('CHƠI TIẾP','CONTINUE','继续'))+'</button>'+
+   '<button class="btn" id="xbDeleteSave" style="width:100%;margin-top:8px;min-height:44px">🗑 '+
+   esc(L('Xóa ván đang dở','Delete saved run','删除存档'))+'</button>';
+  var close=document.getElementById('xbClose');
+  if(close&&close.parentNode)close.parentNode.insertBefore(box,close);
+  else panel.firstChild.appendChild(box);
+  box.querySelector('#xbContinue').onclick=function(){continueChallenge();};
+  box.querySelector('#xbDeleteSave').onclick=function(){
+   clearSave();box.remove();
+   try{toast(L('Đã xóa ván Xích Bích đang dở','Deleted the saved Red Cliffs run','已删除赤壁存档'));}catch(e){}};
+ }catch(e){}
+}
+// chơi mới (NGÔ/THỤC) thì bỏ save cũ, random dạng mới
+document.addEventListener('click',function(ev){
+ var t=ev.target&&ev.target.closest?ev.target.closest('#xbStartWu,#xbStartShu'):null;
+ if(t)clearSave();
+},true);
+// ---------- nút Chuyển chức đầu màn chuẩn bị ----------
+var classPanel=null,classSel=null;
+function closeClassPanel(){if(classPanel){classPanel.style.display='none';}}
+function applyForm(id,fk){
+ var before=curFormKey(id);
+ if(before===fk)return;
+ var types=formTroops(id,fk);
+ var removed=[],refund=0;
+ try{
+  var hires=(G.hires&&G.hires[id])||[];
+  var kept=[];
+  hires.forEach(function(t){
+   if(types.indexOf(t)>=0)kept.push(t);
+   else{removed.push(t);
+    try{refund+=troopGradeInfo(t,troopGradeFor(id,'player')).cost;}catch(e){}}
+  });
+  // lính thuê tính tiền qua hireCost lúc xuất quân: bỏ đội ngoài danh
+  // sách là vàng tự hoàn; ghi rõ số hoàn cho người chơi.
+  if(G.hires)G.hires[id]=kept.slice(0,4);
+  // thân binh ngoài danh sách mới -> đổi sang loại đầu danh sách
+  if(G.bodyguard&&types.length&&types.indexOf(G.bodyguard[id])<0)
+   G.bodyguard[id]=types[0];
+  // đơn vị lính đang đứng ở chuẩn bị ngoài danh sách: gỡ khỏi map
+  if(G.battle&&G.battle.units){
+   G.battle.units=G.battle.units.filter(function(u){
+    return u.general||u.faction!=='player'||u.genId!==id||types.indexOf(u.type)>=0;});
+  }
+ }catch(e){}
+ setFormKey(id,fk);
+ try{
+  var u=G.battle&&G.battle.units&&G.battle.units.find(function(x){
+   return x.general&&x.faction==='player'&&x.genId===id;});
+  if(u){
+   var cs=genClassStats(id);
+   u.classForm=FORM_BATTLE[fk];
+   try{u.title=formTitle(id,FORM_BATTLE[fk]);}catch(e){}
+   u.at=cs.at;u.df=cs.df;u.move=cs.move;u.aura=cs.radius;
+   u.auraBonus=cs.aura;u.skillName=cs.skill;u.skillPow=cs.skillPow;
+   u.cdCut=cs.cdCut;u.maxMp=cs.mp;u.mp=cs.mp;
+   try{if(window.__BODYGUARD)__BODYGUARD.apply(u);}catch(e){}
+  }
+ }catch(e){}
+ try{if(window.__p5RenderSheet)__p5RenderSheet();}catch(e){}
+ try{if(typeof renderPrep==='function'&&document.getElementById('scr-prep').classList.contains('on'))renderPrep();}catch(e){}
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+ var msg='⚜ '+GENS[id].name+' → '+formLabel(fk)+' · '+
+  L('lính','troops','兵种')+': '+troopNames(types);
+ if(removed.length)msg+=' · '+L('giải tán '+removed.length+' đội ngoài danh sách, hoàn '+refund+' vàng',
+  'disbanded '+removed.length+' off-list units, refunded '+refund+' gold',
+  '解散'+removed.length+'支名单外部队，退还'+refund+'金');
+ try{toast(msg);}catch(e){}
+ lastSaveSig='';persist();
+ openClassPanel(id);
+}
+function openClassPanel(selId){
+ if(!challengeActive())return;
+ var pool=(window.__CHALLENGE.player||[]).slice();
+ classSel=selId||classSel||(G.deploy&&G.deploy[0])||pool[0];
+ if(pool.indexOf(classSel)<0)classSel=pool[0];
+ if(!classPanel){
+  classPanel=document.createElement('div');classPanel.id='xbClassPanel';
+  classPanel.style.cssText='position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.72);padding:12px;box-sizing:border-box';
+  document.body.appendChild(classPanel);
+  classPanel.addEventListener('click',function(e){if(e.target===classPanel)closeClassPanel();});
+ }
+ var id=classSel;
+ var cards=FORMS.map(function(fk){
+  var types=formTroops(id,fk);
+  var cur=curFormKey(id)===fk;
+  var title='';try{title=formTitle(id,FORM_BATTLE[fk]);}catch(e){}
+  return '<button data-xb-form="'+fk+'" style="width:100%;text-align:left;margin-top:8px;min-height:56px;'+
+   'background:'+(cur?'linear-gradient(180deg,#7d5c1c,#4a3408)':'rgba(0,0,0,.3)')+
+   ';border:2px solid '+(cur?'#ffd873':'rgba(201,162,77,.55)')+
+   ';border-radius:11px;color:#f7ead0;padding:9px 11px;cursor:pointer">'+
+   '<b style="color:#ffe9b0">'+(cur?'✓ ':'')+esc(formLabel(fk))+'</b>'+
+   (title?' · '+esc(title):'')+
+   '<br><span style="font-size:12.5px">🛡 '+esc(troopNames(types))+'</span>'+
+   (ultName(id,fk)?'<br><span style="font-size:12.5px;color:#ffd873">✦ ULT · '+esc(ultName(id,fk))+'</span>':'')+
+   '</button>';
+ }).join('');
+ classPanel.innerHTML='<div style="width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#2a160d,#140d09);border:2px solid #e8b15a;border-radius:16px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.7);color:#f7ead0">'+
+  '<h3 style="margin:0 0 10px;color:#ffd873;font-size:19px;text-align:center">⚜ '+
+  esc(L('CHUYỂN CHỨC','CLASS CHANGE','转职'))+'</h3>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">'+
+  pool.map(function(pid){
+   return '<button data-xb-gen="'+pid+'" style="min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;'+
+    'border:1.5px solid '+(pid===id?'#ffd873':'rgba(201,162,77,.5)')+
+    ';background:'+(pid===id?'#7d5c1c':'rgba(0,0,0,.3)')+';color:#ffe9b0;font-weight:700">'+
+    esc(GENS[pid].name)+'</button>';}).join('')+'</div>'+
+  cards+
+  '<button class="btn primary" id="xbClassClose" style="width:100%;margin-top:12px;min-height:48px">'+
+  esc(L('Xong — về chuẩn bị','Done — back to preparation','完成——回准备'))+'</button></div>';
+ classPanel.style.display='flex';
+ classPanel.querySelectorAll('[data-xb-gen]').forEach(function(b){
+  b.onclick=function(){openClassPanel(b.dataset.xbGen);};});
+ classPanel.querySelectorAll('[data-xb-form]').forEach(function(b){
+  b.onclick=function(){applyForm(id,b.dataset.xbForm);};});
+ classPanel.querySelector('#xbClassClose').onclick=closeClassPanel;
+}
+function paintPrepButton(){
+ try{
+  var bar=document.getElementById('big5PrepBar');
+  var talentOn=document.getElementById('talentCard')&&
+   document.getElementById('talentCard').classList.contains('on');
+  var prepOn=bar&&bar.classList.contains('on')&&challengeActive()&&!talentOn&&
+   typeof G!=='undefined'&&G&&G.battle&&G.battle.prep;
+  var btn=document.getElementById('xbPrepClassBtn');
+  if(!prepOn){if(btn)btn.style.display='none';return;}
+  if(!btn){
+   btn=document.createElement('button');btn.id='xbPrepClassBtn';
+   btn.style.cssText='position:fixed;left:8px;bottom:138px;z-index:60;min-height:48px;padding:8px 14px;'+
+    'border-radius:11px;border:2px solid #ffd873;background:linear-gradient(180deg,#7d5c1c,#4a3408);'+
+    'color:#ffe9b0;font-weight:900;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.55);cursor:pointer';
+   btn.onclick=function(){try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}openClassPanel();};
+   document.body.appendChild(btn);
+  }
+  var label='⚜ '+L('Chuyển chức','Class','转职');
+  if(btn.textContent!==label)btn.textContent=label;
+  btn.style.display='';
+ }catch(e){}
+}
+setInterval(function(){
+ try{randomizeForms();}catch(e){}
+ try{paintForms();}catch(e){}
+ try{persist();}catch(e){}
+ try{paintPanel();}catch(e){}
+ try{paintPrepButton();}catch(e){}
+},500);
+window.__XB2={randomizeForms:randomizeForms,continueChallenge:continueChallenge,
+ clearSave:clearSave,challengeSave:challengeSave,openClassPanel:openClassPanel,
+ applyForm:applyForm,persist:persist,formTroops:formTroops};
 })();
 </script>
 
