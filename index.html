@@ -34952,7 +34952,31 @@ function advanceDialogue(){
  if(cb)cb();
 }
 
-// ----- địch đeo thần khí chủ nhân, tắt hóa điên trong thử thách -----
+// ----- địch + đồng minh xanh đeo đủ 3/3 ô: thần khí + 2 đồ thường -----
+var XB_NORMAL_SETS=[['phuongthien','minhquanggiap'],['longdamthuong','phungxikhoi'],
+ ['thanhcongkiem','hoaphunggiap'],['xamau','kimchungthuan']];
+function xbEquipStats(u,it,sign){
+ if(!it)return;
+ if(it.at)u.at=(u.at||0)+sign*it.at;
+ if(it.df)u.df=(u.df||0)+sign*it.df;
+ if(it.move)u.move=(u.move||4)+sign*it.move;
+ if(it.aura)u.aura=(u.aura||2)+sign*it.aura;
+ if(it.mp){
+  if(sign>0){u.maxMp=(u.maxMp||8)+it.mp;u.mp=Math.min(u.maxMp,(u.mp==null?u.maxMp:u.mp)+it.mp);}
+  else{u.maxMp=Math.max(1,(u.maxMp||8)-it.mp);u.mp=Math.min(u.mp==null?u.maxMp:u.mp,u.maxMp);}
+ }
+}
+function xbNormalPair(u,existing){
+ var pair=(existing||[]).filter(function(id){
+  return id!=='relic_'+u.genId&&typeof ITEMS==='object'&&ITEMS[id]&&ITEMS[id].kind==='equip';
+ }).slice(0,2);
+ if(pair.length<2){
+  var h=0;String(u.genId).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0;});
+  XB_NORMAL_SETS[h%XB_NORMAL_SETS.length].forEach(function(id){
+   if(pair.length<2&&pair.indexOf(id)<0&&ITEMS[id])pair.push(id);});
+ }
+ return pair;
+}
 function sweepRelics(){
  if(!active)return 0;
  var n=0;
@@ -34960,30 +34984,36 @@ function sweepRelics(){
   if(typeof G==='undefined'||!G||!G.battle||!G.battle.units)return 0;
   G.battle.units.forEach(function(u){
    if(!u||!u.general)return;
-   if(u.faction==='player'){
+   var isAlly=!!u._ally;
+   if(u.faction==='player'&&!isAlly){
     if(!u.equip||!u.equip.length)u.equip=['relic_'+u.genId];
     return;
    }
-   u._enrageRolled=1; // đúng sử: không hóa điên/rớt thần khí trong thử thách
-   if(u._xbRelicApplied)return;
+   if(!isAlly)u._enrageRolled=1; // đúng sử: không hóa điên/rớt thần khí trong thử thách
+   if(u._xbFullEquip)return;
    var id='relic_'+u.genId,it=(typeof ITEMS==='object')?ITEMS[id]:null;
    if(!it)return;
-   if(u._enemyEquipApplied&&u.equip&&u.equip.length){
-    // đã đeo đồ thường: gỡ chỉ số cũ, thay bằng thần khí
-    u.equip.forEach(function(oldId){var o=ITEMS[oldId];if(!o)return;
-     if(o.at)u.at-=o.at;if(o.df)u.df-=o.df;if(o.move)u.move-=o.move;if(o.aura)u.aura-=o.aura;
-     if(o.mp){u.maxMp=Math.max(1,(u.maxMp||8)-o.mp);u.mp=Math.min(u.mp==null?u.maxMp:u.mp,u.maxMp);}});
-   }
-   if(it.at)u.at=(u.at||0)+it.at;
-   if(it.df)u.df=(u.df||0)+it.df;
-   if(it.move)u.move=(u.move||4)+it.move;
-   if(it.aura)u.aura=(u.aura||2)+it.aura;
-   if(it.mp){u.maxMp=(u.maxMp||8)+it.mp;u.mp=Math.min(u.maxMp,(u.mp==null?u.maxMp:u.mp)+it.mp);}
-   u.equip=[id];u._enemyEquipApplied=1;u._xbRelicApplied=1;
-   u.level=30;u.enemyLevel=30;
+   if(u.equip&&u.equip.length>=3&&u.equip.indexOf(id)>=0){u._xbFullEquip=1;return;}
+   var existing=(u.equip||[]).slice();
+   var pair=xbNormalPair(u,existing);
+   if(pair.length<2)return;
+   // Địch đã được hệ trang bị thường cộng chỉ số 3 món: giữ 2 món, gỡ món thừa.
+   // Đồng minh xanh: chỉ số gốc đã gồm thần khí (roster), chỉ cộng 2 đồ thường.
+   var statsApplied=isAlly||!!u._enemyEquipApplied;
+   existing.forEach(function(oldId){
+    if(oldId===id||pair.indexOf(oldId)>=0)return;
+    if(statsApplied)xbEquipStats(u,ITEMS[oldId],-1);
+   });
+   pair.forEach(function(nid){
+    if(existing.indexOf(nid)<0||!statsApplied)xbEquipStats(u,ITEMS[nid],1);
+   });
+   if(!isAlly&&!u._xbRelicApplied)xbEquipStats(u,it,1);
+   u.equip=[id].concat(pair);
+   u._enemyEquipApplied=1;u._xbRelicApplied=1;u._xbFullEquip=1;
+   u.level=30;if(!isAlly)u.enemyLevel=30;
    n++;
   });
- }catch(e){}
+ }catch(e){console.error('xb full equip',e);}
  return n;
 }
 setInterval(sweepRelics,120);
