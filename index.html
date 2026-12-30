@@ -18363,7 +18363,8 @@ function dress(){
    'Tỉ lệ chí mạng':'Chí mạng','Kháng skill: giảm sát thương skill':'Kháng',
    'Tỉ lệ né tránh':'Né'};
   card.querySelectorAll('.stats>span').forEach(s=>{
-   const lb=LB[s.title];if(!lb||s.textContent.includes(lb))return;
+   const lb=LB[s.title];if(!lb||s.dataset.lbDone||s.textContent.includes(lb))return;
+   s.dataset.lbDone='1';
    const b=s.querySelector('b');
    const t=document.createElement('span');t.textContent=lb;
    if(b)s.insertBefore(t,b);else s.appendChild(t);
@@ -30687,6 +30688,18 @@ function injectDetail(){
   if(!u||!u.general||u.faction!=='enemy')return;
   applyUnit(u);
   if(!u.equip||!u.equip.length)return;
+  if(lang()!=='vi'){
+   var FR=lang()==='en'?[['đã cộng','spent'],['lên Lv','to Lv'],
+     ['(lên 1 cấp +1 điểm)','(+1 point per level)'],['điểm chưa dùng','points unspent']]
+    :[['đã cộng','已分配'],['lên Lv','升至Lv'],
+     ['(lên 1 cấp +1 điểm)','（每升1级+1点）'],['điểm chưa dùng','点未使用']];
+   var walker=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);
+   var tn;while((tn=walker.nextNode())){
+    var v=tn.nodeValue;
+    FR.forEach(function(p){v=v.split(p[0]).join(p[1]);});
+    if(v!==tn.nodeValue)tn.nodeValue=v;
+   }
+  }
   var stats=card.querySelector('.stats');if(!stats)return;
   var box=document.createElement('div');
   box.className='box';box.setAttribute('data-enemy-equip','1');
@@ -35376,6 +35389,169 @@ window.__CHALLENGE={start:start,exit:exit,open:openPanel,chapter:chapter,
  get chosen(){return chosen;},get ambushCount(){return ambushCount;},
  spawnAlly:spawnAlly,spawnAllyReinforce:spawnAllyReinforce,spawnAmbushMaybe:spawnAmbushMaybe,
  forceAmbush:function(){nextAmbushTurn=0;return spawnAmbushMaybe();}};
+})();
+</script>
+
+<script>
+// ===== EQUIP_DETAIL_FIX_3012 (TINA 2026-12-30) =====
+// Panel chi tiết: gộp mọi khối Trang bị trùng thành MỘT khối sạch,
+// tên/chỉ số/chủ nhân đủ chữ không cắt, hiệu ứng thần khí đúng trạng thái,
+// khóa tháo đồ ghi một lần. Cả VI/EN/中文, PC + điện thoại.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var css=document.createElement('style');css.id='equipDetailFixCss';
+css.textContent=
+'#talentCard{width:min(94vw,440px)!important;max-height:92dvh!important;overflow-y:auto!important;box-sizing:border-box!important}'+
+'#talentCard .box{word-break:normal!important;overflow-wrap:break-word!important;line-height:1.45!important}'+
+'#talentCard .stats{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:5px!important}'+
+'#talentCard .stats>span{white-space:nowrap!important;font-size:11px!important;letter-spacing:0!important;padding:5px 3px!important;text-align:center!important;overflow:hidden!important}'+
+'#talentCard .eqCleanRow{display:flex;gap:9px;align-items:center;padding:7px 2px;border-top:1px solid rgba(200,155,75,.25)}'+
+'#talentCard .eqCleanRow:first-of-type{border-top:none}'+
+'#talentCard .eqCleanIco{flex:0 0 42px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle at 50% 30%,#2a1e12,#120c08 85%);border:1.5px solid rgba(212,168,84,.65);border-radius:8px}'+
+'#talentCard .eqCleanIco img{width:38px;height:38px;object-fit:contain}'+
+'#talentCard .eqCleanMain{flex:1;min-width:0}'+
+'#talentCard .eqCleanName{font-weight:800;color:#ffe9b0;font-size:13.5px;line-height:1.3}'+
+'#talentCard .eqCleanSub{color:#e8d9b8;font-size:12px;line-height:1.4;margin-top:1px}'+
+'#talentCard .eqCleanFx{color:#b7f28a;font-size:12px;line-height:1.4;margin-top:2px}'+
+'#talentCard .eqCleanEmpty{color:#a8946e;font-size:12px;padding:5px 2px}'+
+'#talentCard .eqCleanLock{color:#cbb78e;font-size:11.5px;margin-top:6px}'+
+'#talentCard .eqCleanUneq{flex:0 0 auto;background:#3a2c10;color:#ffd873;border:1px solid #c9a24d;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:700;min-height:36px}';
+document.head.appendChild(css);
+
+function inBattle(){try{var b=(typeof B==='function')?B():null;return !!(b&&!b.prep&&!b.over);}catch(e){return false;}}
+function equipIds(u){
+ if(u.equip&&u.equip.length)return u.equip.slice();
+ try{if(u.faction==='player'&&typeof G!=='undefined'&&G.roster&&G.roster[u.genId])
+  return (G.roster[u.genId].equip||[]).slice();}catch(e){}
+ return [];
+}
+function statLine(it){
+ var parts=[];
+ function add(v,vi,en,zh){if(v)parts.push('+'+v+' '+L(vi,en,zh));}
+ add(it.at,'Công','ATK','攻击');add(it.df,'Thủ','DEF','防御');
+ add(it.mp,'MP','MP','MP');add(it.move,'Di chuyển','Move','移动');
+ add(it.aura,'Vùng chỉ huy','Command','指挥范围');
+ return parts.join(' · ');
+}
+function clean(){
+ try{
+  var card=document.getElementById('talentCard');
+  if(!card||!card.firstChild)return;
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(!u||!u.general)return;
+  var ids=equipIds(u);
+  var battle=inBattle();
+  var sig=u.genId+'|'+u.faction+'|'+ids.join(',')+'|'+lang()+'|'+(battle?1:0);
+  var existing=card.querySelector('[data-equip-clean]');
+  // các khối trang bị/hiệu ứng cũ do nhiều lớp vá dựng
+  var olds=[].slice.call(card.querySelectorAll('.box')).filter(function(b){
+   if(b===existing)return false;
+   if(b.hasAttribute('data-enemy-equip')||b.hasAttribute('data-relic-fx'))return true;
+   var t=b.textContent||'';
+   return /Trang bị|Equipment|装备|Ô trống|Empty slot|空槽/.test(t)&&
+     (b.querySelector('.equipSlots')||/Trang bị|Equipment|装备/.test(t.slice(0,30)));
+  });
+  olds=olds.filter(function(b){return !b.dataset.eqHidden;});
+  if(existing&&existing.dataset.sig===sig&&!olds.length)return;
+  // ẩn thay vì xóa: các lớp vá cũ thấy hộp của mình bị xóa sẽ dựng lại,
+  // hai bên giành nhau gây vòng lặp treo trang.
+  olds.forEach(function(b){b.dataset.eqHidden='1';b.style.display='none';});
+  if(existing&&existing.dataset.sig===sig)return;
+  if(existing)existing.remove();
+
+  var box=document.createElement('div');
+  box.className='box';box.setAttribute('data-equip-clean','1');box.dataset.sig=sig;box.dataset.ancEquip='1';
+  var html='<b>🎒 '+esc(L('Trang bị','Equipment','装备'))+'</b> '+
+   '<span style="color:#cbb78e">('+ids.length+'/3)</span>';
+  if(!ids.length){
+   html+='<div class="eqCleanEmpty">'+esc(L('Chưa đeo món nào — 3 ô trống.',
+    'Nothing equipped — 3 empty slots.','未装备任何物品——3个空槽。'))+'</div>';
+  }
+  ids.forEach(function(id){
+   var it=(typeof ITEMS==='object')?ITEMS[id]:null;if(!it)return;
+   var isRelic=!!it.owner;
+   var fx='';
+   if(isRelic&&window.__RELIC_FX&&__RELIC_FX.fxTextGen(it.owner)){
+    fx='<div class="eqCleanFx">🏆 '+esc(L('Hiệu ứng thần khí','Relic effect','神器效果'))+
+     ' <span style="color:#b7f28a">('+esc(L('đang kích hoạt','active','生效中'))+')</span><br>'+
+     esc(lang()==='vi'?__RELIC_FX.fxTextGen(it.owner):
+       __RELIC_FX.fxTextGen(it.owner).replace(/^✦ [^:]+: /,'✦ '))+'</div>';
+   }
+   var owner=isRelic?(' · '+esc(L('chỉ ','only ','仅'))+'<span>'+esc(it.ownerName)+'</span>'+
+     esc(L(' đeo được',' can equip','可装备'))):'';
+   var plus=(it.name.match(/ \+\d+$/)||[''])[0];
+   var dispName=(isRelic&&lang()!=='vi')?
+     '<span>'+esc(it.ownerName)+'</span> '+esc(L('','Relic','神器'))+esc(plus):esc(it.name);
+   var uneq=(u.faction==='player'&&!battle)?
+    '<button class="eqCleanUneq" data-clean-unequip="'+esc(id)+'">'+
+    esc(L('Tháo','Unequip','卸下'))+'</button>':'';
+   html+='<div class="eqCleanRow"><div class="eqCleanIco" data-eq-ico="'+esc(id)+'">'+
+    esc(it.icon||'🎒')+'</div><div class="eqCleanMain">'+
+    '<div class="eqCleanName">'+dispName+'</div>'+
+    '<div class="eqCleanSub">'+esc(statLine(it))+owner+'</div>'+fx+
+    '</div>'+uneq+'</div>';
+  });
+  if(ids.length&&ids.length<3){
+   html+='<div class="eqCleanEmpty">'+esc(L('Ô trống','Empty slots','空槽'))+
+    ' × '+(3-ids.length)+'</div>';
+  }
+  if(battle&&ids.length){
+   html+='<div class="eqCleanLock">🔒 '+esc(L(
+    'Trong trận không tháo trang bị được — giữ nguyên đồ tới hết trận.',
+    'Equipment cannot be removed during battle.',
+    '战斗中不能卸下装备。'))+'</div>';
+  }else if(u.faction==='player'&&ids.length){
+   html+='<div class="eqCleanLock">'+esc(L(
+    'Tháo ra đồ về kho, vào Cửa hàng bấm Mặc để đeo lại.',
+    'Unequipped items return to the bag; re-equip in the Shop.',
+    '卸下的装备回仓库，可在商店重新装备。'))+'</div>';
+  }
+  box.innerHTML=html;
+  var stats=card.querySelector('.stats');
+  if(stats)stats.insertAdjacentElement('afterend',box);else card.appendChild(box);
+  // icon vẽ tay nếu có
+  try{
+   if(window.EquipIcons&&EquipIcons.iconSpan){
+    box.querySelectorAll('[data-eq-ico]').forEach(function(el){
+     var s=EquipIcons.iconSpan(el.dataset.eqIco,38);
+     if(s&&s.indexOf('<')>=0)el.innerHTML=s;
+    });
+   }
+  }catch(e){}
+ }catch(e){}
+}
+document.addEventListener('click',function(ev){
+ var t=ev.target&&ev.target.closest?ev.target.closest('[data-clean-unequip]'):null;
+ if(!t)return;
+ try{
+  if(inBattle())return;
+  var u=window.__TALENT&&window.__TALENT.curUnit;if(!u)return;
+  var id=t.dataset.cleanUnequip,r=G.roster[u.genId];if(!r)return;
+  r.equip=(r.equip||[]).filter(function(x){return x!==id;});
+  if(u.equip)u.equip=u.equip.filter(function(x){return x!==id;});
+  G.equipBag=G.equipBag||[];G.equipBag.push(id);
+  try{if(window.__p5RefreshStats)__p5RefreshStats(u.genId);
+      if(window.__p5RenderSheet)__p5RenderSheet();}catch(e){}
+  try{save();if(typeof toast==='function')
+   toast(L('Đã tháo ','Unequipped ','已卸下 ')+((ITEMS[id]||{}).name||id)+
+    L(' — đồ về kho',' — back to bag','——已回仓库'));}catch(e){}
+  var card=document.getElementById('talentCard');
+  var old=card&&card.querySelector('[data-equip-clean]');
+  if(old)old.remove();
+  clean();
+ }catch(e){}
+},true);
+try{
+ var card0=document.getElementById('talentCard');
+ if(card0)new MutationObserver(function(){clean();})
+  .observe(card0,{childList:true,subtree:true});
+}catch(e){}
+setInterval(clean,350);
+window.__EQUIP_DETAIL_FIX={clean:clean};
 })();
 </script>
 
