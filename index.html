@@ -417,13 +417,21 @@ button,input,select,textarea{font-family:inherit}
 </div>
 <script>(function(){
 var box=document.getElementById('gameIntro'),v=document.getElementById('gameIntroVideo'),skip=document.getElementById('gameIntroSkip'),sound=document.getElementById('gameIntroSound'),done=false;
+// Random intro moi lan vao game: intro cu / intro2 (8s, da cat sach
+// dai chu tren + phu de duoi). Mot lop video duy nhat, nen mo tinh.
+var intro2=Math.random()<0.5;
+box.dataset.intro=intro2?'intro2':'intro';
+if(intro2){try{
+ document.getElementById('gameIntroBg').src='intro2-bg.jpg?v=xbfix-3012';
+ v.src='intro2.mp4?v=xbfix-3012';v.load();
+}catch(e){}}
 try{var lang=localStorage.getItem('tqlc_lang');if(lang==='en'){skip.textContent='Skip ›';sound.textContent='🔊 Sound on';}else if(lang==='zh'){skip.textContent='跳过 ›';sound.textContent='🔊 打开声音';}}catch(e){}
 function close(){if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);try{v.pause();v.removeAttribute('src');v.load();}catch(e){}box.style.opacity='0';box.style.pointerEvents='none';setTimeout(function(){box.remove();},480);}
 skip.addEventListener('click',close);
 sound.addEventListener('click',function(){v.muted=false;v.volume=1;sound.style.display='none';var p=v.play();if(p&&p.catch)p.catch(function(){});});
 v.addEventListener('ended',close);v.addEventListener('error',close);
 var t1=setTimeout(function(){if(!done&&v.readyState<2)close();},4500);
-var t2=setTimeout(close,19500);
+var t2=setTimeout(close,intro2?9800:19500);
 v.muted=false;var p=v.play();
 if(p&&p.then)p.then(function(){sound.style.display='none';}).catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(close);});
 else sound.style.display='none';
@@ -6355,13 +6363,15 @@ function showRadial(u){
  const stanceLb={battle:'Lệnh Battle',defend:'Lệnh Phòng thủ',manual:'Lệnh Thủ công'}[u.stance||'manual'];
  // 7 nút đều quanh quân: Di chuyển trên cùng, rồi Đánh/Kỹ năng/Đội hình
  // theo chiều kim đồng hồ, Hủy dưới, Chờ/Vật phẩm bên trái.
+ const _lg=(()=>{try{return localStorage.getItem('tqlc_lang')}catch(e){return null}})();
+ const _L=(vi,en,zh)=>_lg==='en'?en:(_lg==='zh'?zh:vi);
  const defs=[
-  {id:'move',ang:-90,ic:'👣',lb:'Di chuyển'},
-  {id:'attack',ang:-38.6,ic:'⚔',lb:'Đánh'},
-  {id:'skill',ang:12.9,ic:'✦',lb:'Kỹ năng'},
-  {id:'form',ang:64.3,ic:u.general?'⚑':stanceIc,lb:u.general?'Đội hình':stanceLb},
-  {id:'wait',ang:167.1,ic:'⏳',lb:'Chờ'},
-  {id:'item',ang:218.6,ic:'🎒',lb:'Vật phẩm'},
+  {id:'move',ang:-90,ic:'👣',lb:_L('Di chuyển','Move','移动')},
+  {id:'attack',ang:-38.6,ic:'⚔',lb:_L('Đánh','Attack','攻击')},
+  {id:'skill',ang:12.9,ic:'✦',lb:_L('Kỹ năng','Skill','技能')},
+  {id:'form',ang:64.3,ic:u.general?'⚑':stanceIc,lb:u.general?_L('Đội hình','Formation','阵形'):stanceLb},
+  {id:'wait',ang:167.1,ic:'⏳',lb:_L('Chờ','Wait','待机')},
+  {id:'item',ang:218.6,ic:'🎒',lb:_L('Vật phẩm','Item','道具')},
  ];
  // chỉ icon tượng trưng, không chữ trên nút; tên/lý do nằm ở aria + toast
  radial.innerHTML=defs.map(d=>{
@@ -6370,15 +6380,15 @@ function showRadial(u){
    data-label="${d.lb}" data-reason="${rs||''}" aria-label="${d.lb}${rs?' — '+rs:''}"
    title="${d.lb}"><span class="ic">${d.ic}</span></button>`;
  }).join('')+`<button class="rBtn rX" data-act="close" data-ang="115.7"
-   data-label="Hủy" aria-label="Hủy" title="Hủy"><span class="ic">✕</span></button>`;
+   data-label="${_L('Hủy','Cancel','取消')}" aria-label="${_L('Hủy','Cancel','取消')}" title="${_L('Hủy','Cancel','取消')}"><span class="ic">✕</span></button>`;
  radial.classList.add('on');
  // thẻ thông tin thu gọn 1 dòng + nút hoàn lại nước đi nếu có
  const mp=u.general&&u.mp!==undefined?` · MP ${u.mp}/${u.maxMp||u.mp}`:'';
- const cd=u.general&&u.cd>0?` · Hồi chiêu ${u.cd}`:'';
- chip.innerHTML=`${u.name} · Máu ${u.hp}/${u.maxHp}${mp}${cd}`;
+ const cd=u.general&&u.cd>0?` · ${_L('Hồi chiêu','Cooldown','冷却')} ${u.cd}`:'';
+ chip.innerHTML=`${u.name} · ${_L('Máu','HP','生命')} ${u.hp}/${u.maxHp}${mp}${cd}`;
  const rec=(typeof undoRecordFor==='function')?undoRecordFor(u):null;
  if(rec){const b=document.createElement('button');
-  b.textContent='↩ Hoàn lại';b.onclick=()=>{SFX.tap();undoMove();};
+  b.textContent='↩ '+_L('Hoàn lại','Undo','撤销');b.onclick=()=>{SFX.tap();undoMove();};
   chip.appendChild(b);}
  chip.classList.add('on');
  // camera đứng yên: mở vòng không dịch khung hình (quân ở đâu ở nguyên đó)
@@ -10382,11 +10392,13 @@ const PREP6={
  zhangfei:{cap:3,types:['thuong','phu','bo']}};
 function p6Spec(k){
  // PHÂN LÍNH 2026-12-23: đúng 3 loại theo gốc/nhánh Thống/Mãnh của tướng
+ // Xích Bích HARD: thuê tối đa 4 đội/tướng (TINA chốt), tuyến chính giữ 2-3.
+ const _cap=window.__CHALLENGE_ACTIVE?4:null;
  const _alloc=window.__TROOP_ALLOC&&window.__TROOP_ALLOC.curList(k);
- if(_alloc)return{cap:PREP6[k]?PREP6[k].cap:2,types:_alloc.slice()};
- if(PREP6[k])return PREP6[k];
+ if(_alloc)return{cap:_cap||(PREP6[k]?PREP6[k].cap:2),types:_alloc.slice()};
+ if(PREP6[k])return{cap:_cap||PREP6[k].cap,types:PREP6[k].types.slice()};
  const allow=(genClassStats(k).allow||['bo','thuong','cung']).filter(t=>TROOPS[t]);
- return{cap:k==='liubei'?3:2,types:allow.slice(0,3)};}
+ return{cap:_cap||(k==='liubei'?3:2),types:allow.slice(0,3)};}
 // ---------- đạo quân thân binh của chính tướng (TINA 2026-12-20) ----------
 // Tướng mang theo 1 đạo quân: loại thân binh quyết khắc chế/tầm đánh/
 // tốc độ ra đòn của đơn vị tướng (Công/Thủ/HP/di chuyển vẫn của tướng).
@@ -34589,7 +34601,7 @@ function makeGame(){
   flags:{},pendingClass:[],bodyguard:{},equipBag:[],snapshot:null,_challenge:'xichbich',_xbFaction:chosen};
  return g;
 }
-function start(faction){
+function start(faction,opts){
  if(!chapter){try{toast(L('Chưa dựng được trận Xích Bích','Red Cliffs is not ready','赤壁尚未就绪'));}catch(e){}return false;}
  if(faction==='wu'||faction==='shu')chosen=faction;
  PLAYER=POOLS[chosen].pool.slice();ALLY=POOLS[chosen].ally.slice();RESERVE=[];
@@ -34608,8 +34620,9 @@ function start(faction){
  PLAYER.forEach(function(id){G.hires[id]=[];});
  G.gold=7000;
  try{UI.dlg=0;UI.selGen=lordId();}catch(e){}
- var r=record();r.attempts=(r.attempts||0)+1;saveRecord(r);
+ if(!(opts&&opts.continue)){var r=record();r.attempts=(r.attempts||0)+1;saveRecord(r);}
  try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}
+ if(opts&&opts.continue)return true; // chơi tiếp: XB2 tự khôi phục màn, không cutscene/thoại lại
  // vào thử thách không được kẹt: cutscene/thoại lỗi thì nhảy thẳng chuẩn bị
  try{showStory();}
  catch(e){console.error('xb start showStory',e);
@@ -34727,13 +34740,15 @@ async function aiActAlly(u){
     if(inRange&&typeof forecast==='function'){
      var f=forecast(Object.assign({},u,{x:nd.x,y:nd.y}),t);
      score+=f.dmg*8-f.counter*9+(f.dmg>=t.hp?120:0);
-     if(u.general&&f.counter>=u.hp)score-=700;
+     if(u.general&&f.counter>=u.hp)score-=2500;
+     if(u.general&&(u.genId==='huanggai'||u.genId===allyLordId()))score-=f.counter*70;
     }
     if(u.general){
      var exp=0;for(var j=0;j<foes.length;j++)
       if(Math.abs(foes[j].x-nd.x)+Math.abs(foes[j].y-nd.y)<=3)exp++;
-     score-=exp*55;
-     if(u.hp<=4)score+=Math.min(6,d)*45;
+     var protect=(u.genId==='huanggai'&&((B()._triStage||1)===1))||u.genId===allyLordId();
+     score-=exp*(protect?110:55);
+     if(u.hp<=4)score+=Math.min(8,d)*(protect?95:45);
     }
     if(score>bestScore){bestScore=score;best={n:nd,target:inRange?t:null};}
    }
@@ -34827,7 +34842,7 @@ function spawnAmbushMaybe(){
   pendingAmbushDlg=[
    D(leader,'Phục binh tới rồi! Liên quân Tôn–Lưu, hôm nay đừng hòng qua được Xích Bích!',
      'The ambush is here! Sun–Liu alliance, you shall not pass Red Cliffs today!','伏兵到了！孙刘联盟，今日休想过赤壁！'),
-   D(targetId,'Trinh sát báo đúng — đạo phục kích thứ '+ambushCount+'/'+AMBUSH_CAP+'. Giữ đội hình, đừng để chúng chia cắt ta với đồng minh!',
+   D(tgt.genId,'Trinh sát báo đúng — đạo phục kích thứ '+ambushCount+'/'+AMBUSH_CAP+'. Giữ đội hình, đừng để chúng chia cắt ta với đồng minh!',
      'Scouts were right — ambush squad '+ambushCount+'/'+AMBUSH_CAP+'. Hold formation; do not let them split us from our allies!',
      '斥候报得准——第'+ambushCount+'/'+AMBUSH_CAP+'支伏兵。保持阵形，别让他们切断我军与盟军！')];
   try{if(typeof drawMap==='function')drawMap();}catch(e2){}
@@ -35056,9 +35071,13 @@ function fireAttack(){
 function stageObjective(st){
  if(st===1)return L('[Chặng 1/3 · Liên Hoàn Thuyền] Bảo vệ Hoàng Cái, hạ Thái Mạo phá thủy quân Tào!',
   '[Stage 1/3 · Chained Ships] Protect Huang Gai and defeat Cai Mao!','【阶段1/3·连环船】保护黄盖，击败蔡瑁！');
- if(st===2)return L('[Chặng 2/3 · Hỏa Công · Đổ Bộ] Hỏa thuyền đã đốt liên hoàn! Cam Ninh/Lữ Mông đổ bộ — hạ Trương Liêu!',
-  '[Stage 2/3 · Fire Attack · Landing] The fire ships burn the chain! Gan Ning/Lu Meng land — defeat Zhang Liao!',
-  '【阶段2/3·火攻·登陆】火船已烧连环！甘宁/吕蒙登陆——击败张辽！');
+ if(st===2)return chosen==='shu'
+  ?L('[Chặng 2/3 · Hỏa Công · Đổ Bộ] Hỏa thuyền đã đốt liên hoàn! Cam Ninh/Lữ Mông (xanh lá) đổ bộ — hạ Trương Liêu!',
+   '[Stage 2/3 · Fire Attack · Landing] The fire ships burn the chain! Gan Ning/Lu Meng (green) land — defeat Zhang Liao!',
+   '【阶段2/3·火攻·登陆】火船已烧连环！甘宁/吕蒙（绿色）登陆——击败张辽！')
+  :L('[Chặng 2/3 · Hỏa Công · Đổ Bộ] Hỏa thuyền đã đốt liên hoàn! Quân Ngô đổ bộ, Gia Cát/Quan Vũ/Chu Thương (xanh lá) giữ cánh trái — hạ Trương Liêu!',
+   '[Stage 2/3 · Fire Attack · Landing] The fire ships burn the chain! Wu lands while Zhuge Liang/Guan Yu/Zhou Cang (green) hold the left — defeat Zhang Liao!',
+   '【阶段2/3·火攻·登陆】火船已烧连环！吴军登陆，诸葛亮/关羽/周仓（绿色）守左翼——击败张辽！');
  return L('[Chặng 3/3 · Hoa Dung Đạo] Truy kích Tào Tháo, ép xuống ≤3 HP — Quan Vũ sẽ tha theo đúng sử!',
   '[Stage 3/3 · Huarong Road] Pursue Cao Cao and drive him to ≤3 HP — Guan Yu will spare him, as history tells!',
   '【阶段3/3·华容道】追击曹操，将其逼至HP≤3——关羽将依史放行！');
@@ -35157,11 +35176,16 @@ function tickEvents(){
     D('caocao','Trá hàng! Liên hoàn thuyền cháy hết rồi — thuyền nối xích, chạy cũng không thoát! Rút lên bờ!',
      'A feigned surrender! The chained ships burn — chained together, there is no escape! Retreat ashore!',
      '诈降！连环船全烧了——铁索相连，逃也逃不掉！撤上岸！'),
-    D('ganning','Cam Ninh đổ bộ! Anh em Cẩm Phàm, theo ta chém vào trại Tào!',
-     'Gan Ning lands! Brocade Sails, follow me into Cao Cao’s camp!','甘宁登陆！锦帆兄弟，随我杀入曹营！'),
-    D('lumeng','Lữ Mông giữ cánh trái. Đừng ham đuổi lẻ — dồn hạ Trương Liêu mở đường Hoa Dung!',
-     'Lu Meng holds the left. Do not chase stragglers — bring down Zhang Liao and open Huarong Road!',
-     '吕蒙守左翼。莫贪追散兵——合力击败张辽，打开华容道！')]);
+    D('ganning',chosen==='shu'?'Cam Ninh đổ bộ! Anh em Cẩm Phàm, theo ta chém vào trại Tào!'
+      :'Hỏa thuyền thành công! Quân Ngô đổ bộ — anh em Cẩm Phàm, chém vào trại Tào!',
+     chosen==='shu'?'Gan Ning lands! Brocade Sails, follow me into Cao Cao’s camp!'
+      :'The fire ships worked! Wu lands — Brocade Sails, into Cao Cao’s camp!',
+     chosen==='shu'?'甘宁登陆！锦帆兄弟，随我杀入曹营！':'火船成功！吴军登陆——锦帆兄弟，杀入曹营！'),
+    D('lumeng',chosen==='shu'?'Lữ Mông giữ cánh trái. Đừng ham đuổi lẻ — dồn hạ Trương Liêu mở đường Hoa Dung!'
+      :'Đừng ham đuổi lẻ — dồn hạ Trương Liêu mở đường Hoa Dung!',
+     chosen==='shu'?'Lu Meng holds the left. Do not chase stragglers — bring down Zhang Liao and open Huarong Road!'
+      :'Do not chase stragglers — bring down Zhang Liao and open Huarong Road!',
+     chosen==='shu'?'吕蒙守左翼。莫贪追散兵——合力击败张辽，打开华容道！':'莫贪追散兵——合力击败张辽，打开华容道！')]);
    return;
   }
   if(!eventsDone.huarong&&st>=3&&b.phase==='player'){
@@ -35171,10 +35195,16 @@ function tickEvents(){
     D('caocao','Ha ha! Chu Du, Gia Cát Lượng — nếu là ta, đã mai phục ở Hoa Dung này rồi. Bọn chúng vô mưu!',
      'Ha ha! Zhou Yu, Zhuge Liang — were I you, I would ambush here at Huarong. They have no plan!',
      '哈哈！周瑜、诸葛亮——若是我，早在此华容道设伏。他们无谋！'),
-    D('zhangfei','Tào Tháo! Yến Nhân Trương Phi ở đây, cười nữa đi xem nào!',
-     'Cao Cao! Zhang Fei of Yan is here — laugh again, I dare you!','曹操！燕人张飞在此，再笑一个看看！'),
-    D('zhaoyun','Triệu Tử Long chặn đường sau. Thừa tướng, Hoa Dung này không dễ qua đâu.',
-     'Zhao Zilong blocks the rear. Chancellor, Huarong Road will not be easy.','赵子龙断后。丞相，华容道不好过。')]);
+    D('zhangfei',chosen==='wu'?'Tào Tháo! Yến Nhân Trương Phi ở đây, cười nữa đi xem nào!'
+      :'Tào Tháo chạy về Hoa Dung rồi! Đuổi theo, đừng để hắn thoát!',
+     chosen==='wu'?'Cao Cao! Zhang Fei of Yan is here — laugh again, I dare you!'
+      :'Cao Cao flees to Huarong! Pursue him — do not let him escape!',
+     chosen==='wu'?'曹操！燕人张飞在此，再笑一个看看！':'曹操逃往华容道了！追上去，别让他逃掉！'),
+    D('zhaoyun',chosen==='wu'?'Triệu Tử Long chặn đường sau. Thừa tướng, Hoa Dung này không dễ qua đâu.'
+      :'Ép Tào Tháo xuống thế cùng đường — Quan tướng quân đang chờ ở Hoa Dung.',
+     chosen==='wu'?'Zhao Zilong blocks the rear. Chancellor, Huarong Road will not be easy.'
+      :'Drive Cao Cao to desperation — General Guan awaits at Huarong.',
+     chosen==='wu'?'赵子龙断后。丞相，华容道不好过。':'将曹操逼入绝境——关将军在华容道等候。')]);
    return;
   }
   if(!eventsDone.wave&&st>=3&&b.units.some(function(u){return !u.dead&&(u.genId==='trinhduc2'||u.genId==='taohong2');})){
@@ -35346,9 +35376,8 @@ try{
     if(active&&typeof B==='function'&&B()){
      var el=document.getElementById('battleTitle');
      if(el){var st=B()._triStage||1;
-      el.textContent=L('Xích Bích','Red Cliffs','赤壁')+' · '+
-       (chapter?chapter._triCfg.labels[st-1]:'')+' · '+
-       L('Lượt','Turn','回合')+' '+B().turn+'/70';}
+      el.textContent=L('Xích Bích','Red Cliffs','赤壁')+' '+st+'/3 · '+
+       L('Lượt','Turn','回合')+' '+B().turn;}
     }
    }catch(e){}
    return r;
@@ -35424,8 +35453,8 @@ function renderButton(){
    var el=document.getElementById('battleTitle');
    if(el){
     var st=B()._triStage||1;
-    var txt=L('Xích Bích','Red Cliffs','赤壁')+' · '+(chapter?chapter._triCfg.labels[st-1]:'')+' · '+
-      L('Lượt','Turn','回合')+' '+B().turn+'/70';
+    var txt=L('Xích Bích','Red Cliffs','赤壁')+' '+st+'/3 · '+
+      L('Lượt','Turn','回合')+' '+B().turn;
     if(el.textContent!==txt)el.textContent=txt;
    }
   }
@@ -35433,6 +35462,13 @@ function renderButton(){
 }
 renderButton();setInterval(renderButton,600);
 window.__CHALLENGE={start:start,exit:exit,open:openPanel,chapter:chapter,
+ getState:function(){return{eventsDone:Object.assign({},eventsDone),
+  ambushCount:ambushCount,nextAmbushTurn:nextAmbushTurn,ambushSide:ambushSide};},
+ setState:function(st){if(!st)return;
+  eventsDone=Object.assign({},st.eventsDone||{});
+  ambushCount=st.ambushCount||0;
+  nextAmbushTurn=st.nextAmbushTurn||2;
+  ambushSide=st.ambushSide||0;pendingAmbushDlg=null;sparePending=false;},
  get active(){return active;},sweepRelics:sweepRelics,record:record,
  get player(){return PLAYER.slice();},get ally(){return ALLY.slice();},
  get chosen(){return chosen;},get ambushCount(){return ambushCount;},
@@ -35749,6 +35785,60 @@ function randomizeForms(){
  G._xbForms=forms;
  return true;
 }
+// TINA 2026-12-30 audit: chuẩn bị thuê tối đa 4 đội/tướng thật (trước
+// spec gốc kẹp 2-3 đội), tướng ta/đồng minh Lv30 có cây Năng Khiếu
+// cộng sẵn như địch (trước trống 29 điểm nên yếu hơn hẳn cùng Lv30).
+function buildTalents(){
+ try{
+  if(!challengeActive()||typeof G==='undefined'||!G||G._xbTalentBuilt)return;
+  if(!window.__TALENT||!__TALENT.enemyTalent)return;
+  var ids=(window.__CHALLENGE.player||[])
+   .concat(window.__CHALLENGE.ally||[],ALLY_EXTRA);
+  ids.forEach(function(id){
+   var r=G.roster&&G.roster[id];if(!r)return;
+   r.level=30;
+   r.talent=JSON.parse(JSON.stringify(__TALENT.enemyTalent(id).talent||{}));
+   if(!r.equip||!r.equip.length)r.equip=['relic_'+id];
+  });
+  G._xbTalentBuilt=1;
+ }catch(e){}
+}
+function mandatoryIds(){
+ return (window.__CHALLENGE&&__CHALLENGE.chosen==='shu')
+  ?['liubei','guanyu']:['chudu','huanggai'];
+}
+// đúng 6 tướng + tướng bắt buộc (Hoàng Cái hỏa công / Quan Vũ Hoa Dung):
+// chặn nút Xuất quân, khóa nút Rút của tướng bắt buộc ở bảng đội hình.
+document.addEventListener('click',function(ev){
+ try{
+  var t=ev.target&&ev.target.closest?ev.target.closest('#p5Start'):null;
+  if(!t||!challengeActive()||typeof G==='undefined'||!G||!G.battle||!G.battle.prep)return;
+  var miss=mandatoryIds().filter(function(id){return G.deploy.indexOf(id)<0;});
+  if(G.deploy.length!==6||miss.length){
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   try{toast('🔥 '+L('Xích Bích đem đúng 6 tướng','Red Cliffs fields exactly 6 generals','赤壁必须带6名武将')+
+    (miss.length?' · '+L('thiếu ','missing ','缺少')+
+     miss.map(function(id){return GENS[id].name;}).join(', '):'')+
+    ' ('+G.deploy.length+'/6)');}catch(e){}
+  }
+ }catch(e){}
+},true);
+function paintMandatory(){
+ try{
+  if(!challengeActive())return;
+  mandatoryIds().forEach(function(id){
+   var b=document.querySelector('[data-p5dep="'+id+'"]');
+   if(b&&!b.disabled){b.disabled=true;b.style.opacity='.45';
+    b.textContent='🔒 '+L('Bắt buộc','Required','必须出战');}
+  });
+ }catch(e){}
+}
+try{
+ var _xbCss=document.createElement('style');
+ _xbCss.textContent='#trapSigns{pointer-events:auto!important;white-space:normal!important;'+
+  'max-height:21dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}';
+ document.head.appendChild(_xbCss);
+}catch(e){}
 // địch dùng đúng dạng random (ULT + bù trừ chỉ số)
 try{
  if(window.__FORM_ULT&&!__FORM_ULT._xb2){
@@ -35775,6 +35865,24 @@ function paintForms(){
    var bf=FORM_BATTLE[fk];
    if(u.classForm!==bf){u.classForm=bf;
     try{if(typeof formTitle==='function')u.title=formTitle(u.genId,bf);}catch(e){}}
+   if(u.faction==='enemy'&&u._xbFormApplied!==fk){
+    try{
+     var keep=G.classState[u.genId];
+     G.classState[u.genId]={branch:fk[0],tier2:fk[1]};
+     var csNew=genClassStats(u.genId);
+     G.classState[u.genId]={branch:'B',tier2:'B'};
+     var csBase=genClassStats(u.genId);
+     if(keep)G.classState[u.genId]=keep;
+     var old=u._xbFormDelta||{at:0,df:0,move:0,aura:0};
+     var delta={at:(csNew.at-csBase.at),df:(csNew.df-csBase.df),
+      move:(csNew.move-csBase.move),aura:(csNew.radius-csBase.radius)};
+     u.at+=(delta.at-old.at);u.df+=(delta.df-old.df);
+     u.move=Math.max(2,(u.move||4)+(delta.move-old.move));
+     u.aura=Math.max(2,(u.aura||2)+(delta.aura-old.aura));
+     u.skillName=csNew.skill;u.skillPow=csNew.skillPow;u.cdCut=csNew.cdCut||0;
+     u._xbFormDelta=delta;u._xbFormApplied=fk;
+    }catch(e){}
+   }
   });
  }catch(e){}
 }
@@ -35787,15 +35895,26 @@ function persist(){
  if(!challengeActive()||typeof G==='undefined'||!G||!G._challenge)return;
  try{
   if(G.battle&&G.battle.over)return;
+  var xbState=(window.__CHALLENGE&&__CHALLENGE.getState)?__CHALLENGE.getState():null;
   var sig=[G._xbFaction,G.phase,G.gold,(G.deploy||[]).join(','),
    G.battle?G.battle.turn:0,G.battle?(G.battle._triStage||1):0,
-   G.battle?G.battle.units.filter(function(u){return !u.dead;}).length:0,
+   G.battle?G.battle.phase:'',G.battle&&G.battle.prep?1:0,
    JSON.stringify(G.hires||{}),JSON.stringify(G.classState||{}),
-   JSON.stringify(G._xbClassUsed||{})].join('|');
+   JSON.stringify(G._xbClassUsed||{}),JSON.stringify(G._xbForms||{}),
+   JSON.stringify(G.bodyguard||{}),JSON.stringify(G.equipBag||[]),
+   JSON.stringify(G.inventory||{}),JSON.stringify(G.flags||{}),
+   JSON.stringify(Object.keys(G.roster||{}).map(function(k){
+     var r=G.roster[k];return[k,r.level,(r.equip||[]).join('+'),
+      JSON.stringify(r.talent||{})];})),
+   G.battle?JSON.stringify(G.battle.units.map(function(u){
+     return[u.genId,u.faction,u.x,u.y,u.hp,u.dead?1:0,u.acted?1:0,
+      u.moved?1:0,u.cd||0,u.mp||0,u.type,u.classForm||0,
+      (u.equip||[]).join('+'),u._ally?1:0,u._ambush?1:0,u.burn||0];})):'',
+   JSON.stringify(xbState||{})].join('|');
   if(sig===lastSaveSig)return;
   lastSaveSig=sig;
   localStorage.setItem(SAVE_KEY2,JSON.stringify({
-   v:2,faction:G._xbFaction,phase:G.phase,savedAt:Date.now(),G:G}));
+   v:3,faction:G._xbFaction,phase:G.phase,savedAt:Date.now(),G:G,xbState:xbState}));
  }catch(e){}
 }
 function clearSave(){try{localStorage.removeItem(SAVE_KEY2);}catch(e){}lastSaveSig='';}
@@ -35803,11 +35922,13 @@ function continueChallenge(){
  var sv=challengeSave();
  if(!sv||!sv.G)return false;
  // vào khung thử thách trước (snapshot story + active), rồi nạp G đã lưu
- var ok=window.__CHALLENGE.start(sv.faction==='shu'?'shu':'wu');
+ var ok=window.__CHALLENGE.start(sv.faction==='shu'?'shu':'wu',{continue:true});
  if(!ok)return false;
  try{
   G=sv.G;
+  if(window.__CHALLENGE.setState)__CHALLENGE.setState(sv.xbState);
   if(!G._xbForms)randomizeForms();
+  buildTalents();
   lastSaveSig='';
   var b=G.battle;
   if(b&&!b.over&&!b.prep){
@@ -35819,9 +35940,18 @@ function continueChallenge(){
    show('battle');
    try{resizeMap();updateTop();panelIdle();drawMap();}catch(e){}
   }else if(G.phase==='prep'||(b&&b.prep)){
-   showPrep();
+   // khôi phục thẳng chuẩn bị trên map: showPrep() sẽ xóa lính đã thuê
+   // và tự lấp đội hình, nên không gọi lại ở đây.
+   try{if(typeof setMapMode==='function')setMapMode(false);}catch(e){}
+   show('battle');
+   try{resizeMap();updateTop();drawMap();}catch(e){}
+   try{var gu=G.battle&&G.battle.units.find(function(u){
+     return u.general&&u.faction==='player'&&u.genId===G.deploy[0];});
+    if(gu)selectUnit(gu);}catch(e){}
   }else{
-   showStory();
+   // đang ở thoại/Quyết Sách: hiện thẳng thoại, không phát cutscene lại
+   G.phase='story';
+   try{UI.dlg=0;show('story');renderDlg();}catch(e){showStory();}
   }
   try{toast('🔥 '+L('Chơi tiếp Xích Bích — đúng chỗ đang dở','Resuming Red Cliffs where you left off','继续赤壁——回到上次进度'));}catch(e){}
   persist();
@@ -36020,6 +36150,8 @@ function paintBattleClassButton(){
  }catch(e){}
 }
 setInterval(function(){
+ try{buildTalents();}catch(e){}
+ try{paintMandatory();}catch(e){}
  try{randomizeForms();}catch(e){}
  try{paintForms();}catch(e){}
  try{persist();}catch(e){}
