@@ -38011,7 +38011,7 @@ window.__SRPG_P3={frameFormation:frameFormation,paintObjective:paintObjectiveP3,
 /* QNK_3112 (TINA 2026-12-31): Quan Nhu Kho + Cay Ky Nang 29 diem
    Cua hang: do chuong hien tai len dau (Chuong 1 dung 4 mon mua ngay),
    do khoa gom tab Than Binh vien dong sang + moc mo khoa, cham mon xem
-   truoc chi so, nut Mua & Trang Bi co dinh tam ngon cai, icon SVG dong.
+   truoc chi so, nut Mua & Trang Bi co dinh tam ngon cai, hinh that tung mon.
    Cay ky nang: 2 nhanh + moc chuyen chuc Lv10/Lv20, nut cham 54px. */
 (function(){
 'use strict';
@@ -38046,7 +38046,7 @@ function setupItems(){
 setupItems();
 var css=document.createElement('style');css.id='qnkCss';
 css.textContent=
-'#big5PrepSheet.qnk{max-height:calc(100dvh - 52px)!important}'+'#big5PrepSheet.qnk .eqTabs{display:none!important}'+
+'#big5PrepSheet.qnk{max-height:calc(100dvh - 52px)!important;max-width:100%;box-sizing:border-box;overflow-x:hidden}'+'#big5PrepSheet.qnk .qnkWrap{max-width:100%;box-sizing:border-box}'+'#big5PrepSheet.qnk .eqTabs{display:none!important}'+
 '#big5PrepSheet.qnk .hd{display:none!important}'+
 '#big5PrepSheet.qnk{scrollbar-width:thin;scrollbar-color:#8a6c42 transparent}'+
 '#big5PrepSheet.qnk::-webkit-scrollbar{width:5px}'+
@@ -38054,8 +38054,7 @@ css.textContent=
 '.qnkHide{display:none!important}'+'.qnkTop{display:flex;align-items:center;gap:8px;margin:2px 0 8px}'+
 '.qnkTop .qnkTitle{flex:1;font-family:serif;font-weight:800;letter-spacing:.06em;'+
 'color:#EFE3C8;font-size:15.5px;white-space:nowrap}'+
-'.qnkGold{border:1px solid #C8A252;color:#ffd873;padding:5px 10px;'+
-'font-weight:800;font-variant-numeric:tabular-nums;background:#261C15}'+
+'.qnkGold{flex:none;white-space:nowrap;border:1px solid #C8A252;color:#ffd873;padding:5px 10px;'+'font-weight:800;font-variant-numeric:tabular-nums;background:#261C15}'+'#big5PrepSheet.qnk .qnkTop .qnkTitle{flex:1 1 0!important;width:0;min-width:0!important;overflow:hidden;text-overflow:ellipsis}'+'@media(min-width:1280px){#big5PrepSheet.qnk .qnkTitle{font-size:12.5px;letter-spacing:0}#big5PrepSheet.qnk .qnkGold{padding:4px 6px}}'+
 '.qnkGens{display:flex;gap:6px;margin:0 0 7px}'+
 '.qnkGen{flex:1;min-height:46px;background:#1A130E;color:#EFE3C8;'+
 'border:1px solid #6b5322;border-radius:3px;font-family:serif;padding:4px 2px}'+
@@ -38068,7 +38067,7 @@ css.textContent=
 '.qnkTab{flex:1;min-height:46px;border-radius:3px;font-family:serif;font-weight:800;'+
 'font-size:14.5px;background:#1A130E;color:#EFE3C8;border:1px solid #C8A252}'+
 '.qnkTab.on{background:#7a1f1a;color:#ffe9a8;box-shadow:inset 0 0 0 1px #C8A252}'+
-'#big5PrepSheet.qnk .cell:not(.troop){min-height:74px;align-items:center;'+
+'#big5PrepSheet.qnk .grid{grid-template-columns:1fr!important}'+'#big5PrepSheet.qnk .qnkGen{min-width:0}'+'#big5PrepSheet.qnk .cell:not(.troop){min-height:74px;align-items:center;'+
 'border:1px solid #6b5322;background:#1A130E;border-radius:3px;cursor:pointer}'+
 '#big5PrepSheet.qnk .cell.qnkSel{border-color:#ffd873;box-shadow:inset 0 0 0 1px #ffd873}'+
 '#big5PrepSheet.qnk .cell.eqLocked{opacity:1!important;filter:none!important;'+
@@ -38078,7 +38077,7 @@ css.textContent=
 '#big5PrepSheet.qnk .cell .pm{min-height:46px;min-width:76px;white-space:nowrap}'+
 '.qnkIco{flex:none;width:46px;height:46px;display:flex;align-items:center;'+
 'justify-content:center;border:1px solid #8a6c42;background:#120c08;color:#C8A252}'+
-'.qnkIco svg{width:30px;height:30px}'+
+'.qnkIco svg{width:30px;height:30px}'+'#big5PrepSheet.qnk .cell .eqArtIco{width:46px!important;height:46px!important;border-radius:3px}'+'.eqArtIco.qnkIron{filter:grayscale(.85) brightness(.82) contrast(1.15)}'+'.qnkPrev .eqArtIco{width:30px;height:30px;vertical-align:-9px;margin-right:6px;border-radius:3px}'+'#shopList .troopRow .eqArtIco{width:40px;height:40px;border-radius:3px}'+
 '.qnkLock{display:inline-block;margin-top:3px;color:#ffd873;font-weight:800;'+
 'border:1px solid #C8A252;padding:2px 7px;font-size:12px;background:#33240f}'+
 '.qnkFoot{position:sticky;bottom:0;z-index:5;background:#1A130E;'+
@@ -38113,21 +38112,38 @@ css.textContent=
 'color:#EFE3C8;font-size:12px;line-height:1.35;padding:6px 2px}'+
 '.qnkMile b{display:block;color:#ffd873;font-size:13.5px}';
 document.head.appendChild(css);
-var ICONS={
- weapon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20 16.5 7.5M14 4l6 6-3.5 1L15 7.5 14 4zM3 17l4 4M6 14l4 4"/></svg>',
- spear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 21 17 9M17 9l-1-6 5 5-6 1zM4 17l3 3"/></svg>',
- armor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zM12 7v10"/></svg>',
- acc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="14" r="6"/><circle cx="12" cy="14" r="2.4"/><path d="M12 8V3M8 5l4-2 4 2"/></svg>',
- mount:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 20c1-6 4-11 9-13l2-4 2 3c2 1 3 3 2 5l-4 1-2 8M8 20l2-6"/></svg>',
- item:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7"/><path d="M12 6V3M9 3h6"/></svg>'};
-function icoFor(id,it){
- if(id==='thuongsat'||/thuong|kich|mau|phu/.test(id))return ICONS.spear;
- var t=window.__EQTYPE?__EQTYPE.typeOf(id):null;
- if(t==='armor')return ICONS.armor;
- if(t==='accessory')return ICONS.acc;
- if(it&&it.slot==='mount')return ICONS.mount;
- if(it&&it.kind==='item')return ICONS.item;
- return ICONS.weapon;}
+/* Hinh that tung mon (atlas ve tay 32 mon + dan duoc), khong icon net chung.
+   Thuong Sat moi them sau atlas: dung hinh thuong dai that, nhuom sat toi rieng. */
+function artKey(id){return id==='thuongsat'?'longdamthuong':id;}
+function artSpan(id,size){
+ if(!window.EquipIcons||!EquipIcons.iconSpan)return '';
+ var h=EquipIcons.iconSpan(artKey(id),size||46);
+ if(id==='thuongsat')h=h.replace('class="eqArtIco','class="eqArtIco qnkIron');
+ return h;}
+function ensureArt(cell,id,size){
+ if(!cell||!id||String(id).indexOf('relic_')===0)return;
+ var key=artKey(id),old=cell.querySelector('.eqArtIco,.qnkIco');
+ if(old&&old.classList.contains('eqArtIco')&&old.dataset.eqKey===key){
+  old.style.width=(size||46)+'px';old.style.height=(size||46)+'px';
+  if(id==='thuongsat')old.classList.add('qnkIron');return;}
+ var h=artSpan(id,size);if(!h)return;
+ var holder=document.createElement('span');holder.innerHTML=h;
+ var node=holder.firstChild;if(!node)return;
+ if(old)old.replaceWith(node);else cell.insertBefore(node,cell.firstChild);}
+function paintArtAll(){
+ try{
+  document.querySelectorAll('#shopList .troopRow[data-eq-id]').forEach(function(row){
+   ensureArt(row,row.dataset.eqId,40);});
+  document.querySelectorAll('#itemCard .eqItemBtn[data-eq-item]').forEach(function(btn){
+   ensureArt(btn,btn.dataset.eqItem,38);});
+  document.querySelectorAll('[data-eq-ico]').forEach(function(el){
+   var id=el.dataset.eqIco;
+   if(!id||String(id).indexOf('relic_')===0)return;
+   var cur=el.querySelector('.eqArtIco');
+   if(cur&&cur.dataset.eqKey===artKey(id)){
+    if(id==='thuongsat')cur.classList.add('qnkIron');return;}
+   el.innerHTML=artSpan(id,38);});
+ }catch(e){}}
 function prog(){try{return window.__FIXES_SHOP?__FIXES_SHOP.progress():1;}
  catch(e){return 1;}}
 function unlockOf(id){try{var u=window.__FIXES_SHOP&&__FIXES_SHOP.UNLOCK;
@@ -38196,13 +38212,7 @@ function paintShop(){
    (a.it.price||0)-(b.it.price||0);});
   /* icon SVG + nhan khoa + gia */
   info.forEach(function(x){
-   var old=x.cell.querySelector('.eqArtIco,.qnkIco');
-   if(old&&!old.classList.contains('qnkIco')){
-    var sp=document.createElement('span');sp.className='qnkIco';
-    sp.innerHTML=icoFor(x.id,x.it);old.replaceWith(sp);}
-   else if(!old){var sp2=document.createElement('span');
-    sp2.className='qnkIco';sp2.innerHTML=icoFor(x.id,x.it);
-    x.cell.insertBefore(sp2,x.cell.firstChild);}
+   ensureArt(x.cell,x.id,46);
    var ti=x.cell.querySelector('.ti');
    if(ti&&!ti.querySelector('.qnkMeta')){
     var m=document.createElement('div');m.className='qnkMeta';
@@ -38279,7 +38289,7 @@ function paintShop(){
   var prev=sel?statsLine(gen,sel.id):'';
   var canBuy=sel&&sel.btn&&!sel.btn.disabled&&!sel.owned;
   foot.innerHTML='<div class="qnkPrev">'+(sel?
-   '<b>'+esc(sel.it.name)+'</b>'+(prev?' · '+prev:'')+
+   artSpan(sel.id,30)+'<b>'+esc(sel.it.name)+'</b>'+(prev?' · '+prev:'')+
    (sel.lock>p&&!sel.owned?' · <span class="qnkLock">'+
     L('Mở ở Chương ','Unlocks Ch. ','第')+sel.lock+
     (lang()==='zh'?'章解锁':'')+'</span>':''):'')+'</div>'+
@@ -38344,8 +38354,8 @@ function paintTree(){
   });
  }catch(e){}
 }
-setInterval(function(){if(css.parentElement!==document.body||css!==document.body.lastElementChild)document.body.appendChild(css);paintShop();paintTree();},400);
-window.__QNK={paintShop:paintShop,paintTree:paintTree};
+setInterval(function(){if(css.parentElement!==document.body||css!==document.body.lastElementChild)document.body.appendChild(css);paintShop();paintTree();paintArtAll();},400);
+window.__QNK={paintShop:paintShop,paintTree:paintTree,paintArtAll:paintArtAll,artSpan:artSpan};
 })();
 </script>
 </body></html>
