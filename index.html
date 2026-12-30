@@ -2342,7 +2342,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
   {const sp=$('duelSkillPortrait'),k=52/94,sc=v=>v.split(' ').map(x=>(parseFloat(x)*k)+'px').join(' ');
    sp.style.backgroundSize=sc(sp.style.backgroundSize);sp.style.backgroundPosition=sc(sp.style.backgroundPosition);}
   $('duelSkillName').textContent='✦ '+skillName;
-  $('duelSkillDesc').textContent=(skillOpts&&skillOpts.desc)||'';
+  $('duelSkillDesc').textContent=String((skillOpts&&skillOpts.desc)||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   $('duelSkillCard').classList.add('on');}
  else $('duelSkillCard').classList.remove('on');
  const auraBonus=u=>auraBonusOf(u);
@@ -15052,7 +15052,7 @@ function forecastText(u,slot,d,target){
   const info=skillInfoFor(u);
   const who=target?(' → <b>'+esc(target.name)+'</b> (HP '+target.hp+'/'+target.maxHp+')'):'';
   return '✦ <b>'+esc(info.name)+'</b>'+who+'<br><span style="font-size:12.5px">'+
-   esc(info.desc)+'</span><br><span style="color:#ffd873">Tốn 3 MP · hồi chiêu ~3 lượt</span>';
+   (info.desc&&info.desc.indexOf('p3SkillFx')>=0?info.desc:esc(info.desc))+'</span><br><span style="color:#ffd873">Tốn 3 MP · hồi chiêu ~3 lượt</span>';
  }
  const amt=amtOf(u,d),targets=targetsFor(u,d,target);
  const allyFx=['heal','shield','atkUp','cleanse','summon'].includes(d.effect);
@@ -15196,7 +15196,7 @@ function showSkillList(u){
     (s.rank>1?' <span style="color:#8fe388">cấp '+s.rank+'</span>':'')+
     ' <span style="float:right;font-size:12px;color:#ffd873">'+s.mp+' MP'+
     (cd>0?' · hồi '+cd+' lượt':'')+'</span><br>'+
-    '<span style="font-size:12px;color:#e8dcc0">'+esc(s.desc)+'</span><br>'+
+    '<span style="font-size:12px;color:#e8dcc0">'+(s.desc&&s.desc.indexOf('p3SkillFx')>=0?s.desc:esc(s.desc))+'</span><br>'+
     '<span style="font-size:11px;color:#e0b860">Mở ở: '+nodeName+'</span></button>';
   }).join('')+
   '<div style="font-size:11.5px;color:#cbb78e">Cộng điểm cây kỹ năng ở mục ! của tướng · tẩy điểm 300 vàng để đổi nhánh.</div>';
@@ -15327,7 +15327,7 @@ window.__SKILLTREE={
   const list=unlockedSkills(u),pass=passiveOf(u);
   const open=list.filter(s=>s.unlocked);
   return '✦ <b>Kỹ năng đã mở '+open.length+'/'+list.length+'</b> (bấm ✦ trong trận để chọn)<br>'+
-   open.map(s=>'· <b>'+esc(s.name)+'</b> — '+esc(s.desc)+
+   open.map(s=>'· <b>'+esc(s.name)+'</b> — '+(s.desc&&s.desc.indexOf('p3SkillFx')>=0?s.desc:esc(s.desc))+
     (cdLeft(u,s.slot)>0?' (hồi '+cdLeft(u,s.slot)+' lượt)':'')).join('<br>')+
    (pass?'<br>🌿 Bị động <b>'+esc(pass.name)+'</b>: '+esc(pass.desc):
     '<br>🌿 Bị động: mở nút Kỹ Năng III để có bị động đặc trưng')+
