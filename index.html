@@ -2672,10 +2672,14 @@ async function playDuel(att,def,f,skillName,skillOpts){
      g.addColorStop(1,'rgba(220,60,16,0)');ctx.fillStyle=g;
      ctx.beginPath();ctx.arc(x,y,15,0,7);ctx.fill();}
     ctx.restore();}
-   else if(p.kind==='text'){ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.font=`bold ${p.size||24}px TLSerif`;ctx.textAlign='center';
-    ctx.lineWidth=4;ctx.strokeStyle=`rgba(20,10,0,${0.85*(1-k)})`;
-    const y=p.y-k*42;ctx.strokeText(p.text,p.x,y);
+   else if(p.kind==='text'){ctx.save();
+    ctx.font=`bold ${p.size||24}px TLSerif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const y=p.y-k*42,tw=ctx.measureText(p.text).width,pad=10,rh=(p.size||24)+12;
+    ctx.fillStyle=`rgba(12,7,2,${0.72*(1-k*0.6)})`;
+    ctx.beginPath();ctx.roundRect(p.x-tw/2-pad,y-rh/2,tw+pad*2,rh,3);ctx.fill();
+    ctx.strokeStyle=`rgba(200,162,82,${0.65*(1-k)})`;ctx.lineWidth=1.2;ctx.stroke();
+    ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=`rgba(0,0,0,${0.95*(1-k)})`;
+    ctx.strokeText(p.text,p.x,y);
     ctx.fillStyle=p.col?`rgba(${p.col},${1-k})`:`rgba(255,224,110,${1-k})`;
     ctx.fillText(p.text,p.x,y);ctx.restore();}
    else if(p.kind==='shield'){ctx.save();ctx.globalCompositeOperation='lighter';
@@ -2894,22 +2898,22 @@ async function playDuel(att,def,f,skillName,skillOpts){
     kill:(n===2||wiped1)&&(right.hp-f.dmg<=0||left.hp-f.counter<=0),
     ranged:aShoots||dShoots,counter:f.counter>0});
    else if(!duelSkip){SFX.clash();SFX.melee();}
-   spawnSmoke(VX,205,n===2?9:7,n===2?1.2:1.05);
+   spawnDust(VX,212,n===2?10:8,54);
    for(let i=0;i<8;i++)spawnDust(VX+(Math.random()-0.5)*90,150+i*14,1,16);
    const rel=counterRelation(att,def);
    const relRound=rel.kind==='counter'?critRound:counterCritRound;
    if(wiped1||n===relRound){
     if(rel.kind==='counter')
-     spawnFx('text',VX,68,1,{text:'▲ KHẮC CHẾ +'+rel.pct+'%',col:'140,255,150',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});
+     spawnFx('text',VX,68,1,{text:'▲ KHẮC CHẾ +'+rel.pct+'%',col:'255,210,90',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});
     else if(rel.kind==='countered')
      spawnFx('text',VX,68,1,{text:'▼ BỊ KHẮC −'+rel.pct+'%',col:'255,150,120',size:18,life:900,spread:2,spreadY:2,vy:0,vx:0});}
    // số sát thương từng hiệp, chữ chí mạng/đòn yếu ở hiệp phần lớn hơn
    if(dShown>0)
     spawnFx('text',VX+86,118,1,{text:((wiped1||n===critRound)&&f.crit?'CHÍ MẠNG -':(wiped1||n===critRound)&&f.weak?'đòn yếu -':'-')+dShown,
-     col:f.crit&&(wiped1||n===critRound)?'255,216,115':'255,190,100',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
+     col:f.crit&&(wiped1||n===critRound)?'255,122,26':'255,90,42',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
    if(cShown>0)
     spawnFx('text',VX-86,118,1,{text:((wiped1||n===counterCritRound)&&f.counterCrit?'CHÍ MẠNG -':(wiped1||n===counterCritRound)&&f.counterWeak?'đòn yếu -':'-')+cShown,
-     col:f.counterCrit&&(wiped1||n===counterCritRound)?'255,216,115':'255,140,110',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
+     col:f.counterCrit&&(wiped1||n===counterCritRound)?'255,122,26':'255,90,42',size:27,life:1000,spread:2,spreadY:2,vy:0,vx:0});
    else if(dHolds&&n===1)
     spawnFx('text',VX-86,118,1,{text:'ngoài tầm',col:'200,225,255',size:16,life:900,spread:2,spreadY:2,vy:0,vx:0});
    for(const s of aliveL.slice(0,4)){const tgt=aliveR[Math.floor(Math.random()*aliveR.length)];
@@ -3035,7 +3039,7 @@ async function playDuel(att,def,f,skillName,skillOpts){
    if(skillOpts.icon)spawnFx('icon',tx,ty-ts-52,1,{text:skillOpts.icon,life:1000,spread:2,spreadY:2,vy:0,vx:0});
    if(kind!=='heal'){
     spawnFx('text',tx,ty-ts-28,1,{text:(f.crit?'CHÍ MẠNG -':f.weak?'đòn yếu -':'-')+f.dmg,
-     col:f.crit?'255,216,115':'255,190,100',size:f.crit?26:f.weak?22:29,life:1150,spread:2,spreadY:2,vy:0,vx:0});
+     col:f.crit?'255,122,26':'255,90,42',size:f.crit?26:f.weak?22:29,life:1150,spread:2,spreadY:2,vy:0,vx:0});
     for(const s of squadR)s.flash=nowP+130;}
    if(classKind==='commander')
     parts.push({kind:'shock',layer:'back',x:caster.x,y:caster.y+3,t0:nowP,life:560});
@@ -4727,7 +4731,7 @@ CH({route:'common',pos:1,era:'U CHÂU · NĂM 184',title:'Chương 1 — Vườn
  slots:[[4,8],[1,9],[7,9],[4,10],[2,7],[6,7],[4,6]],
  enemies:[E('dengmou',2,2,['bo','ky']),E('trinhvienchi',6,2,['cung','bo'])],
  dlg:[{who:'liubei',text:'Vườn đào nở hoa, ba ta kết nghĩa huynh đệ. Nay giặc cướp quấy làng, há ngồi yên?'},{who:'guanyu',text:'Quan mỗ nguyện đi đầu. Lính giữ quanh tướng sẽ mạnh hơn.'},{who:'zhangfei',text:'Ha ha! Bọn cướp kia, Trương Phi tới đây!'}],
- choice:{q:'Dân làng tặng lương thảo sau trận đầu.',opts:[{label:'Nhận lương thảo',desc:'+200 vàng',fx:'gold200'},{label:'Chia cho dân nghèo',desc:'Toàn tướng +30 XP',fx:'xpall30'}]},
+ choice:{q:'Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh.',opts:[{label:'Nhận lương thảo',desc:'+200 vàng',fx:'gold200'},{label:'Chia cho dân nghèo',desc:'Toàn tướng +30 XP',fx:'xpall30'}]},
  end:[{who:'liubei',text:'Làng đã yên. Nghe tin Khăn Vàng nổi dậy khắp nơi, ba huynh đệ ta phải lên đường.'}]});
 CH({route:'common',pos:2,era:'U CHÂU · NĂM 184',title:'Chương 2 — Khăn Vàng Trên Đồi',region:1,
  obj:'Đánh lên đồi, hạ 3 tướng Khăn Vàng',sub:'Địch giữ làng trên cao, rừng hai cánh',turns:14,reward:750,
@@ -14349,7 +14353,7 @@ setInterval(()=>{
   if(document.hidden)return;
   const prep=inBig()&&B().prep;
   signBar.style.display=prep?'block':'none';
-  if(prep){const _ch=curChapter();const _sc=(_ch&&_ch._scoutSign)||((EV[chId()]&&EV[chId()].signs)||'');signBar.textContent='👁 '+_sc;}
+  if(prep&&!signBar.dataset.p3sig){const _ch=curChapter();const _sc=(_ch&&_ch._scoutSign)||((EV[chId()]&&EV[chId()].signs)||'');signBar.textContent='👁 '+_sc;}
   if(inBig()&&B().units)for(const u of B().units){
    if(u.maxHp!==10)u.maxHp=10;
    if(u.hp>10)u.hp=10;
@@ -25977,21 +25981,7 @@ global.__TRI_DRAW_OVERLAY = function(ctx, wrap){
   ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.stroke();
   ctx.setLineDash([]);
 
-  const bx = 20.5 * tile, by = (lockY - 0.7) * tile;
-  ctx.fillStyle = `rgba(18, 12, 22, ${0.94 * a})`;
-  ctx.strokeStyle = st === 1 ? `rgba(197, 138, 255, ${0.95 * a})` : `rgba(255, 165, 86, ${0.95 * a})`;
-  ctx.lineWidth = 1.8;
-  const bw = 272, bh = 30;
-  ctx.beginPath();
-  ctx.roundRect ? ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 8) : ctx.rect(bx - bw / 2, by - bh / 2, bw, bh);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = `rgba(255, 236, 175, ${a})`;
-  ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const msg = st === 1
-    ? `🔒 CHẶNG 2 (${cfg.labels[1]}): Hạ Boss Chặng 1 mở Ải`
-    : `🔒 CHẶNG 3 (${cfg.labels[2]}): Hạ Boss Chặng 2 mở Hoàng Thành`;
-  ctx.fillText(msg, bx, by);
+  /* Stage pill moved to the top objective bar (DOM #stagePill), not painted on tiles. */
   ctx.restore();
 };
 
@@ -28331,7 +28321,7 @@ var DE={"Đi lại map này ▶":"Retry this map ▶","↻ Đi lại chính map 
 "(hệ của general)":"(the general’s type)","(hệ của tướng)":"(the general’s type)","đang mang theo":"currently carried","Hire thêm":"Hire more",
 "Thuê thêm":"Hire more","(tối đa 3 đội)":"(max 3 units)","tối đa 3 đội":"max 3 units","HỒI I":"ACT I",
 "HỒI II":"ACT II","HỒI III":"ACT III","⚖ QUYẾT SÁCH QUÂN CHỦ":"⚖ THE LORD’S DECISION","QUYẾT SÁCH QUÂN CHỦ":"THE LORD’S DECISION",
-"Lựa chọn nhập vai":"Role-playing choice","Dân làng tặng lương thảo sau trận đầu.":"The villagers offer provisions after the first battle.","Nhận lương thảo":"Accept the provisions","Chia cho dân nghèo":"Share with the poor",
+"Lựa chọn nhập vai":"Role-playing choice","Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh.":"A wealthy patron of Zhuo Commandery donates grain before the march.","Nhận lương thảo":"Accept the provisions","Chia cho dân nghèo":"Share with the poor",
 "Toàn tướng +30 XP":"All generals +30 XP","Toàn general +30 XP":"All generals +30 XP","Bắt được tù binh Khăn Vàng xin hàng.":"You capture Yellow Turban prisoners begging to surrender.","Tha và chiêu mộ":"Spare and recruit them",
 "Tịch thu quân lương":"Seize their supplies","+1 Hồi Xuân Đan, toàn tướng +20 XP":"+1 Renewal Elixir, all generals +20 XP","Quân chư hầu tặng rượu thịt khao quân.":"The allied lords send wine and meat to feast the army.","Nhận khao quân":"Accept the feast",
 "Chia cho dân tị nạn":"Share with the refugees","Toàn tướng +25 XP":"All generals +25 XP","Quân lệnh đã ban! Tướng sĩ đã chỉnh tề hàng ngũ, sẵn sàng xuất chinh.":"The order is given! The army stands in ranks, ready to march.","⚔ Chuẩn Bị Xuất Quân ▶":"⚔ Prepare to Deploy ▶",
@@ -37040,4 +37030,981 @@ else init();
 })();
 </script>
 
+<!-- ===== SRPG UI PART 2 (TINA 2026-12-30): Title hierarchy / Desktop 3-zone / Modal 3-tier / Forecast 2-col / Combat colors ===== -->
+<style id="srpgP2Css">
+/* ---------- A. Title hierarchy ---------- */
+#titleBox{width:min(440px,94vw);margin-left:auto;margin-right:auto}
+#titleBtns{display:flex;flex-direction:column;gap:8px}
+#titleBtns .t2-main,#titleBtns .t2-test{display:flex;flex-direction:column;gap:8px}
+#titleBtns .t2-duo{display:flex;gap:8px}
+#titleBtns .t2-duo>.btn{flex:1 1 0;min-width:0;min-height:54px;font-size:15px;line-height:1.15;padding:8px 6px;white-space:normal}
+#btnContinue{min-height:64px!important;font-size:18px!important;font-weight:900;letter-spacing:.3px}
+#btnWarlord{min-height:44px!important;font-size:13.5px!important;opacity:.94}
+#titleBtns .t2-saveload{display:flex;gap:8px}
+#titleBtns .t2-saveload>.btn{flex:1 1 0;min-width:0;min-height:38px!important;padding:5px 8px!important;font-size:12.5px!important;
+ white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+#titleBtns .t2-util{display:flex;gap:8px;margin-top:2px}
+#titleBtns .t2-util>.btn{flex:1 1 0;min-width:0;min-height:48px!important;height:auto!important;padding:7px 4px!important;
+ font-size:13px!important;line-height:1.15;white-space:normal}
+@media (max-height:600px){
+ #gameLogo{font-size:32px!important}
+ #titleHeroes{display:none!important}
+ #titleBtns{gap:6px}#titleBtns .t2-main{gap:6px}
+ #btnContinue{min-height:54px!important}
+ #titleBtns .t2-duo>.btn{min-height:46px}
+ #titleBtns .t2-util>.btn{min-height:44px!important}
+}
+/* ---------- Settings ---------- */
+#settingsOverlay .t2-setrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(200,162,82,.3)}
+#settingsOverlay .t2-setrow .lb{flex:1;font-size:14.5px;color:#f3e2bc}
+#settingsOverlay .t2-setrow .btn{min-width:92px;min-height:44px;padding:6px 10px;font-size:13.5px}
+#setVi,#setEn,#setZh{flex:1 1 0!important;min-width:0;white-space:nowrap;padding:6px 2px!important}
+/* ---------- B. Modal 3-tier ---------- */
+.modalBox.t2modal,#guideCard.t2modal,#settingsOverlay .t2modal{
+ display:flex!important;flex-direction:column;max-height:calc(100dvh - 28px);overflow:hidden;padding:0!important}
+.modalBox.t2modal{width:min(440px,94vw);max-width:440px}
+.t2mHead{flex:none;display:flex;align-items:center;gap:8px;padding:11px 14px;
+ border-bottom:1px solid rgba(200,162,82,.5);background:rgba(0,0,0,.22)}
+.t2mHead h3{margin:0;flex:1;font-size:19px;color:#ffe9a8}
+.t2mX{flex:none;width:44px;height:44px;border:1.5px solid #c8a252;background:#261c15;color:#ffe9a8;
+ font-size:16px;font-weight:900;cursor:pointer;border-radius:3px}
+.t2mBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px}
+.t2mFoot{flex:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+ border-top:1px solid rgba(200,162,82,.5);background:rgba(0,0,0,.22)}
+.t2mFoot .btn{width:100%;min-height:48px}
+#guideCard.t2modal{max-height:calc(100dvh - 28px)}
+#guideBody{flex:1 1 auto;min-height:0}
+/* Roster screen 3-tier */
+#scr-roster.t2modal{padding:0!important;overflow:hidden!important;display:none;flex-direction:column}
+#scr-roster.t2modal.on{display:flex!important}
+#scr-roster .t2mHead{flex-direction:column;align-items:stretch;gap:8px}
+#scr-roster .t2mHead .t2mTitleRow{display:flex;align-items:center;gap:8px}
+#scr-roster .t2mHead h2{margin:0;flex:1;text-align:center;color:#ffd873;font-size:20px}
+#rosterTabs{margin:0!important}
+#scr-roster .t2mBody{padding:12px}
+#btnRosterBack{position:static!important;transform:none!important;width:100%!important;margin:0!important;display:block!important}
+/* Shop 3-tier */
+#scr-shop .topbar{flex:none}
+#shopBody{flex:1 1 auto;min-height:0;overflow-y:auto}
+#shopFoot{flex:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+ border-top:1px solid rgba(200,162,82,.5);background:#1a130e}
+#shopFoot .btn{width:100%;min-height:48px}
+/* ---------- C. Forecast 2-column ---------- */
+#panelInfo{overflow:hidden!important}
+.fc2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:12px;line-height:1.25}
+.fc2 .fcName{font-family:TLSerif,serif;font-weight:900;font-size:13.5px;color:#ffe9a8;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:5px;border-bottom:1px solid rgba(200,162,82,.55)}
+.fc2 .fcName.enemy{text-align:right;color:#ffb59a}
+.fc2 .fcGrp{padding:3px 0 2px;border-bottom:1px dashed rgba(200,162,82,.28);min-width:0}
+.fc2 .fcGrp.enemy{text-align:right}
+.fc2 .fcLb{display:block;font-size:10.5px;letter-spacing:.6px;color:#cbb98a;text-transform:uppercase}
+.fc2 .fcVal{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:#fdf3da}
+.fc2 .fcDmg{color:#ff6a33;font-size:16px}
+.fc2 .fcHeal{color:#8fe388}
+.fc2 .fcBar{height:7px;background:rgba(0,0,0,.55);border:1px solid rgba(200,162,82,.6);margin-top:3px;position:relative}
+.fc2 .fcBar i{position:absolute;left:0;top:0;bottom:0;background:#57b83a}
+.fc2 .fcBar u{position:absolute;top:0;bottom:0;background:rgba(255,106,51,.75);text-decoration:none}
+.fc2 .fcBar.enemy i{background:#e0642e}
+#panel.t2fc{max-height:min(60dvh,440px)!important}
+#panel.t2fc #panelInfo{height:auto!important;max-height:none!important;overflow:hidden!important}
+#skillConfirm{overflow:hidden!important;max-height:none!important;border-radius:3px!important}
+/* ---------- Desktop 3-zone ---------- */
+#deskLeft,#deskRight{display:contents}
+#deskRight .deskCard{display:none}
+@media (min-width:1280px){
+ html,body{height:100dvh;overflow:hidden}
+ body.pcwide #app,#app{max-width:none!important;width:100vw!important;height:100dvh;margin:0!important}
+ .screen:not(#scr-battle):not(#scr-title){left:50%!important;right:auto!important;
+  width:min(780px,100vw);transform:translateX(-50%)}
+ #scr-title #titleBox{width:min(460px,92vw)}
+ #scr-battle.on{display:grid!important;grid-template-columns:302px minmax(0,1fr) 324px;
+  grid-template-rows:48px minmax(0,1fr);grid-template-areas:"top top top" "left map right";
+  height:100dvh;overflow:hidden}
+ #battleTop{grid-area:top;position:static!important}
+ #mapWrap{grid-area:map;position:relative!important;inset:auto!important;width:100%;height:100%;min-height:0}
+ #deskLeft{grid-area:left;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:#1a130e;border-right:2px solid rgba(200,162,82,.55)}
+ #deskRight{grid-area:right;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:#1a130e;border-left:2px solid rgba(200,162,82,.55)}
+ #deskRight .deskCard{display:block;flex:none;padding:11px 13px;border-bottom:1px solid rgba(200,162,82,.4)}
+ #deskRight .deskCard h4{margin:0 0 6px;font-size:13px;letter-spacing:1px;color:#ffd873;font-family:TLSerif,serif}
+ #deskObj{font-size:13.5px;line-height:1.45;color:#f3e2bc}
+ #deskObj{max-height:96px;overflow-y:auto}
+ #deskLog{flex:1 1 auto;min-height:36px;overflow-y:auto;font-size:12.5px;line-height:1.5;color:#e8d5a8}
+ #deskLog div{padding:3px 0;border-bottom:1px dashed rgba(200,162,82,.2)}
+ #deskForecast{flex:none;min-height:0}
+ #deskForecast:empty{display:none}
+ #panel{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;
+  transform:none!important;opacity:1!important;pointer-events:auto!important;
+  max-height:none!important;flex:1 1 auto;min-height:0;overflow-y:auto}
+ #deskForecast #panel{flex:none;overflow:visible}
+ #deskForecast .fc2{font-size:12px}
+ #deskForecast .fc2 .fcGrp{padding:4px 0 3px}
+ #deskForecast .fc2 .fcVal{font-size:14px}
+ #deskForecast .fc2 .fcDmg{font-size:16px}
+ #big5PrepBar,#big5PrepSheet{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important}
+ #big5PrepBar{flex:none}
+ #big5PrepSheet{flex:1 1 auto;min-height:0;overflow-y:auto}
+ #fsClose{display:none!important}
+ #trapSigns{position:static!important;left:auto!important;right:auto!important;top:auto!important;margin:0;border:none;border-bottom:1px solid rgba(200,162,82,.4);border-radius:0}
+}
+</style>
+<script>
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function el(id){return document.getElementById(id);}
+
+/* ================= A. Title hierarchy ================= */
+var titleBusy=false;
+function layoutTitle(){
+ if(titleBusy)return;var tb=el('titleBtns');if(!tb)return;
+ var need=['btnNew','btnGuide','btnRoster','btnSettings'];
+ for(var i=0;i<need.length;i++)if(!el(need[i]))return;
+ /* Idempotent: structure already right -> only refresh labels, no DOM moves
+    (appendChild here would retrigger the observer forever). */
+ var main0=tb.querySelector(':scope > .t2-main'),sl0=tb.querySelector(':scope > .t2-saveload'),
+     util0=tb.querySelector(':scope > .t2-util');
+ if(main0&&sl0&&util0&&tb.children.length===4){
+  var sv=el('btnTitleSave'),ld=el('btnManualLoad')||el('btnTitleLoad');
+  if(sv&&ld&&sv.parentNode===sl0&&ld.parentNode===sl0){
+   var data0=null,where0='';
+   try{if(window.__SAVELOAD){data0=window.__SAVELOAD.manualData();
+    if(data0){var m0=window.__SAVELOAD.metaOf(data0.game);where0=m0?m0.where:'';}}}catch(e){}
+   sv.textContent=L('Lưu','Save','存档');
+   ld.textContent=L('Tải','Load','读档')+(where0?' · '+where0:'');
+   ld.title=ld.textContent;ld.disabled=!data0;ld.style.opacity=data0?'':'0.55';
+   var ro0=el('btnRoster'),gu0=el('btnGuide'),se0=el('btnSettings');
+   if(ro0)ro0.textContent=L('Danh Tướng Lục','Generals','武将录');
+   if(gu0)gu0.textContent=L('Hướng dẫn','Guide','指南');
+   if(se0)se0.textContent=L('Cài đặt','Settings','设置');
+   return;
+  }
+ }
+ titleBusy=true;
+ try{
+  function box(cls){var d=tb.querySelector(':scope > .'+cls);
+   if(!d){d=document.createElement('div');d.className=cls;tb.appendChild(d);}return d;}
+  var main=box('t2-main'),duo=main.querySelector('.t2-duo'),sl=box('t2-saveload'),
+      util=box('t2-util'),test=box('t2-test');
+  if(!duo){duo=document.createElement('div');duo.className='t2-duo';main.appendChild(duo);}
+  var cont=el('btnContinue'),nw=el('btnNew'),ch=el('btnChallenge'),wl=el('btnWarlord');
+  if(cont)main.insertBefore(cont,duo);
+  if(nw)duo.appendChild(nw);
+  if(ch)duo.appendChild(ch);
+  if(wl)main.appendChild(wl);
+  /* Save / Load one compact line, never wraps */
+  var save=el('btnTitleSave');
+  if(!save){save=document.createElement('button');save.className='btn';save.id='btnTitleSave';
+   save.addEventListener('click',function(){
+    try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+    if(window.__SAVELOAD&&typeof G!=='undefined'&&G&&G.battle)window.__SAVELOAD.saveManual();
+    else if(typeof toast==='function')toast(L('Vào trận rồi mở menu để lưu giữa trận',
+     'Enter a battle, then use the menu to save','进入战斗后通过菜单存档'));
+    setTimeout(layoutTitle,60);});}
+  var load=el('btnManualLoad')||el('btnTitleLoad');
+  if(!load){load=document.createElement('button');load.className='btn';load.id='btnTitleLoad';
+   load.addEventListener('click',function(){
+    try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+    if(window.__SAVELOAD)window.__SAVELOAD.loadManual();});}
+  sl.appendChild(save);sl.appendChild(load);
+  var data=null,where='';
+  try{if(window.__SAVELOAD){data=window.__SAVELOAD.manualData();
+   if(data){var m=window.__SAVELOAD.metaOf(data.game);where=m?m.where:'';}}}catch(e){}
+  save.textContent=L('Lưu','Save','存档');
+  load.textContent=L('Tải','Load','读档')+(where?' · '+where:'');
+  load.title=load.textContent;
+  load.style.display='';
+  load.disabled=!data;load.style.opacity=data?'':'0.55';
+  /* Utility row: Roster | Guide | Settings, equal */
+  var ro=el('btnRoster'),gu=el('btnGuide'),se=el('btnSettings');
+  if(ro){ro.textContent=L('Danh Tướng Lục','Generals','武将录');util.appendChild(ro);}
+  if(gu){gu.textContent=L('Hướng dẫn','Guide','指南');util.appendChild(gu);}
+  if(se){se.textContent=L('Cài đặt','Settings','设置');util.appendChild(se);}
+  /* Everything else (test buttons) goes last, hidden unless unlocked */
+  Array.prototype.slice.call(tb.children).forEach(function(n){
+   if(n!==main&&n!==sl&&n!==util&&n!==test)test.appendChild(n);});
+  tb.appendChild(main);tb.appendChild(sl);tb.appendChild(util);tb.appendChild(test);
+ }catch(e){}
+ titleBusy=false;
+}
+
+/* ================= Settings: sound/SFX, speed, close-up, language ================= */
+function paintSettings(){
+ var ov=el('settingsOverlay');if(!ov)return;
+ var box=ov.firstElementChild;if(!box)return;
+ if(!box.querySelector('.t2-setrow')){
+  var note=el('setNote');
+  var rows=document.createElement('div');rows.id='t2SetRows';
+  rows.innerHTML=
+   '<div class="t2-setrow"><span class="lb" data-lb="sound"></span><button class="btn" id="t2SetSound"></button></div>'+
+   '<div class="t2-setrow"><span class="lb" data-lb="speed"></span><button class="btn" id="t2SetSpeed"></button></div>'+
+   '<div class="t2-setrow"><span class="lb" data-lb="duel"></span><button class="btn" id="t2SetDuel"></button></div>';
+  if(note)box.insertBefore(rows,note);else box.appendChild(rows);
+  el('t2SetSound').addEventListener('click',function(){
+   var b=el('btnSound2');if(b)b.click();paintSettings();});
+  el('t2SetSpeed').addEventListener('click',function(){
+   try{duelSpeed=(duelSpeed===1?2:1);
+    localStorage.setItem('tqlc_duel_speed',String(duelSpeed));
+    var d=el('duelSpeed');if(d)d.textContent='×'+duelSpeed;}catch(e){}
+   paintSettings();});
+  el('t2SetDuel').addEventListener('click',function(){
+   var b=el('btnDuelAnim');if(b)b.click();paintSettings();});
+ }
+ var lbs={sound:L('Âm thanh & hiệu ứng','Sound & effects','声音与音效'),
+  speed:L('Tốc độ giao tranh','Battle speed','战斗速度'),
+  duel:L('Cận cảnh 10v10','10v10 close-up','10v10特写')};
+ box.querySelectorAll('[data-lb]').forEach(function(s){s.textContent=lbs[s.getAttribute('data-lb')]||'';});
+ var on=L('Bật','On','开'),off=L('Tắt','Off','关');
+ try{el('t2SetSound').textContent=(typeof soundOn!=='undefined'&&soundOn)?on:off;}catch(e){}
+ try{el('t2SetSpeed').textContent='×'+((typeof duelSpeed!=='undefined'&&duelSpeed)||1);}catch(e){}
+ try{el('t2SetDuel').textContent=(typeof duelAnimOn!=='undefined'&&duelAnimOn)?on:off;}catch(e){}
+ var vi=el('setVi'),en=el('setEn'),zh=el('setZh');
+ if(vi)vi.textContent='VI';if(en)en.textContent='EN';if(zh)zh.textContent='中文';
+ structureModalBox(box,el('setTitle'),el('setClose'),function(){ov.style.display='none';});
+}
+function battleSettingsBtn(){
+ var sheet=el('fsSheet');if(!sheet)return;
+ ['fsDuel','fsSound'].forEach(function(id){var b=el(id);if(b)b.style.display='none';});
+ if(!el('fsSettings')){
+  var b=document.createElement('button');b.className='btn';b.id='fsSettings';
+  b.textContent=L('Cài đặt','Settings','设置');
+  b.addEventListener('click',function(){
+   var m=el('fsMenu');if(m)m.classList.remove('on');
+   paintSettings();
+   var ov=el('settingsOverlay');if(ov)ov.style.display='flex';});
+  var close=el('fsCloseMenu');
+  if(close&&close.parentNode===sheet)sheet.insertBefore(b,close);else sheet.appendChild(b);
+ }
+}
+
+/* ================= B. Modal 3-tier ================= */
+function structureModalBox(box,titleEl,footBtn,onClose){
+ if(!box||box.classList.contains('t2modal'))return;
+ box.classList.add('t2modal');
+ var head=document.createElement('div');head.className='t2mHead';
+ var body=document.createElement('div');body.className='t2mBody';
+ var foot=document.createElement('div');foot.className='t2mFoot';
+ var kids=Array.prototype.slice.call(box.childNodes);
+ kids.forEach(function(n){
+  if(n===titleEl)head.appendChild(n);
+  else if(n===footBtn)foot.appendChild(n);
+  else body.appendChild(n);});
+ if(titleEl&&titleEl.parentNode!==head)head.appendChild(titleEl);
+ var x=document.createElement('button');x.className='t2mX';x.textContent='✕';
+ x.setAttribute('aria-label',L('Đóng','Close','关闭'));
+ x.addEventListener('click',function(){try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+  if(onClose)onClose();else if(footBtn)footBtn.click();});
+ head.appendChild(x);
+ box.appendChild(head);box.appendChild(body);
+ if(footBtn)box.appendChild(foot);
+}
+function structureModals(){
+ document.querySelectorAll('.modal .modalBox').forEach(function(box){
+  if(box.classList.contains('t2modal'))return;
+  var title=box.querySelector('h3');
+  var btns=box.querySelectorAll(':scope > button');
+  var foot=btns.length?btns[btns.length-1]:null;
+  var modal=box.closest('.modal');
+  structureModalBox(box,title,foot,function(){if(modal)modal.classList.remove('on');});
+ });
+ /* Guide */
+ var card=el('guideCard');
+ if(card&&!card.classList.contains('t2modal')){
+  card.classList.add('t2modal');
+  var foot=document.createElement('div');foot.className='t2mFoot';
+  var b=document.createElement('button');b.className='btn primary';
+  b.textContent=L('Đã hiểu','Got it','知道了');
+  b.addEventListener('click',function(){var c=el('guideClose');if(c)c.click();});
+  foot.appendChild(b);card.appendChild(foot);
+ }
+ /* Roster screen */
+ var sec=el('scr-roster');
+ if(sec&&!sec.classList.contains('t2modal')&&el('rosterGrid')){
+  sec.classList.add('t2modal');
+  var head=document.createElement('div');head.className='t2mHead';
+  var row=document.createElement('div');row.className='t2mTitleRow';
+  var h2=sec.querySelector('h2');if(h2)row.appendChild(h2);
+  var x=document.createElement('button');x.className='t2mX';x.textContent='✕';
+  x.addEventListener('click',function(){var bk=el('btnRosterBack');if(bk)bk.click();});
+  row.appendChild(x);head.appendChild(row);
+  var tabs=el('rosterTabs');if(tabs)head.appendChild(tabs);
+  var body=document.createElement('div');body.className='t2mBody';
+  var grid=el('rosterGrid'),det=el('rosterDetail');
+  if(grid)body.appendChild(grid);if(det)body.appendChild(det);
+  var rfoot=document.createElement('div');rfoot.className='t2mFoot';
+  var back=el('btnRosterBack');if(back)rfoot.appendChild(back);
+  sec.appendChild(head);sec.appendChild(body);sec.appendChild(rfoot);
+ }
+ /* Shop footer */
+ var shop=el('scr-shop');
+ if(shop&&!el('shopFoot')){
+  var sf=document.createElement('div');sf.id='shopFoot';
+  var sb=el('btnShopBack');
+  if(sb){sb.textContent=L('← Quay lại','← Back','← 返回');sf.appendChild(sb);}
+  shop.appendChild(sf);
+ }
+}
+
+/* ================= Desktop wings + objective/log ================= */
+var mqDesktop=window.matchMedia('(min-width:1280px)');
+function buildWings(){
+ var scr=el('scr-battle');if(!scr||el('deskLeft'))return;
+ var left=document.createElement('div');left.id='deskLeft';
+ var right=document.createElement('div');right.id='deskRight';
+ right.innerHTML='<div class="deskCard"><h4>'+esc(L('MỤC TIÊU','OBJECTIVE','目标'))+
+  '</h4><div id="deskObj"></div></div>'+
+  '<div class="deskCard" style="flex:1 1 auto;display:flex;flex-direction:column;min-height:0">'+
+  '<h4>'+esc(L('NHẬT KÝ GIAO TRANH','BATTLE LOG','战斗日志'))+'</h4><div id="deskLog"></div></div>'+
+  '<div id="deskForecast"></div>';
+ scr.appendChild(left);scr.appendChild(right);
+ ['big5PrepBar','big5PrepSheet','panel'].forEach(function(id){
+  var n=el(id);if(n)left.appendChild(n);});
+}
+function paintObjective(){
+ var o=el('deskObj');if(!o)return;
+ var txt='';
+ try{var ch=(typeof curChapter==='function')?curChapter():null;
+  if(ch&&(ch.obj||ch.sub))txt=(ch.obj||'')+(ch.sub?' · '+ch.sub:'');}catch(e){}
+ if(!txt){var so=el('storyObj');if(so)txt=so.textContent||'';}
+ if(!txt){var bt=el('battleTitle');if(bt)txt=bt.textContent||'';}
+ if(o.textContent!==txt)o.textContent=txt;
+}
+function logLine(msg){
+ var log=el('deskLog');if(!log||!msg)return;
+ var d=document.createElement('div');d.textContent=String(msg);
+ log.appendChild(d);
+ while(log.children.length>30)log.removeChild(log.firstChild);
+ log.scrollTop=log.scrollHeight;
+}
+try{
+ if(typeof toast==='function'&&!toast._t2){
+  var _toast=toast;
+  toast=function(msg){var r=_toast.apply(this,arguments);logLine(msg);paintObjective();return r;};
+  toast._t2=true;
+ }
+}catch(e){}
+
+/* ================= C. Forecast 2-column ================= */
+function hpBar(u,lo,hi,enemy){
+ var before=Math.max(0,Math.min(100,u.hp/u.maxHp*100));
+ var afterHi=Math.max(0,(u.hp-lo)/u.maxHp*100),afterLo=Math.max(0,(u.hp-hi)/u.maxHp*100);
+ return '<div class="fcBar'+(enemy?' enemy':'')+'"><i style="width:'+afterLo+'%"></i>'+
+  '<u style="left:'+afterLo+'%;width:'+Math.max(0,afterHi-afterLo)+'%"></u></div>';
+}
+function relTxt(rel,pct){
+ if(rel==='counter')return '+'+pct+'%';
+ if(rel==='countered')return '−'+pct+'%';
+ return '0%';
+}
+function renderForecast2(att,def){
+ var info=el('panelInfo');if(!info)return;
+ var pnl=el('panel');if(pnl)pnl.classList.add('t2fc');
+ var f;try{f=forecast(att,def);}catch(e){return;}
+ var ta=L('QUÂN TA','YOURS','我军'),dich=L('ĐỊCH','ENEMY','敌军');
+ if(f.heal!==undefined){
+  info.innerHTML='<div class="fc2">'+
+   '<div class="fcName">'+esc(att.name)+'</div><div class="fcName enemy">'+esc(def.name)+'</div>'+
+   '<div class="fcGrp"><span class="fcLb">HP</span><span class="fcVal">'+att.hp+'/'+att.maxHp+'</span>'+hpBar(att,0,0,false)+'</div>'+
+   '<div class="fcGrp enemy"><span class="fcLb">HP</span><span class="fcVal">'+def.hp+' → '+Math.min(def.maxHp,def.hp+f.heal)+'/'+def.maxHp+'</span>'+hpBar(def,-f.heal,-f.heal,true)+'</div>'+
+   '<div class="fcGrp"><span class="fcLb">'+esc(L('Hồi máu','Heal','治疗'))+'</span><span class="fcVal fcHeal">+'+f.heal+'</span></div>'+
+   '<div class="fcGrp enemy"><span class="fcLb">'+esc(L('Nhận hồi','Receives','接受'))+'</span><span class="fcVal fcHeal">+'+f.heal+'</span></div>'+
+   '</div>';
+  return;
+ }
+ var counterTxt=f.counter>0?(f.counterLo+'–'+f.counterHi):L('Không phản','No counter','不反击');
+ info.innerHTML='<div class="fc2">'+
+  '<div class="fcName">'+esc(att.name)+' · '+ta+'</div>'+
+  '<div class="fcName enemy">'+dich+' · '+esc(def.name)+'</div>'+
+  /* 1 HP before -> after */
+  '<div class="fcGrp"><span class="fcLb">HP</span><span class="fcVal">'+att.hp+' → '+
+   Math.max(0,att.hp-f.counterHi)+'–'+Math.max(0,att.hp-f.counterLo)+'/'+att.maxHp+'</span>'+
+   hpBar(att,f.counterLo,f.counterHi,false)+'</div>'+
+  '<div class="fcGrp enemy"><span class="fcLb">HP</span><span class="fcVal">'+def.hp+' → '+
+   Math.max(0,def.hp-f.dmgHi)+'–'+Math.max(0,def.hp-f.dmgLo)+'/'+def.maxHp+'</span>'+
+   hpBar(def,f.dmgLo,f.dmgHi,true)+'</div>'+
+  /* 2 Damage, one formula both sides */
+  '<div class="fcGrp"><span class="fcLb">'+esc(L('Sát thương gây','Damage dealt','造成伤害'))+
+   '</span><span class="fcVal fcDmg">'+f.dmgLo+'–'+f.dmgHi+'</span></div>'+
+  '<div class="fcGrp enemy"><span class="fcLb">'+esc(L('Đánh trả','Counter','反击'))+
+   '</span><span class="fcVal fcDmg">'+counterTxt+'</span></div>'+
+  /* 3 Counter % */
+  '<div class="fcGrp"><span class="fcLb">'+esc(L('Khắc chế','Counter','克制'))+
+   '</span><span class="fcVal">'+relTxt(f.rel,f.relPct)+'</span></div>'+
+  '<div class="fcGrp enemy"><span class="fcLb">'+esc(L('Khắc chế','Counter','克制'))+
+   '</span><span class="fcVal">'+relTxt(f.counterRel,
+    (function(){try{return counterRelation(def,att).pct;}catch(e){return 0;}})())+'</span></div>'+
+  /* 4 Crit % */
+  '<div class="fcGrp"><span class="fcLb">'+esc(L('Chí mạng','Critical','暴击'))+
+   '</span><span class="fcVal">'+Math.round((f.critP||0.09)*100)+'%</span></div>'+
+  '<div class="fcGrp enemy"><span class="fcLb">'+esc(L('Chí mạng','Critical','暴击'))+
+   '</span><span class="fcVal">'+Math.round((f.counterCritP||0.09)*100)+'%</span></div>'+
+  '</div>';
+}
+function movePanel(forecastOn){
+ var panel=el('panel');if(!panel)return;
+ if(!forecastOn)panel.classList.remove('t2fc');
+ panel.style.visibility='';
+ if(mqDesktop.matches&&forecastOn){
+  var slot=el('deskForecast');if(slot&&panel.parentNode!==slot)slot.appendChild(panel);
+ }else{
+  var left=el('deskLeft');if(left&&panel.parentNode!==left)left.appendChild(panel);
+ }
+}
+try{
+ if(typeof panelForecast==='function'&&!panelForecast._t2){
+  var _pf=panelForecast;
+  panelForecast=function(att,def){
+   var r=_pf.apply(this,arguments);
+   try{renderForecast2(att,def);movePanel(true);paintObjective();
+    var atk=el('pbAttack')||el('pbHeal');
+    if(atk&&!atk._t2hide){atk._t2hide=true;
+     atk.addEventListener('click',function(){
+      var p=el('panel');if(p){p.classList.remove('fsShow');p.style.visibility='hidden';}
+     },true);}
+   }catch(e){}
+   return r;};
+  panelForecast._t2=true;
+ }
+ ['panelUnit','panelIdle'].forEach(function(name){
+  try{
+   if(typeof window[name]==='function'&&!window[name]._t2){
+    var orig=window[name];
+    window[name]=function(){var r=orig.apply(this,arguments);
+     try{movePanel(false);paintObjective();}catch(e){}return r;};
+    window[name]._t2=true;
+   }
+  }catch(e){}
+ });
+}catch(e){}
+if(mqDesktop.addEventListener)mqDesktop.addEventListener('change',function(){
+ movePanel(false);
+ try{if(typeof resizeMap==='function')resizeMap();}catch(e){}
+ paintObjective();
+});
+
+/* ================= Floating text: colors, dedupe, stagger ================= */
+try{
+ if(typeof addFloat==='function'&&!addFloat._t2){
+  var _float=addFloat,seenLabel={},burstAt=0,burstN=0;
+  addFloat=function(x,y,text,color){
+   var t=String(text==null?'':text);
+   /* Color semantics: damage red-orange, heal green only, buff gold/blue */
+   if(/CHÍ MẠNG|CRITICAL|暴击/.test(t)||/(^|[^\d])-\d/.test(t))color='#ff5a2a';
+   else if(/🛡|khiên|Shield|护盾|\+Thủ|\+DF|防御/.test(t))color='#7ec8ff';
+   else if(/MP|🔮/.test(t))color='#7ec8ff';
+   else if(/✚|hồi|Heal|治疗/.test(t)||/^\+\d+$/.test(t.trim()))color='#8fe388';
+   else if(/vàng|gold|金/.test(t))color='#ffd873';
+   /* Area buff: one skill/bond label only */
+   var isLabel=t.length>8&&!/-\d/.test(t);
+   if(isLabel){
+    var now=Date.now();
+    if(seenLabel[t]&&now-seenLabel[t]<1600)return;
+    seenLabel[t]=now;
+   }
+   /* Small +N numbers stagger 60ms */
+   if(/^[+✚]?\d+$/.test(t.trim())){
+    var now2=Date.now();
+    if(now2-burstAt>220)burstN=0;
+    burstAt=now2;var idx=burstN++;
+    if(idx>0){setTimeout(function(){_float(x,y,t,color);},idx*60);return;}
+   }
+   return _float(x,y,t,color);
+  };
+  addFloat._t2=true;
+ }
+}catch(e){}
+
+/* ================= Init ================= */
+try{var sp=parseInt(localStorage.getItem('tqlc_duel_speed')||'1',10);
+ if(sp===2&&typeof duelSpeed!=='undefined'){duelSpeed=2;
+  var db=el('duelSpeed');if(db)db.textContent='×2';}}catch(e){}
+function init(){
+ buildWings();layoutTitle();paintSettings();battleSettingsBtn();structureModals();paintObjective();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+/* Dynamic buttons/modals appear later; watch only the small containers */
+try{
+ var tb=el('titleBtns');
+ if(tb)new MutationObserver(function(){layoutTitle();}).observe(tb,{childList:true});
+ new MutationObserver(function(){
+  buildWings();paintSettings();battleSettingsBtn();structureModals();
+ }).observe(document.body,{childList:true});
+ var bs=el('btnSettings');
+ if(bs)bs.addEventListener('click',function(){setTimeout(paintSettings,0);});
+}catch(e){}
+window.__SRPG_UI_P2={layoutTitle:layoutTitle,paintSettings:paintSettings,
+ structureModals:structureModals,renderForecast2:renderForecast2};
+})();
+</script>
+<!-- ===== SPEC BO SUNG (TINA 2026-12-30): tiet lo dan Ch1 / phuc binh / Xich Bich / ngon ngu Tam Quoc ===== -->
+<style id="srpgP3Css">
+/* Objective/scout: exactly readable lines, no ellipsis cut */
+#trapSigns{white-space:normal!important;max-height:none!important;overflow:visible!important;
+ pointer-events:auto!important;line-height:1.45!important}
+#trapSigns .p3Obj b{color:#ffd873}
+#trapSigns .p3Bullets{margin:2px 0 4px;padding-left:17px}
+#trapSigns .p3Bullets li{margin:1px 0}
+#trapSigns .p3ReportBtn{margin-top:4px;min-height:36px;padding:5px 12px;font-size:12.5px}
+/* Stage pill lives in the objective/top bar, never painted on map tiles */
+#stagePill{display:none;flex:none;align-items:center;gap:4px;min-height:32px;
+ padding:3px 7px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap;
+ color:#ffe9b0;background:rgba(74,32,110,.92);border:1.5px solid #c58aff;
+ font-family:'TLSans',system-ui,sans-serif}
+#stagePill.on{display:inline-flex}
+#btnCamHome{flex:none}
+#battleTitle{min-width:64px;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Locked shop goods: premium preview, brighter, not broken-looking */
+.eqLocked{opacity:.92!important}
+.eqLocked .ti b,.eqLocked .tn b{color:#ffe9b0}
+.eqLocked small{color:#d8c49a!important}
+.eqLocked .eqArtIco{filter:grayscale(.25) brightness(1.08)!important}
+.p3ShopHead{margin:10px 0 4px;font-family:TLSerif,serif;font-weight:900;
+ color:#ffd873;font-size:13.5px;letter-spacing:.4px}
+.p3ShopHead.locked{color:#e6c8ff}
+/* Troop roadmap collapsible */
+.p3RoadBtn{width:100%;min-height:40px;margin-top:6px;font-size:13px}
+.p3CounterHint{margin-top:5px;color:#b7f28a;font-size:12.5px;line-height:1.4}
+[data-troop-preview].p3Hidden{display:none!important}
+/* Skill description fixed 2-tier frame */
+.p3SkillFx{display:block;margin-top:3px;padding:6px 8px;border:1px solid rgba(200,162,82,.45);
+ background:rgba(0,0,0,.24);line-height:1.45}
+.p3SkillFx b{color:#ffd873}
+.p3SkillFx .p3Geo{display:block;color:#cfe8b8}
+</style>
+<script>
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function el(id){return document.getElementById(id);}
+function chapter(){try{return (typeof curChapter==='function')?curChapter():null;}catch(e){return null;}}
+function battle(){try{return (typeof B==='function')?B():null;}catch(e){return null;}}
+function isChallenge(){var ch=chapter();
+ if(ch&&ch.route==='challenge')return true;
+ try{if(typeof G!=='undefined'&&G&&(G._challenge||G._xbFaction))return true;}catch(e){}
+ var bt=el('battleTitle');
+ return !!(bt&&/Xích Bích|Red Cliffs|赤壁/.test(bt.textContent||'')&&battle()&&battle()._triStage);}
+
+/* ============ 4. Ngon ngu Tam Quoc: visible terms ============ */
+var TERM_VI=[
+ [/Xích Bích HARD/g,'Xích Bích Ác Chiến'],[/Trinh sát HARD/g,'Trinh sát Ác Chiến'],
+ [/Thử thách HARD/g,'Thử thách Ác Chiến'],[/\(HARD\)/g,'(Ác Chiến)'],
+ [/· HARD/g,'· Ác Chiến'],[/\bHARD\b/g,'Ác Chiến'],
+ [/Boss Vô Song/g,'Chủ Tướng Vô Song'],[/Boss Chặng/g,'Chủ Tướng Chặng'],
+ [/Boss hóa điên/g,'Chủ Tướng hóa điên'],[/Boss map cuối/g,'Chủ Tướng map cuối'],
+ [/\((Boss) (\d)/g,'(Chủ Tướng $2'],[/\bBoss\b/g,'Chủ Tướng'],
+ [/⚔ Battle/g,'⚔ Tử Chiến'],[/Lệnh Battle/g,'Lệnh Tử Chiến'],
+ [/lính Battle/g,'lính Tử Chiến'],[/Battle tự đánh/g,'Tử Chiến tự đánh'],
+ [/Bốn Thế Tam Công/g,'Tứ Thế Tam Công'],
+ [/Ngụy Đế Thọ Xuân/g,'Tiềm Đế Thọ Xuân'],
+ [/Ngụy Đế Giáng Chỉ/g,'Tiềm Đế Giáng Chỉ'],[/'Ngụy Đế'/g,"'Tiềm Đế'"],
+ [/Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh\./g,
+  'Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh.']
+];
+var TERM_EN=[[/\bHARD\b/g,'FEROCIOUS'],[/Stage (\d) Boss/g,'Stage $1 Commander'],
+ [/Peerless Boss/g,'Peerless Commander'],[/Enraged boss/g,'Enraged commander'],
+ [/Final-map boss/g,'Final-map commander'],[/\(Boss (\d)/g,'(Commander $1'],
+ [/Four Generations/g,'Four Generations of Three Dukes']];
+var TERM_ZH=[[/困难挑战/g,'恶战挑战'],[/（困难）/g,'（恶战）'],[/赤壁 · HARD/g,'赤壁 · 恶战']];
+function fixTermsInText(t){
+ var l=lang(),rules=l==='en'?TERM_EN:(l==='zh'?TERM_ZH:TERM_VI),out=t;
+ for(var i=0;i<rules.length;i++)out=out.replace(rules[i][0],rules[i][1]);
+ if(l==='zh')out=out.replace('Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh.',
+  '涿郡豪富在出征前捐献军粮。');
+ if(l==='en')out=out.replace('Hào phú Trác Quận quyên góp quân lương trước giờ xuất chinh.',
+  'A wealthy patron of Zhuo Commandery donates grain before the march.');
+ return out;
+}
+var termBusy=false;
+function fixTerms(root){
+ if(termBusy||!root)return;termBusy=true;
+ try{
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+   acceptNode:function(n){
+    var p=n.parentNode;if(!p)return NodeFilter.FILTER_REJECT;
+    var tag=p.nodeName;
+    if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA')return NodeFilter.FILTER_REJECT;
+    return /HARD|Boss|Battle|Bốn Thế|Ngụy Đế|Hào phú Trác|困难|Four Generations/.test(n.nodeValue||'')
+     ?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  var nodes=[],n;
+  while((n=walker.nextNode()))nodes.push(n);
+  nodes.forEach(function(node){
+   var v=fixTermsInText(node.nodeValue);
+   if(v!==node.nodeValue)node.nodeValue=v;});
+ }catch(e){}
+ termBusy=false;
+}
+
+/* Pillar generals: distinctive class titles (only the core group) */
+try{
+ if(typeof CLASS_TREE!=='undefined'){
+  var PILLAR={
+   caocao:{A:'Thừa Tướng',B:'Gian Hùng Mạnh Đức',
+    t2A:['Ngụy Công','Ngụy Vũ Đế'],t2B:['Ngụy Vương','Thiên Hạ Kiêu Hùng']},
+   lubu:{A:'Phi Tướng',B:'Nhân Trung Lữ Bố',
+    t2A:['Ôn Hầu','Vô Song Chiến Thần'],t2B:['Xích Thố Vô Song','Quỷ Thần Phương Thiên']},
+   liubei:{A:'Hán Thất Tông Thân',B:'Song Kiếm Du Hiệp',
+    t2A:['Hán Trung Vương','Chiêu Liệt Đế'],t2B:['Nhân Đức Chiêu Liệt','Thục Hán Khai Quốc']},
+   chudu:{A:'Giang Đông Đại Đô Đốc',B:'Mỹ Chu Lang',
+    t2A:['Xích Bích Hỏa Thần','Chu Lang Đô Đốc'],t2B:['Hỏa Thiêu Xích Bích','Đông Ngô Trụ Cột']},
+   guanyu:{A:'Kinh Châu Đô Đốc',B:'Thanh Long Thần Tướng',
+    t2A:['Võ Thánh Quan Vân Trường','Nghĩa Tuyệt Thiên Thu'],t2B:['Võ Thánh','Thiên Cổ Võ Thánh']},
+   zhangfei:{A:'Yến Nhân Trương Dực Đức',B:'Đương Dương Hổ Tướng',
+    t2A:['Xa Kỵ Tướng Quân','Vạn Nhân Địch'],t2B:['Tây Hương Hầu','Trương Bát Xà Mâu']},
+   zhugeliang:{A:'Ngọa Long Quân Sư',B:'Hỏa Thần Quân Sư',
+    t2A:['Thừa Tướng Thục Hán','Long Trung Định Sách'],t2B:['Bát Trận Thần Cơ','Ngọa Long Tiên Sinh']},
+   zhaoyun:{A:'Thường Sơn Triệu Tử Long',B:'Long Đảm Tướng Quân',
+    t2A:['Hổ Uy Tướng Quân','Thất Tiến Thất Xuất'],t2B:['Trấn Quân Tướng Quân','Thường Sơn Vô Song']},
+   sunquan:{A:'Giang Đông Chi Chủ',B:'Bích Nhãn Nhi',
+    t2A:['Ngô Vương','Ngô Đại Đế'],t2B:['Hợp Phì Thủ Thành','Giang Đông Hùng Chủ']},
+   simayi:{A:'Ưng Thị Lang Cố',B:'Mưu Chủ Tào Doanh',
+    t2A:['Thái Phó','Tấn Tuyên Đế'],t2B:['Cao Bình Lăng Chủ','Trọng Đạt Kỳ Mưu']}
+  };
+  Object.keys(PILLAR).forEach(function(id){
+   var tree=CLASS_TREE[id];if(!tree||!tree.branches)return;
+   var p=PILLAR[id];
+   if(tree.branches[0])tree.branches[0].name=p.A;
+   if(tree.branches[1])tree.branches[1].name=p.B;
+   tree.t2={A:p.t2A,B:p.t2B};
+  });
+ }
+}catch(e){}
+
+/* Deploy lines: Liu Bei and Zhou Yu no longer share one line */
+try{
+ if(typeof reactionForChoice==='function'&&!reactionForChoice._p3){
+  var _react=reactionForChoice;
+  reactionForChoice=function(fx,ch){
+   var r=_react.apply(this,arguments);
+   try{
+    var lead=(ch&&ch.dlg&&ch.dlg[0]&&ch.dlg[0].who)||'';
+    if(r&&lead==='liubei'&&!/^recruit/.test(fx||'')){
+     r.who='liubei';
+     r.line='Lòng dân là gốc, nghĩa khí là cờ — ba quân theo ta, lấy nhân đức mà phá giặc!';
+    }else if(r&&lead==='chudu'&&!/^recruit/.test(fx||'')){
+     r.who='chudu';
+     r.line='Gió đã thuận, thuyền đã sẵn — Chu Du này xin đốt sạch đường lui của giặc!';
+    }
+   }catch(e){}
+   return r;
+  };
+  reactionForChoice._p3=true;
+ }
+}catch(e){}
+
+/* Skill description: fixed 2-tier frame (Effect / Terrain advantage) */
+function geoLine(id){
+ var kind='';
+ try{var d=(typeof GEN_FULL!=='undefined')?GEN_FULL[id]:null;kind=d?(d.shape||d.kind||''):'';}catch(e){}
+ if(/heal|auraAlly/.test(kind))return L('Mạnh thêm khi đồng minh đứng trong vùng chỉ huy.',
+  'Stronger while allies stand inside the command aura.','友军位于指挥范围内时更强。');
+ if(/arrow|rain/.test(kind))return L('Mạnh thêm khi đứng trên địa hình cao hoặc bìa rừng.',
+  'Stronger from high ground or the forest edge.','占据高地或林缘时更强。');
+ if(/line|charge|arc/.test(kind))return L('Mạnh thêm khi chiếm địa hình cao hoặc đồng minh áp sát mục tiêu.',
+  'Stronger from high ground, or when an ally pins the target.','占据高地或友军贴近目标时更强。');
+ if(/talisman|fire|burn/.test(kind))return L('Mạnh thêm khi mục tiêu ở trong rừng, làng hoặc trên chiến thuyền.',
+  'Stronger against targets in forest, villages or on warships.','目标位于森林、村庄或战船上时更强。');
+ return L('Mạnh thêm khi chiếm địa hình cao hoặc đồng minh áp sát mục tiêu.',
+  'Stronger from high ground, or when an ally pins the target.','占据高地或友军贴近目标时更强。');
+}
+function skillFrame(id,raw){
+ if(!raw||raw.indexOf('p3SkillFx')>=0)return raw;
+ var eff=String(raw).replace(/<[^>]+>/g,'').trim();
+ return '<span class="p3SkillFx"><b>'+esc(L('Hiệu ứng:','Effect:','效果：'))+'</b> '+esc(eff)+
+  '<span class="p3Geo"><b>'+esc(L('Địa lợi:','Terrain:','地利：'))+'</b> '+esc(geoLine(id))+'</span></span>';
+}
+try{
+ if(typeof skillDescForGen==='function'&&!skillDescForGen._p3){
+  var _sdf=skillDescForGen;
+  skillDescForGen=function(gen,cs){return skillFrame(gen,_sdf.apply(this,arguments));};
+  skillDescForGen._p3=true;
+ }
+ if(typeof skillInfoFor==='function'&&!skillInfoFor._p3){
+  var _sif=skillInfoFor;
+  skillInfoFor=function(u){var r=_sif.apply(this,arguments);
+   if(r&&r.desc&&u)r.desc=skillFrame(u.genId,r.desc);return r;};
+  skillInfoFor._p3=true;
+ }
+}catch(e){}
+
+/* ============ 1. Tiet lo dan Chuong 1: prep sheet ============ */
+var COUNTER_HINT={
+ bo:['Bộ trị Thương','Infantry beats Spears','步兵克枪兵'],
+ thuong:['Thương trị Kỵ','Spears beat Cavalry','枪兵克骑兵'],
+ truongthuong:['Trường Thương trị Kỵ','Long Spears beat Cavalry','长枪克骑兵'],
+ ky:['Kỵ trị Bộ','Cavalry beats Infantry','骑兵克步兵'],
+ kyxa:['Kỵ Xạ trị quân chậm ở xa','Horse Archers beat slow troops at range','骑射克远处慢兵'],
+ cung:['Cung trị Mưu','Archers beat Strategists','弓兵克谋士'],
+ no:['Nỏ trị Thuẫn/Trọng Giáp','Crossbows beat Shields/Heavy Armor','弩兵克盾兵/重甲'],
+ muu:['Mưu trị Thuẫn/Trọng Giáp','Strategists beat Shields/Heavy Armor','谋士克盾兵/重甲'],
+ thuan:['Thuẫn giảm sát thương tên','Shields blunt arrows','盾兵减免箭伤'],
+ tronggiap:['Trọng Giáp trị Bộ/Thuẫn','Heavy Armor beats Infantry/Shields','重甲克步兵/盾兵'],
+ phu:['Phủ phá Thuẫn/Trọng Giáp','Axes break Shields/Heavy Armor','斧兵破盾兵/重甲'],
+ chuy:['Chùy phá Trọng Giáp, choáng địch','Maces break Heavy Armor and stun','锤兵破重甲并眩晕'],
+ songdao:['Song Đao chém hai nhát','Twin Blades strike twice','双刀两段斩'],
+ thichkhach:['Thích Khách săn Mưu/Y và tướng','Assassins hunt Strategists, Medics and generals','刺客猎杀谋士/医者/武将'],
+ hoatien:['Hỏa Tiễn đốt địch trong rừng/làng','Fire Arrows burn foes in forest/villages','火箭焚烧林中/村中之敌'],
+ thuy:['Thủy binh mạnh trên sông','Marines rule the river','水军称霸江河'],
+ congthanh:['Công Thành phá làng/trại, Thuẫn','Siege breaks villages, camps and Shields','攻城破村寨与盾兵'],
+ maybanda:['Máy Bắn Đá sát thương diện','Catapults deal area damage','投石机范围伤害'],
+ trong:['Trống binh +3 Công đồng đội kề bên','Drummers grant +3 Attack to adjacent allies','鼓兵使相邻友军攻击+3'],
+ y:['Y binh hồi máu đồng đội','Medics heal allies','医者治疗友军']
+};
+function paintPrepP3(sheet){
+ if(!sheet)return;
+ /* Troop roadmap: 4 preview lines collapse behind one button */
+ sheet.querySelectorAll('[data-troop-preview]').forEach(function(pv){
+  if(pv.dataset.p3road)return;
+  pv.dataset.p3road='1';pv.classList.add('p3Hidden');
+  var btn=document.createElement('button');
+  btn.className='btn p3RoadBtn';btn.type='button';
+  btn.textContent='🗺 '+L('Lộ trình binh chủng','Troop roadmap','兵种路线')+' ▸';
+  btn.addEventListener('click',function(){
+   var open=pv.classList.toggle('p3Hidden')===false;
+   btn.textContent='🗺 '+L('Lộ trình binh chủng','Troop roadmap','兵种路线')+(open?' ▾':' ▸');
+   try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+  });
+  pv.parentNode.insertBefore(btn,pv);
+  /* One short counter hint for the troops hireable right now */
+  if(!sheet.querySelector('.p3CounterHint')){
+   var hints=[];
+   sheet.querySelectorAll('.grid.troops .cell .troopName, .grid.troops .cell b').forEach(function(){});
+   try{
+    var k=(typeof UI!=='undefined'&&UI.selGen)||null;
+    var types=[];
+    if(k&&window.__TROOP_ALLOC&&__TROOP_ALLOC.curList)types=__TROOP_ALLOC.curList(k)||[];
+    types.slice(0,3).forEach(function(t){
+     var h=COUNTER_HINT[t];if(h)hints.push(lang()==='en'?h[1]:(lang()==='zh'?h[2]:h[0]));});
+   }catch(e){}
+   if(hints.length){
+    var hint=document.createElement('div');hint.className='p3CounterHint';
+    hint.textContent='⚔ '+hints.join(' · ');
+    btn.parentNode.insertBefore(hint,btn);
+   }
+  }
+ });
+ /* Shop: buyable first, locked chapter goods below under their own head */
+ sheet.querySelectorAll('.grid').forEach(function(grid){
+  var cells=Array.prototype.slice.call(grid.querySelectorAll(':scope > .cell[data-eq-id]'));
+  if(cells.length<2||grid.dataset.p3sorted)return;
+  var locked=cells.filter(function(c){return c.classList.contains('eqLocked');});
+  if(!locked.length||locked.length===cells.length)return;
+  grid.dataset.p3sorted='1';
+  var open=cells.filter(function(c){return !c.classList.contains('eqLocked');});
+  open.forEach(function(c){grid.appendChild(c);});
+  var head=document.createElement('div');
+  head.className='p3ShopHead locked';
+  head.style.gridColumn='1 / -1';
+  head.textContent='🔒 '+L('Bảo vật chương sau — ngắm trước, mở dần theo chương',
+   'Later-chapter treasures — preview now, unlock as you advance','后续章节宝物——先睹为快，随章节解锁');
+  grid.appendChild(head);
+  locked.forEach(function(c){grid.appendChild(c);});
+ });
+ var shopList=el('shopList');
+ if(shopList&&!shopList.dataset.p3sorted){
+  var rows=Array.prototype.slice.call(shopList.querySelectorAll(':scope > .troopRow'));
+  var lk=rows.filter(function(r){return r.classList.contains('eqLocked');});
+  if(lk.length&&lk.length<rows.length){
+   shopList.dataset.p3sorted='1';
+   rows.filter(function(r){return !r.classList.contains('eqLocked');})
+    .forEach(function(r){shopList.appendChild(r);});
+   var h2=document.createElement('div');h2.className='p3ShopHead locked';
+   h2.textContent='🔒 '+L('Bảo vật chương sau — ngắm trước, mở dần theo chương',
+    'Later-chapter treasures — preview now, unlock as you advance','后续章节宝物——先睹为快，随章节解锁');
+   shopList.appendChild(h2);
+   lk.forEach(function(r){shopList.appendChild(r);});
+  }
+ }
+}
+
+/* ============ Objective bar: Ch1 two lines / Xich Bich 3 bullets ============ */
+var xbReportOpen=false;
+function paintObjectiveP3(){
+ var bar=el('trapSigns');if(!bar)return;
+ var ch=chapter(),b=battle();
+ if(!ch||!b||bar.style.display==='none')return;
+ if(isChallenge()){
+  var sig='xb'+(xbReportOpen?'1':'0')+lang();
+  if(bar.dataset.p3sig===sig)return;
+  bar.dataset.p3sig=sig;
+  var full=(ch&&ch._scoutSign)||(ch&&ch.sub)||bar.textContent.replace(/^👁\s*/,'');
+  bar.innerHTML='<div class="p3Obj"><b>🔥 '+esc(L('Trinh sát Ác Chiến','Ferocious scouts','恶战侦察'))+'</b>'+
+   '<ul class="p3Bullets">'+
+   '<li>'+esc(L('Đánh hạ Chủ Tướng Chặng 1 để mở Ải.','Defeat the Stage 1 Commander to open the pass.','击败第一阶段主将开启关口。'))+'</li>'+
+   '<li>'+esc(L('Lợi dụng hỏa công và vị trí chiến thuyền.','Use the fire attack and warship positions.','利用火攻与战船位置。'))+'</li>'+
+   '<li>'+esc(L('Cẩn thận vòng vây hai cánh.','Beware the pincer from both flanks.','小心两翼包围。'))+'</li>'+
+   '</ul>'+
+   '<button class="btn p3ReportBtn" id="p3ReportBtn" type="button">📜 '+
+   esc(xbReportOpen?L('Thu quân báo','Hide report','收起军报'):L('Xem quân báo','Full report','查看军报'))+'</button>'+
+   (xbReportOpen&&full?'<div style="margin-top:5px">'+esc(fixTermsInText(full))+'</div>':'')+
+   '</div>';
+  var rb=el('p3ReportBtn');
+  if(rb)rb.addEventListener('click',function(){
+   xbReportOpen=!xbReportOpen;bar.dataset.p3sig='xb'+(xbReportOpen?'0':'1')+lang();
+   try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+   paintObjectiveP3();});
+  return;
+ }
+ if(ch.pos===1&&(ch.route==='common'||!ch.route||ch.route==='shu')){
+  var sig1='ch1'+lang();
+  if(bar.dataset.p3sig===sig1)return;
+  bar.dataset.p3sig=sig1;
+  bar.innerHTML='<div class="p3Obj"><b>'+esc(L('Thắng:','Victory:','胜利：'))+'</b> '+
+   esc(L('tiêu diệt toàn bộ quân Khăn Vàng (hoặc hạ chủ tướng).',
+    'wipe out the Yellow Turbans (or defeat their commander).','全歼黄巾军（或击败其主将）。'))+
+   '<br><b>'+esc(L('Cảnh báo:','Warning:','警告：'))+'</b> '+
+   esc(L('đề phòng phục binh phía rừng đào.',
+    'beware the ambush by the peach forest.','提防桃林方向的伏兵。'))+'</div>';
+ }
+}
+
+/* Stage pill in top bar */
+function paintStagePill(){
+ var top=el('battleTop');if(!top)return;
+ var pill=el('stagePill');
+ if(!pill){
+  pill=document.createElement('span');pill.id='stagePill';
+  var title=el('battleTitle');
+  if(title&&title.parentNode===top)top.insertBefore(pill,title.nextSibling);
+  else top.appendChild(pill);
+ }
+ var b=battle(),st=b?(b._triStage||0):0;
+ if(st>=1&&st<3&&b&&!b.over){
+  var txt=st===1
+   ?L('🔒 CHẶNG 2 · Hạ Chủ Tướng 1 mở Ải','🔒 STAGE 2 · Beat Commander 1','🔒 阶段2 · 击败主将1')
+   :L('🔒 CHẶNG 3 · Hạ Chủ Tướng 2 mở Thành','🔒 STAGE 3 · Beat Commander 2','🔒 阶段3 · 击败主将2');
+  if(pill.textContent!==txt)pill.textContent=txt;
+  pill.classList.add('on');
+ }else pill.classList.remove('on');
+}
+
+/* ============ Camera: frame the player's main formation ============ */
+function formationCenter(){
+ try{
+  var gens=alive().filter(function(u){return u.faction==='player'&&u.general&&!u.dead;});
+  if(!gens.length)return null;
+  var lead=null;
+  if(isChallenge()){
+   var fac=(typeof G!=='undefined'&&G)?G._xbFaction:null;
+   lead=gens.find(function(u){return u.genId===(fac==='shu'?'liubei':'chudu');})||gens[0];
+  }else{
+   lead=gens.find(function(u){
+    return typeof tdLord==='function'&&u.genId===tdLord();})||gens[0];
+  }
+  var cx=0,cy=0,wsum=0;
+  gens.forEach(function(u){
+   var w=(u===lead)?2.2:1;cx+=(u.x+.5)*w;cy+=(u.y+.5)*w;wsum+=w;});
+  return{x:cx/wsum,y:cy/wsum,lead:lead};
+ }catch(e){return null;}
+}
+function frameFormation(zoom){
+ try{
+  var wrap=el('mapWrap');if(!wrap||!wrap.clientWidth)return false;
+  if(window.__FULLSCREEN_MAP){
+   if(!__FULLSCREEN_MAP.fill)__FULLSCREEN_MAP.setFill(true);
+   if(zoom)__FULLSCREEN_MAP.setZoom(zoom);
+  }
+  var c=formationCenter();if(!c)return false;
+  camX=c.x*tile-wrap.clientWidth/2;
+  camY=c.y*tile-wrap.clientHeight*0.46;
+  if(typeof clampCam==='function')clampCam();
+  return true;
+ }catch(e){return false;}
+}
+function camHomeBtn(){
+ var top=el('battleTop');if(!top||el('btnCamHome'))return;
+ var b=document.createElement('button');
+ b.className='btn small';b.id='btnCamHome';b.type='button';
+ b.textContent='◎';b.title=L('Căn khung đội hình','Frame formation','框选队伍');
+ b.setAttribute('aria-label',b.title);
+ b.addEventListener('click',function(){
+  try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
+  frameFormation(isChallenge()?1.15:1.05);
+ });
+ var end=el('btnEndTurn');
+ if(end&&end.parentNode===top)top.insertBefore(b,end);else top.appendChild(b);
+}
+/* Xich Bich default camera: close on the main formation, not a tiny square */
+var xbCamSig='';
+function xbDefaultCamera(){
+ if(!isChallenge())return;
+ var b=battle();if(!b)return;
+ var sig=(b.turn||0)+':'+(b.prep?'prep':'fight')+':'+(b._triStage||1);
+ /* Only reframe at prep start and each stage change, never fight the player */
+ var key=(b.prep?'prep':'stage'+(b._triStage||1));
+ if(xbCamSig===key)return;
+ var gens=0;
+ try{gens=alive().filter(function(u){return u.faction==='player'&&u.general;}).length;}catch(e){}
+ if(!gens)return;
+ xbCamSig=key;
+ requestAnimationFrame(function(){requestAnimationFrame(function(){
+  frameFormation(1.15);
+ });});
+}
+
+/* ============ 2. Phuc binh Ch1: drum + smooth pan + hold, then dialogue ============ */
+try{
+ if(window.__AMB123&&typeof __AMB123.spawn==='function'&&!__AMB123.spawn._p3){
+  var _ambSpawn=__AMB123.spawn;
+  var wrapped=function(ev){
+   var ch=chapter();
+   var isCh1=ch&&ch.pos===1;
+   if(!isCh1)return _ambSpawn.apply(this,arguments);
+   var self=this,args=arguments;
+   try{if(typeof SFX!=='undefined'&&SFX.charge)SFX.charge();}catch(e){}
+   try{if(typeof toast==='function')
+    toast(L('🥁 Trống trận! Phục binh phía rừng đào!','🥁 War drums! Ambush by the peach forest!','🥁 战鼓！桃林方向有伏兵！'));}catch(e){}
+   var pan=(window.__CAMFOLLOW&&__CAMFOLLOW.panToTile&&ev)
+    ?__CAMFOLLOW.panToTile(ev.x,ev.y,'ambush-ch1') : Promise.resolve(false);
+   return Promise.resolve(pan).then(function(){
+    return new Promise(function(res){setTimeout(res,520);});
+   }).then(function(){return _ambSpawn.apply(self,args);});
+  };
+  wrapped._p3=true;
+  __AMB123.spawn=wrapped;
+ }
+}catch(e){}
+
+/* ============ Loop (light, signature-guarded) ============ */
+var tickN=0;
+var mqDesk=window.matchMedia('(min-width:1280px)');
+function tick(){
+ tickN++;
+ try{
+  var bar0=el('trapSigns'),right0=el('deskRight'),scr0=el('scr-battle');
+  if(bar0&&right0&&scr0){
+   if(mqDesk.matches&&bar0.parentNode!==right0)right0.insertBefore(bar0,right0.firstChild);
+   else if(!mqDesk.matches&&bar0.parentNode!==scr0)scr0.appendChild(bar0);
+  }
+  camHomeBtn();paintStagePill();paintObjectiveP3();xbDefaultCamera();
+  if(mqDesk.matches){try{var mw=el('mapWrap');
+   if(mw&&typeof tile!=='undefined'&&typeof H!=='undefined'){
+    var maxY=Math.max(0,tile*H-mw.clientHeight);
+    if(camY>maxY)camY=maxY;
+   }}catch(e){}}
+  var sheet=el('big5PrepSheet');
+  if(sheet&&sheet.offsetParent!==null)paintPrepP3(sheet);
+  if(tickN%2===0){
+   var scr=el('scr-battle');
+   if(scr&&scr.classList.contains('on'))fixTerms(scr);
+   var title=el('scr-title');
+   if(title&&title.classList.contains('on'))fixTerms(title);
+   var xbp=el('xbPanel');if(xbp&&xbp.classList.contains('on'))fixTerms(xbp);
+  }
+ }catch(e){}
+}
+function init(){tick();setInterval(tick,700);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+window.__SRPG_P3={frameFormation:frameFormation,paintObjective:paintObjectiveP3,
+ fixTerms:fixTerms,paintPrep:paintPrepP3};
+})();
+</script>
 </body></html>
