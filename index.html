@@ -34485,7 +34485,8 @@ try{
  }
 }catch(e){}
 
-// chuẩn bị thử thách: 10 tướng + lính tinh nhuệ có sẵn (không bắt thuê lại)
+// chuẩn bị thử thách: tướng KHÔNG có lính thuê sẵn (TINA 2026-12-30) —
+// người chơi tự mua ở màn chuẩn bị, tối đa 4 đội/tướng, cấp vàng đủ mua.
 try{
  if(typeof showPrep==='function'&&!showPrep._xb){
   var _showPrep=showPrep;
@@ -34494,25 +34495,15 @@ try{
    if(active){
     try{
      var po=document.getElementById('prepObj');
-     if(po)po.innerHTML=L('🔥 <b>Xích Bích HARD</b> — đúng 6 tướng Lv30 thần khí, mỗi tướng tối đa <b>4 đội lính</b>. Chủ soái gục là thua; Hoàng Cái gục trước hỏa công cũng thua.',
-       '🔥 <b>Red Cliffs HARD</b> — exactly 6 Lv30 relic generals, up to <b>4 troop units</b> each. Lose if your commander falls, or Huang Gai falls before the fire attack.',
-       '🔥 <b>赤壁困难</b>——6名30级神器武将，每将最多<b>4支部队</b>。主帅倒下即败；火攻前黄盖倒下亦败。');
+     if(po)po.innerHTML=L('🔥 <b>Xích Bích HARD</b> — đúng 6 tướng Lv30 thần khí, chạm tướng tự thuê lính, mỗi tướng tối đa <b>4 đội</b>. Chủ soái gục là thua; Hoàng Cái gục trước hỏa công cũng thua.',
+       '🔥 <b>Red Cliffs HARD</b> — exactly 6 Lv30 relic generals; tap a general to hire troops yourself, up to <b>4 units</b> each. Lose if your commander falls, or Huang Gai falls before the fire attack.',
+       '🔥 <b>赤壁困难</b>——6名30级神器武将，点击武将自行募兵，每将最多<b>4支部队</b>。主帅倒下即败；火攻前黄盖倒下亦败。');
+     // không tự thuê lính sẵn: chỉ kẹp tối đa 4 đội/tướng, còn lại
+     // người chơi tự bấm + thuê ở bảng chuẩn bị (hết vàng vẫn xuất quân
+     // được theo luật chung p5Begin: cảnh báo 1 lần rồi cho bắt đầu).
      PLAYER.forEach(function(id){
       if(G.hires[id]&&G.hires[id].length>4)G.hires[id]=G.hires[id].slice(0,4);
-      if(!G.hires[id]||!G.hires[id].length)
-       G.hires[id]=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong','cung']).slice(0,3);
      });
-     var b=(typeof B==='function')?B():null;
-     if(b&&b.prep&&b.units&&!b.units.some(function(u){return !u.general&&u.faction==='player';})){
-      var gens=b.units.filter(function(u){return u.general&&u.faction==='player';});
-      var reserved=gens.map(function(u){return[u.x,u.y];});
-      for(var j=0;j<3;j++)gens.forEach(function(gu){
-       var t=(G.hires[gu.genId]||[])[j];if(!t)return;
-       var spot=(typeof tdTroopSpot==='function')?tdTroopSpot(b.units,gu.x,gu.y,t,3,reserved):[gu.x,gu.y+1];
-       if(typeof makeTroopUnit==='function')b.units.push(makeTroopUnit(gu.genId,'player',t,spot[0],spot[1]));
-      });
-      try{if(typeof drawMap==='function')drawMap();}catch(e){}
-     }
     }catch(e){console.error('xb prep troops',e);}
    }
    return r;
@@ -34597,15 +34588,21 @@ function start(faction){
  closePanel();
  G=makeGame();
  try{ensureRoster();}catch(e){}
- // lính tinh nhuệ 3 đội/tướng, đúng binh chủng dạng cuối
- PLAYER.forEach(function(id){
-  try{G.hires[id]=(typeof tdDefaultHires==='function'?tdDefaultHires(id):['bo','thuong','cung']).slice(0,3);}catch(e){G.hires[id]=['bo','thuong','cung'];}
- });
- try{G.gold=(typeof hireCost==='function'?hireCost():9000)+6000;}catch(e){}
+ // TINA 2026-12-30: không để lính sẵn — tướng vào chuẩn bị trống lính,
+ // người chơi tự mua; cấp 7.000 vàng đủ thuê ~4 đội/tướng cho 6 tướng
+ // (đội đắt nhất ~315v), chọn đội đắt thì phải cân nhắc, hết vàng vẫn
+ // xuất quân được như luật chung.
+ PLAYER.forEach(function(id){G.hires[id]=[];});
+ G.gold=7000;
  try{UI.dlg=0;UI.selGen=lordId();}catch(e){}
  var r=record();r.attempts=(r.attempts||0)+1;saveRecord(r);
  try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}
- showStory();
+ // vào thử thách không được kẹt: cutscene/thoại lỗi thì nhảy thẳng chuẩn bị
+ try{showStory();}
+ catch(e){console.error('xb start showStory',e);
+  try{showPrep();}catch(e2){console.error('xb start showPrep',e2);
+   try{toast(L('⚠ Không vào được Xích Bích, thử lại giúp em','⚠ Could not enter Red Cliffs, please retry','⚠ 无法进入赤壁，请重试'));}catch(e3){}
+   return false;}}
  return true;
 }
 function exit(){
@@ -35221,7 +35218,7 @@ function closePanel(){if(panel){panel.classList.remove('on');panel.style.display
 function openPanel(){
  if(!panel){
   panel=document.createElement('div');panel.id='xbPanel';
-  panel.style.cssText='position:fixed;inset:0;z-index:180;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.72);padding:14px;box-sizing:border-box';
+  panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.72);padding:14px;box-sizing:border-box;touch-action:manipulation';
   document.body.appendChild(panel);
   panel.addEventListener('click',function(e){if(e.target===panel)closePanel();});
  }
