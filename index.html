@@ -34953,8 +34953,12 @@ function advanceDialogue(){
 }
 
 // ----- địch + đồng minh xanh đeo đủ 3/3 ô: thần khí + 2 đồ thường -----
-var XB_NORMAL_SETS=[['phuongthien','minhquanggiap'],['longdamthuong','phungxikhoi'],
- ['thanhcongkiem','hoaphunggiap'],['xamau','kimchungthuan']];
+// TINA 2026-12-30: 3 ô = 1 vũ khí + 1 giáp + 1 phụ kiện. Thần khí
+// thuộc loại nào chiếm ô loại đó, 2 ô còn lại mặc loại còn thiếu.
+var XB_NORMAL_BY_TYPE={
+ weapon:['phuongthien','longdamthuong','thanhcongkiem','xamau'],
+ armor:['minhquanggiap','phungxikhoi','hoaphunggiap','kimchungthuan'],
+ accessory:['ngocty','xichtho','thaibinhyeuthuat','binhphap']};
 function xbEquipStats(u,it,sign){
  if(!it)return;
  if(it.at)u.at=(u.at||0)+sign*it.at;
@@ -34967,14 +34971,26 @@ function xbEquipStats(u,it,sign){
  }
 }
 function xbNormalPair(u,existing){
- var pair=(existing||[]).filter(function(id){
-  return id!=='relic_'+u.genId&&typeof ITEMS==='object'&&ITEMS[id]&&ITEMS[id].kind==='equip';
- }).slice(0,2);
- if(pair.length<2){
-  var h=0;String(u.genId).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0;});
-  XB_NORMAL_SETS[h%XB_NORMAL_SETS.length].forEach(function(id){
-   if(pair.length<2&&pair.indexOf(id)<0&&ITEMS[id])pair.push(id);});
- }
+ var T=window.__EQTYPE;if(!T)return[];
+ var relicType=T.typeOf('relic_'+u.genId);
+ var need=['weapon','armor','accessory'].filter(function(t){return t!==relicType;});
+ var pair=[],used={};
+ (existing||[]).forEach(function(id){
+  if(id==='relic_'+u.genId||!ITEMS[id]||ITEMS[id].kind!=='equip')return;
+  var t=T.typeOf(id);
+  if(need.indexOf(t)>=0&&!used[t]){used[t]=1;pair.push(id);}
+ });
+ var h=0;String(u.genId).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0;});
+ need.forEach(function(t){
+  if(used[t])return;
+  var opts=XB_NORMAL_BY_TYPE[t];
+  for(var i=0;i<opts.length;i++){
+   var id=opts[(h+i)%opts.length];
+   if(ITEMS[id]&&pair.indexOf(id)<0){pair.push(id);used[t]=1;break;}
+  }
+ });
+ // xếp giáp trước phụ kiện / vũ khí trước giáp cho dễ đọc
+ pair.sort(function(a,b){return T.order(T.typeOf(a))-T.order(T.typeOf(b));});
  return pair;
 }
 function sweepRelics(){
@@ -34990,10 +35006,11 @@ function sweepRelics(){
     return;
    }
    if(!isAlly)u._enrageRolled=1; // đúng sử: không hóa điên/rớt thần khí trong thử thách
-   if(u._xbFullEquip)return;
    var id='relic_'+u.genId,it=(typeof ITEMS==='object')?ITEMS[id]:null;
    if(!it)return;
-   if(u.equip&&u.equip.length>=3&&u.equip.indexOf(id)>=0){u._xbFullEquip=1;return;}
+   if(u._xbFullEquip&&window.__EQTYPE&&__EQTYPE.validSet(u.equip))return;
+   if(u.equip&&u.equip.length>=3&&u.equip.indexOf(id)>=0&&
+      window.__EQTYPE&&__EQTYPE.validSet(u.equip)){u._xbFullEquip=1;return;}
    var existing=(u.equip||[]).slice();
    var pair=xbNormalPair(u,existing);
    if(pair.length<2)return;
@@ -35009,6 +35026,8 @@ function sweepRelics(){
    });
    if(!isAlly&&!u._xbRelicApplied)xbEquipStats(u,it,1);
    u.equip=[id].concat(pair);
+   if(window.__EQTYPE)u.equip.sort(function(a,b){
+    return __EQTYPE.order(__EQTYPE.typeOf(a))-__EQTYPE.order(__EQTYPE.typeOf(b));});
    u._enemyEquipApplied=1;u._xbRelicApplied=1;u._xbFullEquip=1;
    u.level=30;if(!isAlly)u.enemyLevel=30;
    n++;
@@ -35532,8 +35551,9 @@ function clean(){
     var plus=(dit.name.match(/ \+\d+$/)||[''])[0];
     var dispName=(isRelic&&lang()!=='vi')?
       '<span>'+esc(dit.ownerName)+'</span> '+esc(L('','Relic','神器'))+esc(plus):esc(dit.name);
+    var typeLab=(window.__EQTYPE)?__EQTYPE.label(did):'';
     html+='<div class="eqSlotDetail"><div class="eqCleanName">'+dispName+'</div>'+
-     '<div class="eqCleanSub">'+esc(statLine(dit))+owner+'</div>'+fx;
+     '<div class="eqCleanSub">'+esc(typeLab)+(typeLab?' · ':'')+esc(statLine(dit))+owner+'</div>'+fx;
     if(u.faction==='player'&&!battle&&!isRelic)
      html+='<button class="eqCleanUneq" data-clean-unequip="'+esc(did)+
       '" style="margin-top:7px">'+esc(L('Tháo','Unequip','卸下'))+'</button>';
@@ -35548,12 +35568,16 @@ function clean(){
     if(u.faction==='player'&&!battle){
      var bag=((typeof G!=='undefined'&&G.equipBag)||[]).filter(function(bid){
       var bit=(typeof ITEMS==='object')?ITEMS[bid]:null;
-      return bit&&!bit.owner&&ids.indexOf(bid)<0;});
+      if(!bit||bit.owner||ids.indexOf(bid)>=0)return false;
+      if(window.__EQTYPE&&ids.some(function(x){
+        return __EQTYPE.typeOf(x)===__EQTYPE.typeOf(bid);}))return false;
+      return true;});
      if(bag.length){
       html+='<div class="eqCleanSub">'+esc(L('Mặc đồ thường từ kho:','Wear normal gear from bag:','从仓库穿普通装备：'))+'</div>';
       bag.forEach(function(bid){var bit=ITEMS[bid];
        html+='<button class="eqBagBtn" data-clean-wear="'+esc(bid)+'">'+
-        esc(bit.icon||'🎒')+' '+esc(bit.name)+' · '+esc(statLine(bit))+'</button>';});
+        esc(bit.icon||'🎒')+' '+esc(bit.name)+' · '+
+        esc(window.__EQTYPE?__EQTYPE.label(bid):'')+' · '+esc(statLine(bit))+'</button>';});
      }else{
       html+='<div class="eqCleanSub">'+esc(L('Kho chưa có đồ thường — mua ở Cửa hàng lúc chuẩn bị.',
        'No normal gear in bag — buy some in the Shop during preparation.',
@@ -35603,6 +35627,10 @@ document.addEventListener('click',function(ev){
    var wid=wearBtn.dataset.cleanWear,rw=G.roster[uw.genId];if(!rw)return;
    rw.equip=rw.equip||[];
    if(rw.equip.length>=3||rw.equip.indexOf(wid)>=0)return;
+   if(window.__EQTYPE&&rw.equip.some(function(x){
+     return __EQTYPE.typeOf(x)===__EQTYPE.typeOf(wid);})){
+    try{if(typeof toast==='function')toast(__EQTYPE.dupMsg(wid));}catch(e){}
+    return;}
    G.equipBag=(G.equipBag||[]).filter(function(x,i,a){return i!==a.indexOf(wid);});
    rw.equip.push(wid);
    if(uw.equip&&uw.equip.indexOf(wid)<0)uw.equip.push(wid);
@@ -35980,6 +36008,179 @@ setInterval(function(){
 window.__XB2={randomizeForms:randomizeForms,continueChallenge:continueChallenge,
  clearSave:clearSave,challengeSave:challengeSave,openClassPanel:openClassPanel,
  applyForm:applyForm,persist:persist,formTroops:formTroops};
+})();
+</script>
+
+<script>
+// ===== EQTYPE_3012 (TINA 2026-12-30) =====
+// 3 ô trang bị = 1 Vũ khí + 1 Giáp + 1 Phụ kiện (ngựa/sách/ấn/ngọc/
+// lệnh/bội/hài...). Thần khí thuộc loại nào chiếm ô loại đó; không mặc
+// thêm món cùng loại. Save cũ trùng loại: món thừa về kho, kho có loại
+// còn thiếu thì tự mặc thay, không mất món/chỉ số oan.
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+// thần khí giáp: bào/giáp/thuẫn/khôi
+var RELIC_ARMOR={pangtong:1,jiangwei:1,taonhan:1,yujin:1,sunquan:1,
+ chengpu:1,dongzhuo:1,yuanshao:1};
+// thần khí phụ kiện: ngựa/sách/ấn/lệnh/bội/ngoa
+var RELIC_ACC={machao:1,fazheng:1,liaohua:1,guojia:1,xunyu:1,lusu:1,
+ buzhi:1,diaochan:1,vienthuat:1,gongsunzan:1,madeng:1,hansui:1,
+ liubiao:1,kongrong:1,taoqian:1};
+// còn lại là vũ khí: kiếm/đao/mâu/thương/cung/kích/phủ/chùy/phiến/trượng
+function typeOf(id){
+ if(!id)return null;
+ var it=(typeof ITEMS==='object')?ITEMS[id]:null;
+ if(it&&it.eqType)return it.eqType;
+ if(String(id).indexOf('relic_')===0){
+  var owner=String(id).slice(6);
+  if(RELIC_ARMOR[owner])return 'armor';
+  if(RELIC_ACC[owner])return 'accessory';
+  return 'weapon';
+ }
+ if(!it||it.kind==='item')return null;
+ if(it.slot==='weapon')return 'weapon';
+ if(it.slot==='armor')return 'armor';
+ if(it.slot==='mount'||it.slot==='relic')return 'accessory';
+ return null;
+}
+function order(t){return t==='weapon'?0:(t==='armor'?1:2);}
+function label(id){
+ var t=typeOf(id);if(!t)return '';
+ var isRelic=String(id).indexOf('relic_')===0;
+ var base=t==='weapon'?L('Vũ khí','Weapon','武器'):
+  (t==='armor'?L('Giáp','Armor','防具'):L('Phụ kiện','Accessory','饰品'));
+ return isRelic?base+' · '+L('Thần khí','Relic','神器'):base;
+}
+function validSet(ids){
+ if(!ids||ids.length!==3)return false;
+ var seen={};
+ for(var i=0;i<ids.length;i++){
+  var t=typeOf(ids[i]);if(!t||seen[t])return false;seen[t]=1;
+ }
+ return !!(seen.weapon&&seen.armor&&seen.accessory);
+}
+function dupMsg(id){
+ return L('Đã có ','Already wearing ','已装备')+label(id).split(' · ')[0]+
+  L(' rồi — 3 ô là Vũ khí + Giáp + Phụ kiện, tháo món cùng loại trước.',
+    ' — slots are Weapon + Armor + Accessory; remove the same type first.',
+    '——三槽为武器+防具+饰品，请先卸下同类。');
+}
+function tagItems(){
+ try{
+  if(typeof ITEMS!=='object')return;
+  Object.keys(ITEMS).forEach(function(id){
+   var t=typeOf(id);if(t)ITEMS[id].eqType=t;
+  });
+ }catch(e){}
+}
+// chuẩn hóa roster: trùng loại -> món thừa về kho (thần khí ưu tiên giữ),
+// kho có loại còn thiếu -> tự mặc thay. Xếp Vũ khí/Giáp/Phụ kiện.
+function adjustStats(u,it,sign){
+ if(!it)return;
+ if(it.at)u.at=(u.at||0)+sign*it.at;
+ if(it.df)u.df=(u.df||0)+sign*it.df;
+ if(it.move)u.move=(u.move||4)+sign*it.move;
+ if(it.aura)u.aura=(u.aura||2)+sign*it.aura;
+ if(it.mp){
+  if(sign>0){u.maxMp=(u.maxMp||8)+it.mp;u.mp=Math.min(u.maxMp,(u.mp==null?u.maxMp:u.mp)+it.mp);}
+  else{u.maxMp=Math.max(1,(u.maxMp||8)-it.mp);u.mp=Math.min(u.mp==null?u.maxMp:u.mp,u.maxMp);}
+ }
+}
+function normalizeRoster(){
+ var changed=0;
+ try{
+  if(typeof G==='undefined'||!G||!G.roster)return 0;
+  var unitOld={};
+  try{(G.battle&&G.battle.units||[]).forEach(function(u){
+   if(u&&u.general&&u.faction==='player'&&!u._ally)
+    unitOld[u.genId]=(u.equip||[]).slice();});}catch(e){}
+  tagItems();
+  G.equipBag=G.equipBag||[];
+  Object.keys(G.roster).forEach(function(gen){
+   var r=G.roster[gen];if(!r||!Array.isArray(r.equip)||!r.equip.length)return;
+   var ids=r.equip.filter(function(id){return ITEMS[id]&&typeOf(id);});
+   // thần khí của chính tướng lên trước để không bị món thường chiếm loại
+   ids.sort(function(a,b){
+    var ra=a==='relic_'+gen?0:1,rb=b==='relic_'+gen?0:1;return ra-rb;});
+   var keep=[],seen={},extra=[];
+   ids.forEach(function(id){
+    var t=typeOf(id);
+    if(seen[t])extra.push(id);else{seen[t]=1;keep.push(id);}
+   });
+   if(extra.length){
+    extra.forEach(function(id){
+     if(String(id).indexOf('relic_')!==0&&G.equipBag.indexOf(id)<0)
+      G.equipBag.push(id);
+    });
+    // tự mặc thay loại còn thiếu từ kho
+    ['weapon','armor','accessory'].forEach(function(t){
+     if(seen[t])return;
+     var idx=G.equipBag.findIndex(function(id){
+      return typeOf(id)===t&&String(id).indexOf('relic_')!==0;});
+     if(idx>=0){keep.push(G.equipBag[idx]);G.equipBag.splice(idx,1);seen[t]=1;}
+    });
+    changed++;
+   }
+   keep.sort(function(a,b){return order(typeOf(a))-order(typeOf(b));});
+   if(keep.join(',')!==r.equip.join(',')){r.equip=keep;changed++;}
+  });
+  // đồng bộ đơn vị phe mình đang trong trận: gỡ chỉ số món thừa,
+  // cộng món thay thế từ kho, không mất chỉ số oan
+  try{(G.battle&&G.battle.units||[]).forEach(function(u){
+   if(!u||!u.general||u.faction!=='player'||u._ally)return;
+   var oldIds=unitOld[u.genId];if(!oldIds)return;
+   var newIds=((G.roster[u.genId]||{}).equip||[]).slice();
+   if(oldIds.join(',')===newIds.join(','))return;
+   oldIds.forEach(function(id){
+    if(newIds.indexOf(id)<0)adjustStats(u,ITEMS[id],-1);});
+   newIds.forEach(function(id){
+    if(oldIds.indexOf(id)<0)adjustStats(u,ITEMS[id],1);});
+   u.equip=newIds;changed++;
+  });}catch(e){}
+  if(changed){
+   try{if(window.__p5RefreshStats&&typeof G!=='undefined'&&
+     (!G.battle||G.battle.prep))
+    (G.deploy||[]).forEach(function(k){__p5RefreshStats(k);});}catch(e){}
+   try{if(typeof save==='function')save();}catch(e){}
+  }
+ }catch(e){}
+ return changed;
+}
+// chặn mua/mặc trùng loại ở cửa hàng + kho (mọi lớp giao diện)
+function currentGen(){
+ try{
+  var u=window.__TALENT&&window.__TALENT.curUnit;
+  if(u&&u.genId&&u.faction==='player')return u.genId;
+ }catch(e){}
+ try{if(window.__BIG5&&__BIG5.sel)return __BIG5.sel;}catch(e){}
+ try{if(typeof P5!=='undefined'&&P5&&P5.sel)return P5.sel;}catch(e){}
+ try{if(typeof UI!=='undefined'&&UI&&UI.selGen)return UI.selGen;}catch(e){}
+ return null;
+}
+document.addEventListener('click',function(ev){
+ try{
+  var btn=ev.target&&ev.target.closest?ev.target.closest(
+   '[data-buy],[data-p5buy],[data-p5wear]'):null;
+  if(!btn||btn.disabled)return;
+  var id=btn.dataset.buy||btn.dataset.p5buy||btn.dataset.p5wear;
+  var t=typeOf(id);if(!t)return;
+  var gen=currentGen();if(!gen)return;
+  var r=(typeof G!=='undefined'&&G&&G.roster)?G.roster[gen]:null;
+  if(!r)return;
+  var dup=(r.equip||[]).some(function(x){
+   return x!==id&&typeOf(x)===t;});
+  if(dup){
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   try{if(typeof toast==='function')toast(dupMsg(id));}catch(e){}
+  }
+ }catch(e){}
+},true);
+tagItems();
+setInterval(function(){tagItems();normalizeRoster();},600);
+window.__EQTYPE={typeOf:typeOf,label:label,order:order,validSet:validSet,
+ dupMsg:dupMsg,normalizeRoster:normalizeRoster,tagItems:tagItems};
 })();
 </script>
 
