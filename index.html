@@ -35790,7 +35790,8 @@ function persist(){
   var sig=[G._xbFaction,G.phase,G.gold,(G.deploy||[]).join(','),
    G.battle?G.battle.turn:0,G.battle?(G.battle._triStage||1):0,
    G.battle?G.battle.units.filter(function(u){return !u.dead;}).length:0,
-   JSON.stringify(G.hires||{}),JSON.stringify(G.classState||{})].join('|');
+   JSON.stringify(G.hires||{}),JSON.stringify(G.classState||{}),
+   JSON.stringify(G._xbClassUsed||{})].join('|');
   if(sig===lastSaveSig)return;
   lastSaveSig=sig;
   localStorage.setItem(SAVE_KEY2,JSON.stringify({
@@ -35880,62 +35881,72 @@ document.addEventListener('click',function(ev){
 // ---------- nút Chuyển chức đầu màn chuẩn bị ----------
 var classPanel=null,classSel=null;
 function closeClassPanel(){if(classPanel){classPanel.style.display='none';}}
+function classUsed(id){return !!(typeof G!=='undefined'&&G&&G._xbClassUsed&&G._xbClassUsed[id]);}
 function applyForm(id,fk){
+ if(!challengeActive()||typeof G==='undefined'||!G||!G.battle||G.battle.prep){
+  try{toast(L('Chuyển chức chỉ dùng trong trận thử thách','Class change is only available in the challenge battle','转职只能在挑战战斗中使用'));}catch(e){}
+  return false;}
+ if(classUsed(id)){
+  try{toast('🔒 '+GENS[id].name+' · '+L('đã chuyển chức 1 lần trong trận này','already changed class once in this battle','本场已转职一次'));}catch(e){}
+  openClassPanel(id);return false;}
  var before=curFormKey(id);
- if(before===fk)return;
+ if(before===fk)return false;
  var types=formTroops(id,fk);
- var removed=[],refund=0;
- try{
-  var hires=(G.hires&&G.hires[id])||[];
-  var kept=[];
-  hires.forEach(function(t){
-   if(types.indexOf(t)>=0)kept.push(t);
-   else{removed.push(t);
-    try{refund+=troopGradeInfo(t,troopGradeFor(id,'player')).cost;}catch(e){}}
-  });
-  // lính thuê tính tiền qua hireCost lúc xuất quân: bỏ đội ngoài danh
-  // sách là vàng tự hoàn; ghi rõ số hoàn cho người chơi.
-  if(G.hires)G.hires[id]=kept.slice(0,4);
-  // thân binh ngoài danh sách mới -> đổi sang loại đầu danh sách
-  if(G.bodyguard&&types.length&&types.indexOf(G.bodyguard[id])<0)
-   G.bodyguard[id]=types[0];
-  // đơn vị lính đang đứng ở chuẩn bị ngoài danh sách: gỡ khỏi map
-  if(G.battle&&G.battle.units){
-   G.battle.units=G.battle.units.filter(function(u){
-    return u.general||u.faction!=='player'||u.genId!==id||types.indexOf(u.type)>=0;});
-  }
- }catch(e){}
  setFormKey(id,fk);
+ G._xbClassUsed=G._xbClassUsed||{};G._xbClassUsed[id]=fk;
+ // lính thuê đổi theo danh sách dạng mới: giữ vị trí/máu/lượt, đổi loại
+ var converted=0;
  try{
-  var u=G.battle&&G.battle.units&&G.battle.units.find(function(x){
+  if(G.bodyguard&&types.length)G.bodyguard[id]=types[0];
+  var troops=G.battle.units.filter(function(u){
+   return !u.general&&u.faction==='player'&&u.genId===id&&!u.dead;});
+  troops.forEach(function(u,i){
+   if(!types.length)return;
+   var nt=types[i%types.length];
+   if(u.type!==nt)converted++;
+   u.type=nt;
+   try{
+    var info=troopGradeInfo(nt,troopGradeFor(id,'player'));
+    u.name=info.name;u.at=info.at;u.df=info.df;u.move=info.move;
+    u.minR=info.minR;u.maxR=info.maxR;u.hireCost=info.cost;
+    u.gradeTier=info.tier;u.gradeBranch=info.branch;
+    u.gradeLabel=info.label;u.gradeShort=info.short;u.gradeHeal=info.heal;
+    if(u.maxHp>10){var ratio=u.hp/u.maxHp;u.maxHp=info.maxHp;u.hp=Math.max(1,Math.round(info.maxHp*ratio));}
+    else u.hp=Math.min(u.hp,u.maxHp);
+    u.sprite=TROOPS[nt].sprite+'_p';
+   }catch(e){}
+  });
+  if(G.hires)G.hires[id]=troops.map(function(u){return u.type;});
+ }catch(e){}
+ try{
+  var u=G.battle.units.find(function(x){
    return x.general&&x.faction==='player'&&x.genId===id;});
   if(u){
-   var cs=genClassStats(id);
+   var cs=genClassStats(id),oldMp=u.mp,oldCd=u.cd;
    u.classForm=FORM_BATTLE[fk];
    try{u.title=formTitle(id,FORM_BATTLE[fk]);}catch(e){}
    u.at=cs.at;u.df=cs.df;u.move=cs.move;u.aura=cs.radius;
    u.auraBonus=cs.aura;u.skillName=cs.skill;u.skillPow=cs.skillPow;
-   u.cdCut=cs.cdCut;u.maxMp=cs.mp;u.mp=cs.mp;
+   u.cdCut=cs.cdCut;u.maxMp=cs.mp;u.mp=Math.min(oldMp==null?cs.mp:oldMp,cs.mp);u.cd=oldCd;
    try{if(window.__BODYGUARD)__BODYGUARD.apply(u);}catch(e){}
   }
  }catch(e){}
  try{if(window.__p5RenderSheet)__p5RenderSheet();}catch(e){}
- try{if(typeof renderPrep==='function'&&document.getElementById('scr-prep').classList.contains('on'))renderPrep();}catch(e){}
  try{if(typeof drawMap==='function')drawMap();}catch(e){}
- var msg='⚜ '+GENS[id].name+' → '+formLabel(fk)+' · '+
-  L('lính','troops','兵种')+': '+troopNames(types);
- if(removed.length)msg+=' · '+L('giải tán '+removed.length+' đội ngoài danh sách, hoàn '+refund+' vàng',
-  'disbanded '+removed.length+' off-list units, refunded '+refund+' gold',
-  '解散'+removed.length+'支名单外部队，退还'+refund+'金');
- try{toast(msg);}catch(e){}
+ try{toast('⚜ '+GENS[id].name+' → '+formLabel(fk)+' · '+
+  L('lính','troops','兵种')+': '+troopNames(types)+
+  (converted?' · '+L('đổi '+converted+' đội lính theo dạng mới','converted '+converted+' troop units to the new form','已按新形态转换'+converted+'支部队'):'')+
+  ' · 🔒 '+L('đã dùng lượt chuyển chức của tướng này','this general\'s class change is used','该武将转职次数已用'));}catch(e){}
  lastSaveSig='';persist();
- openClassPanel(id);
+ closeClassPanel();
+ return true;
 }
 function openClassPanel(selId){
- if(!challengeActive())return;
+ if(!challengeActive()||typeof G==='undefined'||!G||!G.battle||G.battle.prep)return;
  var pool=(window.__CHALLENGE.player||[]).slice();
  classSel=selId||classSel||(G.deploy&&G.deploy[0])||pool[0];
  if(pool.indexOf(classSel)<0)classSel=pool[0];
+ var used=classUsed(classSel);
  if(!classPanel){
   classPanel=document.createElement('div');classPanel.id='xbClassPanel';
   classPanel.style.cssText='position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.72);padding:12px;box-sizing:border-box';
@@ -35947,7 +35958,7 @@ function openClassPanel(selId){
   var types=formTroops(id,fk);
   var cur=curFormKey(id)===fk;
   var title='';try{title=formTitle(id,FORM_BATTLE[fk]);}catch(e){}
-  return '<button data-xb-form="'+fk+'" style="width:100%;text-align:left;margin-top:8px;min-height:56px;'+
+  return '<button data-xb-form="'+fk+'"'+((used||cur)?' disabled':'')+' style="width:100%;text-align:left;margin-top:8px;min-height:56px;opacity:'+((used&&!cur)?'.45':'1')+';'+
    'background:'+(cur?'linear-gradient(180deg,#7d5c1c,#4a3408)':'rgba(0,0,0,.3)')+
    ';border:2px solid '+(cur?'#ffd873':'rgba(201,162,77,.55)')+
    ';border-radius:11px;color:#f7ead0;padding:9px 11px;cursor:pointer">'+
@@ -35958,44 +35969,54 @@ function openClassPanel(selId){
    '</button>';
  }).join('');
  classPanel.innerHTML='<div style="width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#2a160d,#140d09);border:2px solid #e8b15a;border-radius:16px;padding:14px;box-shadow:0 14px 44px rgba(0,0,0,.7);color:#f7ead0">'+
-  '<h3 style="margin:0 0 10px;color:#ffd873;font-size:19px;text-align:center">⚜ '+
-  esc(L('CHUYỂN CHỨC','CLASS CHANGE','转职'))+'</h3>'+
-  '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">'+
-  pool.map(function(pid){
-   return '<button data-xb-gen="'+pid+'" style="min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;'+
-    'border:1.5px solid '+(pid===id?'#ffd873':'rgba(201,162,77,.5)')+
-    ';background:'+(pid===id?'#7d5c1c':'rgba(0,0,0,.3)')+';color:#ffe9b0;font-weight:700">'+
-    esc(GENS[pid].name)+'</button>';}).join('')+'</div>'+
+  '<h3 style="margin:0 0 6px;color:#ffd873;font-size:19px;text-align:center">⚜ '+
+  esc(L('CHUYỂN CHỨC','CLASS CHANGE','转职'))+' · '+esc(GENS[id].name)+'</h3>'+
+  '<div style="text-align:center;font-size:13px;color:'+(used?'#ff9a7a':'#ffe9b0')+'">'+
+  (used?'🔒 '+esc(L('Tướng này đã chuyển chức 1 lần trong trận','This general already changed class once in this battle','该武将本场已转职一次'))
+       :esc(L('Mỗi tướng được chuyển chức 1 lần duy nhất trong trận thử thách','Each general may change class once in the challenge battle','每位武将在挑战战斗中只能转职一次')))+'</div>'+
   cards+
   '<button class="btn primary" id="xbClassClose" style="width:100%;margin-top:12px;min-height:48px">'+
-  esc(L('Xong — về chuẩn bị','Done — back to preparation','完成——回准备'))+'</button></div>';
+  esc(L('Đóng — về trận','Close — back to battle','关闭——回战斗'))+'</button></div>';
  classPanel.style.display='flex';
- classPanel.querySelectorAll('[data-xb-gen]').forEach(function(b){
-  b.onclick=function(){openClassPanel(b.dataset.xbGen);};});
  classPanel.querySelectorAll('[data-xb-form]').forEach(function(b){
   b.onclick=function(){applyForm(id,b.dataset.xbForm);};});
  classPanel.querySelector('#xbClassClose').onclick=closeClassPanel;
 }
-function paintPrepButton(){
+function paintBattleClassButton(){
  try{
-  var bar=document.getElementById('big5PrepBar');
-  var talentOn=document.getElementById('talentCard')&&
-   document.getElementById('talentCard').classList.contains('on');
-  var prepOn=bar&&bar.classList.contains('on')&&challengeActive()&&!talentOn&&
-   typeof G!=='undefined'&&G&&G.battle&&G.battle.prep;
-  var btn=document.getElementById('xbPrepClassBtn');
-  if(!prepOn){if(btn)btn.style.display='none';return;}
+  var prepBtn=document.getElementById('xbPrepClassBtn');
+  if(prepBtn)prepBtn.remove();
+  var radial=document.getElementById('radial');
+  if(!radial)return;
+  var u=(typeof UI!=='undefined'&&UI)?UI.selected:null;
+  var ok=challengeActive()&&typeof G!=='undefined'&&G&&G.battle&&
+   !G.battle.prep&&!G.battle.over&&G.battle.phase==='player'&&
+   radial.classList.contains('on')&&u&&u.general&&
+   u.faction==='player'&&!u._ally&&!u.dead&&
+   (window.__CHALLENGE.player||[]).indexOf(u.genId)>=0;
+  var btn=radial.querySelector('.rBtn[data-act="xbclass"]');
+  if(!ok){if(btn)btn.remove();return;}
+  var angles={move:-90,attack:-50,skill:-10,form:30,close:70,wait:110,
+   item:150,info:190,testclass:-130,xbclass:-130};
+  radial.querySelectorAll('.rBtn').forEach(function(b){
+   if(angles[b.dataset.act]!==undefined)b.dataset.ang=angles[b.dataset.act];});
   if(!btn){
-   btn=document.createElement('button');btn.id='xbPrepClassBtn';
-   btn.style.cssText='position:fixed;left:8px;bottom:138px;z-index:60;min-height:48px;padding:8px 14px;'+
-    'border-radius:11px;border:2px solid #ffd873;background:linear-gradient(180deg,#7d5c1c,#4a3408);'+
-    'color:#ffe9b0;font-weight:900;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.55);cursor:pointer';
-   btn.onclick=function(){try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}openClassPanel();};
-   document.body.appendChild(btn);
+   btn=document.createElement('button');
+   btn.className='rBtn';btn.dataset.act='xbclass';btn.dataset.ang=-130;
+   btn.style.background='radial-gradient(circle at 35% 30%,#ffe9a8,#b8860b 60%,#5c3d05 100%)';
+   btn.innerHTML='<span class="ic">⚜</span>';
+   radial.appendChild(btn);
   }
-  var label='⚜ '+L('Chuyển chức','Class','转职');
-  if(btn.textContent!==label)btn.textContent=label;
-  btn.style.display='';
+  var used=classUsed(u.genId);
+  var label=L('Chuyển chức (1 lần)','Class change (once)','转职（一次）')+
+   (used?' 🔒':'');
+  btn.dataset.label=label;btn.title=label;
+  btn.setAttribute('aria-label',label);
+  btn.classList.toggle('off',used);
+  var genId=u.genId;
+  btn.onclick=function(){
+   try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}
+   openClassPanel(genId);};
  }catch(e){}
 }
 setInterval(function(){
@@ -36003,11 +36024,11 @@ setInterval(function(){
  try{paintForms();}catch(e){}
  try{persist();}catch(e){}
  try{paintPanel();}catch(e){}
- try{paintPrepButton();}catch(e){}
+ try{paintBattleClassButton();}catch(e){}
 },500);
 window.__XB2={randomizeForms:randomizeForms,continueChallenge:continueChallenge,
  clearSave:clearSave,challengeSave:challengeSave,openClassPanel:openClassPanel,
- applyForm:applyForm,persist:persist,formTroops:formTroops};
+ applyForm:applyForm,persist:persist,formTroops:formTroops,classUsed:classUsed};
 })();
 </script>
 
