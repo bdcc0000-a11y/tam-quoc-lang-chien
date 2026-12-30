@@ -38007,4 +38007,345 @@ window.__SRPG_P3={frameFormation:frameFormation,paintObjective:paintObjectiveP3,
  fixTerms:fixTerms,paintPrep:paintPrepP3};
 })();
 </script>
+<script>
+/* QNK_3112 (TINA 2026-12-31): Quan Nhu Kho + Cay Ky Nang 29 diem
+   Cua hang: do chuong hien tai len dau (Chuong 1 dung 4 mon mua ngay),
+   do khoa gom tab Than Binh vien dong sang + moc mo khoa, cham mon xem
+   truoc chi so, nut Mua & Trang Bi co dinh tam ngon cai, icon SVG dong.
+   Cay ky nang: 2 nhanh + moc chuyen chuc Lv10/Lv20, nut cham 54px. */
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';
+ return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var CH1=['tiepkiem','thuongsat','thietgiap','ngocboi'];
+function setupItems(){
+ try{
+  if(typeof ITEMS!=='object')return;
+  if(!ITEMS.thuongsat)ITEMS.thuongsat={name:'Thương Sắt',icon:'',kind:'equip',
+   slot:'weapon',rarity:'common',price:320,at:3,
+   desc:'+3 Công · +10% trị Kỵ'};
+  var t=ITEMS.tiepkiem;if(t){t.price=300;t.at=2;
+   t.desc='+2 Công · kiếm rèn thép tinh, cân bằng tốt cho quân chủ và bộ tướng';}
+  var a=ITEMS.thietgiap;if(a){a.price=280;a.df=2;delete a.hp;
+   a.desc='+2 Thủ · giáp lá sắt buộc dây da, giảm rõ sát thương cận chiến';}
+  var n=ITEMS.ngocboi;if(n){n.name='Ngọc Bội Hộ Tâm';n.price=250;
+   n.mp=2;n.df=1;n.desc='+2 MP · +1 Thủ · ngọc bội ôn nhuận giúp tướng hồi khí nhanh';}
+  var F=window.__FIXES_SHOP;
+  if(F&&F.UNLOCK){F.UNLOCK.tiepkiem=1;F.UNLOCK.thuongsat=1;
+   F.UNLOCK.thietgiap=1;F.UNLOCK.ngocboi=1;
+   for(var id in ITEMS){var it=ITEMS[id];
+    if(it.kind==='relic'||String(id).indexOf('relic_')===0)continue;
+    if(F.UNLOCK[id]){if(F.UNLOCK[id]>5)F.UNLOCK[id]=5;continue;}
+    F.UNLOCK[id]=it.rarity==='legendary'?5:
+     it.rarity==='epic'?4:it.rarity==='rare'?3:2;}}
+ }catch(e){}
+}
+setupItems();
+var css=document.createElement('style');css.id='qnkCss';
+css.textContent=
+'#big5PrepSheet.qnk{max-height:calc(100dvh - 52px)!important}'+'#big5PrepSheet.qnk .eqTabs{display:none!important}'+
+'#big5PrepSheet.qnk .hd{display:none!important}'+
+'#big5PrepSheet.qnk{scrollbar-width:thin;scrollbar-color:#8a6c42 transparent}'+
+'#big5PrepSheet.qnk::-webkit-scrollbar{width:5px}'+
+'#big5PrepSheet.qnk::-webkit-scrollbar-thumb{background:rgba(200,162,82,.55)}'+
+'.qnkHide{display:none!important}'+'.qnkTop{display:flex;align-items:center;gap:8px;margin:2px 0 8px}'+
+'.qnkTop .qnkTitle{flex:1;font-family:serif;font-weight:800;letter-spacing:.06em;'+
+'color:#EFE3C8;font-size:15.5px;white-space:nowrap}'+
+'.qnkGold{border:1px solid #C8A252;color:#ffd873;padding:5px 10px;'+
+'font-weight:800;font-variant-numeric:tabular-nums;background:#261C15}'+
+'.qnkGens{display:flex;gap:6px;margin:0 0 7px}'+
+'.qnkGen{flex:1;min-height:46px;background:#1A130E;color:#EFE3C8;'+
+'border:1px solid #6b5322;border-radius:3px;font-family:serif;padding:4px 2px}'+
+'.qnkGen b{display:block;font-size:15px}.qnkGen small{color:#c8a252;font-size:10.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'.qnkGen.on{border-color:#C8A252;box-shadow:inset 0 0 0 1px #C8A252;background:#33240f}'+
+'.qnkEqLine{display:flex;justify-content:space-between;gap:8px;color:#d8c9a3;'+
+'font-size:13px;margin:0 0 9px;font-variant-numeric:tabular-nums}'+
+'.qnkEqLine b{color:#ffd873}'+
+'.qnkTabs{display:flex;gap:6px;margin:0 0 9px}'+
+'.qnkTab{flex:1;min-height:46px;border-radius:3px;font-family:serif;font-weight:800;'+
+'font-size:14.5px;background:#1A130E;color:#EFE3C8;border:1px solid #C8A252}'+
+'.qnkTab.on{background:#7a1f1a;color:#ffe9a8;box-shadow:inset 0 0 0 1px #C8A252}'+
+'#big5PrepSheet.qnk .cell:not(.troop){min-height:74px;align-items:center;'+
+'border:1px solid #6b5322;background:#1A130E;border-radius:3px;cursor:pointer}'+
+'#big5PrepSheet.qnk .cell.qnkSel{border-color:#ffd873;box-shadow:inset 0 0 0 1px #ffd873}'+
+'#big5PrepSheet.qnk .cell.eqLocked{opacity:1!important;filter:none!important;'+
+'border-color:#C8A252;background:#261C15}'+
+'#big5PrepSheet.qnk .cell .ti b{font-family:serif;font-size:16px;color:#EFE3C8}'+
+'#big5PrepSheet.qnk .cell .ti small{font-size:12.5px;line-height:1.45;color:#cbbd97}'+
+'#big5PrepSheet.qnk .cell .pm{min-height:46px;min-width:76px;white-space:nowrap}'+
+'.qnkIco{flex:none;width:46px;height:46px;display:flex;align-items:center;'+
+'justify-content:center;border:1px solid #8a6c42;background:#120c08;color:#C8A252}'+
+'.qnkIco svg{width:30px;height:30px}'+
+'.qnkLock{display:inline-block;margin-top:3px;color:#ffd873;font-weight:800;'+
+'border:1px solid #C8A252;padding:2px 7px;font-size:12px;background:#33240f}'+
+'.qnkFoot{position:sticky;bottom:0;z-index:5;background:#1A130E;'+
+'border-top:1px solid #C8A252;padding:8px 0 2px;margin-top:9px}'+
+'.qnkPrev{font-variant-numeric:tabular-nums;color:#EFE3C8;font-size:14.5px;'+
+'margin:0 0 7px;line-height:1.5}.qnkPrev b{color:#ffd873}'+
+'.qnkPrev .up{color:#8fe388;font-weight:800}.qnkPrev .dn{color:#ff9a7a;font-weight:800}'+
+'.qnkBuy{width:100%;min-height:56px;border-radius:3px;font-family:serif;'+
+'font-size:17px;font-weight:800;background:#7a1f1a;color:#ffe9a8;'+
+'border:1px solid #C8A252;box-shadow:inset 0 0 0 1px rgba(200,162,82,.6)}'+
+'.qnkBuy:disabled{opacity:.55}'+
+'.qnkTree{display:flex;align-items:center;gap:8px;margin-top:7px;'+
+'border:1px solid #6b5322;background:#261C15;padding:8px}'+
+'.qnkTree div{flex:1;color:#d8c9a3;font-size:12.5px;line-height:1.45}'+
+'.qnkTree b{color:#EFE3C8;font-family:serif;letter-spacing:.04em}'+
+'.qnkTree button{min-height:46px;border-radius:3px;background:#7a1f1a;'+
+'color:#ffe9a8;border:1px solid #C8A252;font-family:serif;font-weight:800;padding:0 14px}'+
+/* cay ky nang 54px */
+'#talentCard .branches{gap:6px}'+
+'#talentCard .branch{border-radius:3px;background:#1A130E;border:1px solid #6b5322;padding:6px 1px 4px}'+
+'#talentCard .bhead{border-radius:3px;background:#261C15;color:#ffd873;'+
+'border:1px solid #C8A252;font-family:serif;font-size:14px;padding:6px 2px}'+
+'#talentCard .tree{height:362px!important}'+
+'#talentDetail #talentCard .branches .node{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;margin:-27px 0 0 -27px!important;'+
+'font-size:20px}'+
+'#talentCard .node .rk{bottom:-7px;font-size:11px;line-height:16px;padding:0 7px;'+
+'font-variant-numeric:tabular-nums}'+
+'#talentCard .box{font-size:14px;line-height:1.55;border-radius:3px}'+
+'#talentCard .act button{min-height:54px;border-radius:3px;font-size:15px}'+
+'.qnkMile{display:flex;gap:5px;margin:0 0 7px}'+
+'.qnkMile span{flex:1;text-align:center;border:1px solid #C8A252;background:#261C15;'+
+'color:#EFE3C8;font-size:12px;line-height:1.35;padding:6px 2px}'+
+'.qnkMile b{display:block;color:#ffd873;font-size:13.5px}';
+document.head.appendChild(css);
+var ICONS={
+ weapon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20 16.5 7.5M14 4l6 6-3.5 1L15 7.5 14 4zM3 17l4 4M6 14l4 4"/></svg>',
+ spear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 21 17 9M17 9l-1-6 5 5-6 1zM4 17l3 3"/></svg>',
+ armor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3zM12 7v10"/></svg>',
+ acc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="14" r="6"/><circle cx="12" cy="14" r="2.4"/><path d="M12 8V3M8 5l4-2 4 2"/></svg>',
+ mount:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 20c1-6 4-11 9-13l2-4 2 3c2 1 3 3 2 5l-4 1-2 8M8 20l2-6"/></svg>',
+ item:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="7"/><path d="M12 6V3M9 3h6"/></svg>'};
+function icoFor(id,it){
+ if(id==='thuongsat'||/thuong|kich|mau|phu/.test(id))return ICONS.spear;
+ var t=window.__EQTYPE?__EQTYPE.typeOf(id):null;
+ if(t==='armor')return ICONS.armor;
+ if(t==='accessory')return ICONS.acc;
+ if(it&&it.slot==='mount')return ICONS.mount;
+ if(it&&it.kind==='item')return ICONS.item;
+ return ICONS.weapon;}
+function prog(){try{return window.__FIXES_SHOP?__FIXES_SHOP.progress():1;}
+ catch(e){return 1;}}
+function unlockOf(id){try{var u=window.__FIXES_SHOP&&__FIXES_SHOP.UNLOCK;
+ return u?(u[id]||1):1;}catch(e){return 1;}}
+function curGen(sheet){
+ if(window.__P5&&__P5.sel)return __P5.sel;
+ return null;}
+var shopTab='now',selItem=null;
+function statsLine(gen,id){
+ try{
+  var it=ITEMS[id];if(!it||it.kind==='item')return '';
+  var cs=(typeof genClassStats==='function')?genClassStats(gen):null;
+  if(!cs)return '';
+  var r=G.roster[gen],equip=(r&&r.equip)||[];if(equip.indexOf(id)>=0)return '';
+  var t=window.__EQTYPE?__EQTYPE.typeOf(id):null;
+  var old=null;
+  equip.forEach(function(x){if(x!==id&&window.__EQTYPE&&
+   __EQTYPE.typeOf(x)===t)old=ITEMS[x];});
+  var F=[['at',L('CÔNG','ATK','攻击')],['df',L('THỦ','DEF','防御')],
+   ['mp','MP'],['move',L('ĐI','MOVE','移动')],
+   ['radius',L('VÙNG','AURA','指挥')]];
+  var out=[];
+  F.forEach(function(f){
+   var d=(it[f[0]]||0)-((old&&old[f[0]])||0);
+   if(!d)return;
+   var cur=f[0]==='radius'?(cs.radius||0):(cs[f[0]]||0);
+   out.push(f[1]+' <b>'+cur+' → '+(cur+d)+'</b> <span class="'+
+    (d>0?'up':'dn')+'">('+(d>0?'+':'')+d+')</span>');});
+  return out.join(' · ');
+ }catch(e){return '';}}
+function paintShop(){
+ try{
+  setupItems();
+  var sheet=document.getElementById('big5PrepSheet');
+  if(!sheet||!sheet.classList.contains('on'))return;
+  var buyBtns=sheet.querySelectorAll('[data-p5buy]');
+  if(!buyBtns.length){sheet.classList.remove('qnk');return;}
+  if(window.__P5&&__P5.shopTab&&__P5.shopTab!=='all'){
+   __P5.shopTab='all';if(window.__p5RenderSheet)__p5RenderSheet();return;}
+  var gen=curGen(sheet);if(!gen||!G.roster[gen])return;
+  var p=prog(),r=G.roster[gen];
+  var sig=gen+'|'+p+'|'+shopTab+'|'+(r.equip||[]).join(',')+'|'+
+   (G.equipBag||[]).join(',')+'|'+selItem+'|'+lang();
+  if(sheet.dataset.qnkSig===sig&&sheet.querySelector('.qnkTop'))return;
+  sheet.dataset.qnkSig=sig;sheet.classList.add('qnk');
+  /* bo emoji con sot trong shop */
+  sheet.querySelectorAll('.sub').forEach(function(el){
+   if(/Cửa hàng|Kho trang bị|Bảo vật chương sau|Món có khóa/.test(el.textContent))el.style.display='none';});
+  var cells=[].slice.call(sheet.querySelectorAll('.cell:not(.troop)'));
+  var info=cells.map(function(cell){
+   var btn=cell.querySelector('[data-p5buy],[data-p5wear],[data-p5uneq]');
+   var id=btn?(btn.dataset.p5buy||btn.dataset.p5wear||btn.dataset.p5uneq):null;
+   return{cell:cell,btn:btn,id:id,it:id?ITEMS[id]:null,
+    lock:id?unlockOf(id):1,
+    owned:id&&(r.equip||[]).indexOf(id)>=0,
+    bag:!!(btn&&btn.hasAttribute('data-p5wear'))};})
+   .filter(function(x){return x.id&&x.it&&
+    String(x.id).indexOf('relic_')!==0;});
+  var now=info.filter(function(x){return x.lock<=p||x.owned||x.bag;});
+  var locked=info.filter(function(x){return !(x.lock<=p||x.owned||x.bag);});
+  now.sort(function(a,b){
+   var ia=CH1.indexOf(a.id),ib=CH1.indexOf(b.id);
+   if(ia>=0||ib>=0)return (ia<0?99:ia)-(ib<0?99:ib);
+   return (a.it.price||0)-(b.it.price||0);});
+  locked.sort(function(a,b){return a.lock-b.lock||
+   (a.it.price||0)-(b.it.price||0);});
+  /* icon SVG + nhan khoa + gia */
+  info.forEach(function(x){
+   var old=x.cell.querySelector('.eqArtIco,.qnkIco');
+   if(old&&!old.classList.contains('qnkIco')){
+    var sp=document.createElement('span');sp.className='qnkIco';
+    sp.innerHTML=icoFor(x.id,x.it);old.replaceWith(sp);}
+   else if(!old){var sp2=document.createElement('span');
+    sp2.className='qnkIco';sp2.innerHTML=icoFor(x.id,x.it);
+    x.cell.insertBefore(sp2,x.cell.firstChild);}
+   var ti=x.cell.querySelector('.ti');
+   if(ti&&!ti.querySelector('.qnkMeta')){
+    var m=document.createElement('div');m.className='qnkMeta';
+    if(x.lock>p&&!x.owned&&!x.bag)
+     m.innerHTML='<span class="qnkLock">'+
+      L('Mở ở Chương ','Unlocks Ch. ','第')+x.lock+
+      (lang()==='zh'?'章解锁':'')+'</span>';
+    ti.appendChild(m);}
+   if(x.btn&&x.lock>p&&!x.owned){
+    x.btn.disabled=true;
+    x.btn.textContent=L('Chương ','Ch. ','第')+x.lock+
+     (lang()==='zh'?'章':'');}
+   x.cell.classList.toggle('qnkSel',x.id===selItem);
+   var show=shopTab==='now'?(x.lock<=p||x.owned||x.bag):
+    !(x.lock<=p||x.owned||x.bag);
+   x.cell.classList.toggle('qnkHide',!show);
+   x.cell.onclick=function(ev){
+    if(ev.target.closest('button'))return;
+    selItem=x.id;sheet.dataset.qnkSig='';paintShop();};
+  });
+  /* sap xep lai trong grid dau tien chua cell */
+  var grid=info.length?info[0].cell.parentElement:null;
+  if(grid){now.concat(locked).forEach(function(x){
+   if(x.cell.parentElement===grid)grid.appendChild(x.cell);});}
+  /* dau trang */
+  var oldTop=sheet.querySelector('.qnkWrap');if(oldTop)oldTop.remove();
+  var wrap=document.createElement('div');wrap.className='qnkWrap';
+  var gens=(G.deploy||[]).filter(function(k){return G.roster[k];});
+  if(gens.indexOf(gen)<0)gens=[gen].concat(gens);
+  var eqNames=(r.equip||[]).map(function(id){
+   return ITEMS[id]?ITEMS[id].name:id;});
+  var cs=null;try{cs=genClassStats(gen);}catch(e){}
+  var lockRange=locked.length?
+   Math.min.apply(null,locked.map(function(x){return x.lock;}))+'–'+
+   Math.max.apply(null,locked.map(function(x){return x.lock;})):'';
+  wrap.innerHTML=
+   '<div class="qnkTop"><div class="qnkTitle">'+
+   L('QUÂN NHU KHỐ · CHƯƠNG ','ARMORY · CHAPTER ','军需库 · 第')+p+
+   (lang()==='zh'?'章':'')+'</div><span class="qnkGold">'+
+   Number(G.gold||0).toLocaleString('vi-VN')+' '+
+   L('Vàng','Gold','金')+'</span></div>'+
+   '<div class="qnkGens">'+gens.slice(0,6).map(function(k){
+    var g=(typeof GENS==='object'&&GENS[k])?GENS[k]:{name:k,title:''};
+    return '<button class="qnkGen'+(k===gen?' on':'')+
+     '" data-qnkgen="'+k+'"><b>'+esc(g.name)+'</b><small>'+
+     esc(g.title||'')+'</small></button>';}).join('')+'</div>'+
+   '<div class="qnkEqLine"><span>'+
+   L('Đang đeo: ','Equipped: ','已装备：')+
+   esc(eqNames.join(' · ')||L('chưa đeo','none','无'))+'</span>'+
+   (cs?'<span><b>'+L('CÔNG','ATK','攻击')+' '+cs.at+' · '+
+    L('THỦ','DEF','防御')+' '+cs.df+'</b></span>':'')+'</div>'+
+   '<div class="qnkTabs">'+
+   '<button class="qnkTab'+(shopTab==='now'?' on':'')+'" data-qnktab="now">'+
+   L('Mua Ngay · Chương ','Buy Now · Ch. ','立即购买 · 第')+p+
+   ' ('+now.length+')</button>'+
+   '<button class="qnkTab'+(shopTab==='than'?' on':'')+'" data-qnktab="than">'+
+   L('Thần Binh','Divine Arms','神兵')+
+   (lockRange?' · C.'+lockRange:'')+' ('+locked.length+')</button></div>';
+  sheet.insertBefore(wrap,sheet.firstChild);
+  wrap.querySelectorAll('[data-qnkgen]').forEach(function(b){
+   b.onclick=function(){selItem=null;
+    if(window.__P5)__P5.sel=b.dataset.qnkgen;
+    sheet.dataset.qnkSig='';
+    if(window.__p5RenderSheet)__p5RenderSheet();};});
+  wrap.querySelectorAll('[data-qnktab]').forEach(function(b){
+   b.onclick=function(){shopTab=b.dataset.qnktab;
+    sheet.dataset.qnkSig='';paintShop();};});
+  /* chan trang: xem truoc + mua 1 cham + mo cay */
+  var oldFoot=sheet.querySelector('.qnkFoot');if(oldFoot)oldFoot.remove();
+  var foot=document.createElement('div');foot.className='qnkFoot';
+  var sel=info.filter(function(x){return x.id===selItem;})[0]||
+   now.filter(function(x){return !x.owned;})[0]||now[0];
+  if(sel)selItem=sel.id;
+  var prev=sel?statsLine(gen,sel.id):'';
+  var canBuy=sel&&sel.btn&&!sel.btn.disabled&&!sel.owned;
+  foot.innerHTML='<div class="qnkPrev">'+(sel?
+   '<b>'+esc(sel.it.name)+'</b>'+(prev?' · '+prev:'')+
+   (sel.lock>p&&!sel.owned?' · <span class="qnkLock">'+
+    L('Mở ở Chương ','Unlocks Ch. ','第')+sel.lock+
+    (lang()==='zh'?'章解锁':'')+'</span>':''):'')+'</div>'+
+   '<button class="qnkBuy" '+(canBuy?'':'disabled')+'>'+
+   (sel&&sel.owned?L('Đang đeo','Equipped','已装备'):
+    sel&&sel.bag?L('Trang Bị Ngay','Equip Now','立即装备'):
+    L('Mua & Trang Bị','Buy & Equip','购买并装备'))+
+   (sel&&!sel.owned&&!sel.bag?' · '+(sel.it.price||0)+'g':'')+'</button>'+
+   '';
+  var oldTree=sheet.querySelector('.qnkTree');if(oldTree)oldTree.remove();
+  var tree=document.createElement('div');tree.className='qnkTree';
+  tree.innerHTML='<div><b>'+
+   L('XEM TIẾP CÂY KỸ NĂNG 29 ĐIỂM','SKILL TREE · 29 POINTS','技能树 · 29点')+
+   '</b><br>'+L('2 nhánh Chiến Đấu / Chỉ Huy · Chuyển chức Lv10 / Lv20 · nút chạm 54px',
+    '2 branches · Class change Lv10 / Lv20 · 54px nodes',
+    '双分支 · Lv10/Lv20转职 · 54px节点')+'</div>'+
+   '<button data-qnktree="1">'+L('Mở Cây Kỹ Năng →','Open Skill Tree →','打开技能树 →')+
+   '</button>';
+  if(grid&&grid.parentElement)grid.parentElement.insertBefore(tree,grid.nextSibling);
+  else sheet.appendChild(tree);
+  sheet.appendChild(foot);
+  var bb=foot.querySelector('.qnkBuy');
+  if(bb)bb.onclick=function(){if(sel&&sel.btn)sel.btn.click();};
+  tree.querySelector('[data-qnktree]').onclick=function(){
+   try{
+    var u=null;
+    if(typeof B==='function'&&B()&&B().units)
+     u=B().units.filter(function(x){return x.general&&
+      x.faction==='player'&&x.genId===gen;})[0];
+    if(u&&window.__TALENT)__TALENT.showDetail(u,'talent');
+    else if(typeof toast==='function')toast(L(
+     'Vào trận, chạm tướng rồi mở mục Kỹ Năng.',
+     'In battle, tap the general then Skills.','战斗中点武将打开技能。'));
+   }catch(e){}};
+ }catch(e){}
+}
+function paintTree(){
+ try{
+  var card=document.getElementById('talentCard');
+  if(!card)return;
+  var branches=card.querySelector('.branches');
+  if(!branches)return;
+  if(!card.querySelector('.qnkMile')){
+   var m=document.createElement('div');m.className='qnkMile';
+   m.innerHTML='<span><b>Lv10</b>'+L('Chuyển chức 1','Class 1','一转')+'</span>'+
+    '<span><b>Lv20</b>'+L('Chuyển chức 2 · ULT','Class 2 · ULT','二转 · 绝技')+'</span>'+
+    '<span><b>Lv30</b>'+L('29 điểm kỹ năng','29 skill points','29技能点')+'</span>';
+   branches.parentElement.insertBefore(m,branches);}
+  card.querySelectorAll('.tree').forEach(function(tree){
+   if(tree.dataset.qnk)return;tree.dataset.qnk='1';
+   tree.querySelectorAll('.node').forEach(function(n){
+    var x=parseFloat(n.style.left)||28,y=parseFloat(n.style.top)||22;
+    n.style.left=(30+((x-28)/56)*54)+'px';
+    n.style.top=(32+((y-22)/44)*60)+'px';});
+   var svg=tree.querySelector('svg');
+   if(svg){svg.setAttribute('viewBox','0 0 168 362');
+    svg.querySelectorAll('line').forEach(function(ln){
+     ['x1','x2'].forEach(function(a){
+      ln.setAttribute(a,30+((parseFloat(ln.getAttribute(a))-28)/56)*54);});
+     ['y1','y2'].forEach(function(a){
+      ln.setAttribute(a,32+((parseFloat(ln.getAttribute(a))-22)/44)*60);});});}
+  });
+ }catch(e){}
+}
+setInterval(function(){if(css.parentElement!==document.body||css!==document.body.lastElementChild)document.body.appendChild(css);paintShop();paintTree();},400);
+window.__QNK={paintShop:paintShop,paintTree:paintTree};
+})();
+</script>
 </body></html>
