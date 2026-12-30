@@ -293,7 +293,7 @@ class MapChunkRenderer {
     }
 
     // 2. Continuous Bilinear Domain-Warped Field Splatting (Terrain 0..5 + Theme Grading)
-    const S = 2;
+    const S = 3; // PERF_3012: lop mau mem, it diem anh hon
     const fw = Math.ceil(this.chunkPx / S);
     const fh = Math.ceil(this.chunkPx / S);
     const field = document.createElement('canvas');
@@ -333,14 +333,11 @@ class MapChunkRenderer {
 
         const w00 = (1 - ux) * (1 - uy), w10 = ux * (1 - uy), w01 = (1 - ux) * uy, w11 = ux * uy;
         let wForest = 0, wRoad = 0, wWater = 0, wRock = 0, wStone = 0;
-        const addW = (t, w) => {
-          if (t === 1) wForest += w;
-          else if (t === 2) wRoad += w;
-          else if (t === 3) wWater += w;
-          else if (t === 4) wRock += w;
-          else if (t === 5) wStone += w;
-        };
-        addW(t00, w00); addW(t10, w10); addW(t01, w01); addW(t11, w11);
+        // PERF_3012: bo closure tao moi diem anh
+        if (t00 === 1) wForest += w00; else if (t00 === 2) wRoad += w00; else if (t00 === 3) wWater += w00; else if (t00 === 4) wRock += w00; else if (t00 === 5) wStone += w00;
+        if (t10 === 1) wForest += w10; else if (t10 === 2) wRoad += w10; else if (t10 === 3) wWater += w10; else if (t10 === 4) wRock += w10; else if (t10 === 5) wStone += w10;
+        if (t01 === 1) wForest += w01; else if (t01 === 2) wRoad += w01; else if (t01 === 3) wWater += w01; else if (t01 === 4) wRock += w01; else if (t01 === 5) wStone += w01;
+        if (t11 === 1) wForest += w11; else if (t11 === 2) wRoad += w11; else if (t11 === 3) wWater += w11; else if (t11 === 4) wRock += w11; else if (t11 === 5) wStone += w11;
 
         let r = 0, gr = 0, b = 0, a = 0;
 
@@ -443,10 +440,37 @@ class MapChunkRenderer {
     const minCy = Math.max(0, Math.floor(camTop / this.chunkPx));
     const maxCy = Math.min(this.chunksY - 1, Math.floor(camBottom / this.chunkPx));
 
+    // PERF_3012: moi khung chi nuong toi da 1 mang moi; mang chua xong
+    // hien nen co tam roi hoan thien o khung sau, tranh khung 0,8-1,3s.
+    let bakedThisFrame = 0, pendingChunk = false;
     for (let cy = minCy; cy <= maxCy; cy++) {
       for (let cx = minCx; cx <= maxCx; cx++) {
-        ctx.drawImage(this._getChunk(cx, cy), cx * this.chunkPx, cy * this.chunkPx);
+        if (this.cache.has(cx + ',' + cy) || bakedThisFrame < 1) {
+          if (!this.cache.has(cx + ',' + cy)) bakedThisFrame++;
+          ctx.drawImage(this._getChunk(cx, cy), cx * this.chunkPx, cy * this.chunkPx);
+        } else {
+          pendingChunk = true;
+          if (!this._placeholder) {
+            const pc = document.createElement('canvas');
+            pc.width = this.chunkPx; pc.height = this.chunkPx;
+            const pg = pc.getContext('2d');
+            pg.fillStyle = '#6D682C'; pg.fillRect(0, 0, this.chunkPx, this.chunkPx);
+            if (this.images.grass) {
+              try { pg.fillStyle = pg.createPattern(this.images.grass, 'repeat');
+                pg.fillRect(0, 0, this.chunkPx, this.chunkPx); } catch (e) {}
+            }
+            this._placeholder = pc;
+          }
+          ctx.drawImage(this._placeholder, cx * this.chunkPx, cy * this.chunkPx);
+        }
       }
+    }
+    if (pendingChunk && typeof window !== 'undefined' && !this._chunkRaf) {
+      this._chunkRaf = requestAnimationFrame(() => {
+        this._chunkRaf = 0;
+        window.__bigForceDraw = true;
+        try { if (typeof drawMap === 'function') drawMap(); } catch (e) {}
+      });
     }
 
     const T = this.tileSize;

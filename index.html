@@ -1,5 +1,46 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
+<script>
+/* PERF_3012 (TINA 2026-12-30): gop nhip quet DOM cua cac lop va,
+   khong doi hinh/skill/can bang. MutationObserver giao theo khung hinh
+   thay vi moi thay doi DOM; interval ve/quet 250-999ms nang len 800ms;
+   an tab thi dung quet. Nhac (schedule) va go chu (<60ms) giu nguyen. */
+(function(){
+'use strict';
+var _si=window.setInterval;
+window.setInterval=function(fn,delay){
+ var args=[].slice.call(arguments,2);
+ if(typeof fn==='function'&&delay>=250&&delay<1000&&fn.name!=='schedule')delay=800;
+ if(typeof fn==='function'){
+  var wrapped=function(){if(document.hidden)return;return fn.apply(this,args);};
+  return _si(wrapped,delay);
+ }
+ return _si.apply(window,[fn,delay].concat(args));
+};
+var NativeMO=window.MutationObserver;
+if(NativeMO){
+ window.MutationObserver=function(cb){
+  var records=[],queued=false,disconnected=false;
+  var native=new NativeMO(function(recs){
+   for(var i=0;i<recs.length&&records.length<400;i++)records.push(recs[i]);
+   if(queued)return;queued=true;
+   requestAnimationFrame(function(){
+    queued=false;
+    if(disconnected){records=[];return;}
+    var out=records;records=[];
+    try{cb(out,api);}catch(e){}
+   });
+  });
+  var api={
+   observe:function(t,o){native.observe(t,o);},
+   disconnect:function(){disconnected=true;records=[];native.disconnect();},
+   takeRecords:function(){var r=records.concat(native.takeRecords());records=[];return r;}
+  };
+  return api;
+ };
+}
+})();
+</script>
 <script>if(location.protocol==='http:'||location.protocol==='https:'){var _gc=document.createElement('script');_gc.dataset.goatcounter='https://tamquoclangchien.goatcounter.com/count';_gc.async=true;_gc.src='//gc.zgo.at/count.js';document.head.appendChild(_gc);}</script>
 
 <script>
@@ -8439,7 +8480,7 @@ class MapChunkRenderer {
     }
 
     // 2. Continuous Bilinear Domain-Warped Field Splatting (Terrain 0..5 + Theme Grading)
-    const S = 2;
+    const S = 3; // PERF_3012: lop mau mem, it diem anh hon
     const fw = Math.ceil(this.chunkPx / S);
     const fh = Math.ceil(this.chunkPx / S);
     const field = document.createElement('canvas');
@@ -8479,14 +8520,11 @@ class MapChunkRenderer {
 
         const w00 = (1 - ux) * (1 - uy), w10 = ux * (1 - uy), w01 = (1 - ux) * uy, w11 = ux * uy;
         let wForest = 0, wRoad = 0, wWater = 0, wRock = 0, wStone = 0;
-        const addW = (t, w) => {
-          if (t === 1) wForest += w;
-          else if (t === 2) wRoad += w;
-          else if (t === 3) wWater += w;
-          else if (t === 4) wRock += w;
-          else if (t === 5) wStone += w;
-        };
-        addW(t00, w00); addW(t10, w10); addW(t01, w01); addW(t11, w11);
+        // PERF_3012: bo closure tao moi diem anh
+        if (t00 === 1) wForest += w00; else if (t00 === 2) wRoad += w00; else if (t00 === 3) wWater += w00; else if (t00 === 4) wRock += w00; else if (t00 === 5) wStone += w00;
+        if (t10 === 1) wForest += w10; else if (t10 === 2) wRoad += w10; else if (t10 === 3) wWater += w10; else if (t10 === 4) wRock += w10; else if (t10 === 5) wStone += w10;
+        if (t01 === 1) wForest += w01; else if (t01 === 2) wRoad += w01; else if (t01 === 3) wWater += w01; else if (t01 === 4) wRock += w01; else if (t01 === 5) wStone += w01;
+        if (t11 === 1) wForest += w11; else if (t11 === 2) wRoad += w11; else if (t11 === 3) wWater += w11; else if (t11 === 4) wRock += w11; else if (t11 === 5) wStone += w11;
 
         let r = 0, gr = 0, b = 0, a = 0;
 
@@ -8589,10 +8627,37 @@ class MapChunkRenderer {
     const minCy = Math.max(0, Math.floor(camTop / this.chunkPx));
     const maxCy = Math.min(this.chunksY - 1, Math.floor(camBottom / this.chunkPx));
 
+    // PERF_3012: moi khung chi nuong toi da 1 mang moi; mang chua xong
+    // hien nen co tam roi hoan thien o khung sau, tranh khung 0,8-1,3s.
+    let bakedThisFrame = 0, pendingChunk = false;
     for (let cy = minCy; cy <= maxCy; cy++) {
       for (let cx = minCx; cx <= maxCx; cx++) {
-        ctx.drawImage(this._getChunk(cx, cy), cx * this.chunkPx, cy * this.chunkPx);
+        if (this.cache.has(cx + ',' + cy) || bakedThisFrame < 1) {
+          if (!this.cache.has(cx + ',' + cy)) bakedThisFrame++;
+          ctx.drawImage(this._getChunk(cx, cy), cx * this.chunkPx, cy * this.chunkPx);
+        } else {
+          pendingChunk = true;
+          if (!this._placeholder) {
+            const pc = document.createElement('canvas');
+            pc.width = this.chunkPx; pc.height = this.chunkPx;
+            const pg = pc.getContext('2d');
+            pg.fillStyle = '#6D682C'; pg.fillRect(0, 0, this.chunkPx, this.chunkPx);
+            if (this.images.grass) {
+              try { pg.fillStyle = pg.createPattern(this.images.grass, 'repeat');
+                pg.fillRect(0, 0, this.chunkPx, this.chunkPx); } catch (e) {}
+            }
+            this._placeholder = pc;
+          }
+          ctx.drawImage(this._placeholder, cx * this.chunkPx, cy * this.chunkPx);
+        }
       }
+    }
+    if (pendingChunk && typeof window !== 'undefined' && !this._chunkRaf) {
+      this._chunkRaf = requestAnimationFrame(() => {
+        this._chunkRaf = 0;
+        window.__bigForceDraw = true;
+        try { if (typeof drawMap === 'function') drawMap(); } catch (e) {}
+      });
     }
 
     const T = this.tileSize;
@@ -22424,9 +22489,10 @@ function startParticles(canvas, preset){
       ph: Math.random() * Math.PI * 2
     });
   }
+  let _fc = 0;
   function tick(){
     if (!aliveFlag) return;
-    resize();
+    if ((_fc++ % 30) === 0) resize();
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
     const t = performance.now() * 0.002;
@@ -23735,7 +23801,7 @@ function tick(){
   };
  }catch(e){}
 }
-setInterval(tick,120);
+setInterval(tick,400);
 window.__TEST_RADIAL_CLASS={tick};
 })();
 </script>
@@ -35055,7 +35121,7 @@ function sweepRelics(){
  }catch(e){console.error('xb full equip',e);}
  return n;
 }
-setInterval(sweepRelics,120);
+setInterval(sweepRelics,700);
 
 // ----- mốc lịch sử theo chặng/lượt -----
 function fireAttack(){
@@ -36564,4 +36630,66 @@ setInterval(paint,450);
 window.__EQFIX2={paint:paint};
 })();
 </script>
+
+<script>
+/* PERF_3012b: ban do chi ve lai khi co thay doi/chuyen dong that
+   (van ve lai 3 lan/giay cho song nuoc/hao quang nhip), luu game
+   gop trong 250ms va xa khi an/dong trang. */
+(function(){
+'use strict';
+var stats={draws:0,skips:0,saves:0};
+window.__PERF=stats;
+try{
+ if(typeof drawMap==='function'&&!drawMap._perfWrapped){
+  var origDraw=drawMap,lastSig='',lastDraw=0;
+  var wrapped=function(){
+   var now=performance.now();
+   if(window.__bigForceDraw){window.__bigForceDraw=false;lastSig='';}
+   if(now-lastDraw<300){
+    var sig='';
+    try{
+     var b=(typeof G!=='undefined'&&G)?G.battle:null;
+     var c=document.getElementById('map');
+     sig=[c?c.width+'x'+c.height:'',typeof camX!=='undefined'?camX:0,
+      typeof camY!=='undefined'?camY:0,typeof tile!=='undefined'?tile:0,
+      b?b.turn+'/'+b.phase+'/'+(b.prep?1:0)+'/'+(b.over?1:0):'',
+      (typeof UI!=='undefined'&&UI&&UI.selected)?UI.selected.uid+'/'+UI.mode:'',
+      (typeof UI!=='undefined'&&UI&&UI.moveTiles)?Object.keys(UI.moveTiles).length:0,
+      (typeof UI!=='undefined'&&UI&&UI.targets)?UI.targets.map(function(u){return u.uid;}).join(','):'',
+      (typeof floats!=='undefined'&&floats)?floats.length:0].join('|');
+     if(b&&b.units){
+      for(var i=0;i<b.units.length;i++){var u=b.units[i];
+       sig+=';'+u.uid+','+Math.round((u.rx||0)*50)+','+Math.round((u.ry||0)*50)+
+        ','+u.hp+','+(u.dead?1:0)+(u.acted?1:0)+(u.moving?1:0)+','+(u.classForm||0);}
+     }
+    }catch(e){sig='';}
+    if(sig&&sig===lastSig){stats.skips++;return;}
+    lastSig=sig;
+   }else lastSig='';
+   lastDraw=now;stats.draws++;
+   return origDraw.apply(this,arguments);
+  };
+  wrapped._perfWrapped=true;
+  drawMap=wrapped;
+ }
+}catch(e){}
+try{
+ if(typeof save==='function'&&!save._perfWrapped){
+  var origSave=save,timer=0,pending=false;
+  var flush=function(){if(timer){clearTimeout(timer);timer=0;}
+   if(pending){pending=false;stats.saves++;try{origSave();}catch(e){}}};
+  var wrappedSave=function(){
+   pending=true;
+   if(!timer)timer=setTimeout(flush,250);
+  };
+  wrappedSave._perfWrapped=true;
+  save=wrappedSave;
+  window.__PERF.flushSave=flush;
+  document.addEventListener('visibilitychange',function(){if(document.hidden)flush();});
+  window.addEventListener('pagehide',flush);
+ }
+}catch(e){}
+})();
+</script>
+
 </body></html>
