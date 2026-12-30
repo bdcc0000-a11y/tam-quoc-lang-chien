@@ -36612,7 +36612,7 @@ function paint(){
     }
    }
    // giữ khóa chương của handler gốc
-   if(/🔒/.test(btn.textContent))return;
+   if(/🔒/.test(btn.textContent)||btn.dataset.srpgLock)return;
    if(btn.textContent!==txt)btn.textContent=txt;
    if(btn.disabled!==dis)btn.disabled=dis;
   });
@@ -36689,6 +36689,354 @@ try{
   window.addEventListener('pagehide',flush);
  }
 }catch(e){}
+})();
+</script>
+
+<style id="srpgUiP1Css">
+/* ===== SRPG_UI_P1 (TINA 2026-12-30): UI/UX chuan SRPG co dien =====
+   Nut goc vat 2-4px, vien 2 lop (ngoai toi, trong vang dong #C8A252),
+   nen phang go son mai #1A130E/#261C15 van nhe, bong do cung.
+   Font1 serif co trang: menu/ten tuong/ten chuong/tieu de bang.
+   Font2 sans gon tabular: chi so/mo ta ngan/nhan nho.
+   Scrollbar manh dong tram. Icon SVG thay emoji (JS ben duoi). */
+:root{
+ --srpg-wood:#1A130E; --srpg-panel:#261C15; --srpg-panel2:#2E2118;
+ --srpg-brass:#C8A252; --srpg-brass-dim:rgba(200,162,82,.55);
+ --srpg-edge:#0D0906; --srpg-ivory:#EFE3C8; --srpg-lacquer:#6E1B14;
+ --srpg-serif:'Noto Serif','TLSerif','Lora',Georgia,serif;
+ --srpg-sans:'TLSans','Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+ --srpg-grain:repeating-linear-gradient(90deg,rgba(255,240,210,.018) 0 2px,transparent 2px 7px);
+}
+html{scrollbar-width:thin;scrollbar-color:rgba(160,124,64,.55) #17100B}
+*{scrollbar-width:thin;scrollbar-color:rgba(160,124,64,.55) rgba(23,16,11,.6)}
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-track{background:rgba(23,16,11,.55)}
+*::-webkit-scrollbar-thumb{background:rgba(160,124,64,.55);border-radius:2px;border:1px solid rgba(13,9,6,.7)}
+*::-webkit-scrollbar-thumb:hover{background:rgba(200,162,82,.75)}
+*::-webkit-scrollbar-corner{background:transparent}
+body{font-family:var(--srpg-sans)}
+/* --- Font1: serif co trang --- */
+button,.btn,h1,h2,h3,h4,.ttl,[class*="Title"],[class*="title"],#panelName,.panelName,
+#battleTitle,.gn,.nm,.genName,.troopName,[class*="Name"],[class*="name"],.bondTitle,.fsHead,.eqTab,.genTab,.ctGen,
+.classCard b,.ctCard b,#titleBtns button,.cine-btn{
+ font-family:var(--srpg-serif)!important;letter-spacing:.02em}
+/* --- Font2: sans gon + tabular numbers --- */
+.stats,.duelStat,.sub,small,.ti,.cnt,.tcount,td,th,input,select,textarea,
+[class*="desc"],[class*="Desc"],[class*="stat"],[class*="Stat"],.tag,.chip,.badge,
+.counterBadge,.mini,.lab,.pmrow,.duelHp{
+ font-family:var(--srpg-sans)!important;
+ font-variant-numeric:tabular-nums lining-nums}
+/* --- Nut: goc vat, vien dong co 2 lop, nen phang son mai --- */
+button,.btn,.cine-btn,.eqTab,.genTab,.rBtn,.pm,.troopInfoBtn,input,select,textarea{
+ border-radius:3px!important;
+ border:1px solid var(--srpg-edge)!important;
+ box-shadow:inset 0 0 0 1px var(--srpg-brass-dim),
+  inset 0 1px 0 rgba(255,238,200,.07),0 2px 0 rgba(0,0,0,.45)!important;
+ text-shadow:0 1px 1px rgba(0,0,0,.65)}
+button:not([style*="background"]),.btn:not([style*="background"]),
+.cine-btn:not([style*="background"]),.eqTab:not([style*="background"]),
+.genTab:not([style*="background"]),.rBtn:not([style*="background"]){
+ background-color:var(--srpg-panel)!important;
+ background-image:var(--srpg-grain)!important;color:var(--srpg-ivory)}
+button[style*="background"],.btn[style*="background"]{background-image:var(--srpg-grain)!important}
+button.primary,.btn.primary,.cine-btn.primary,button#p5Start,button#p5Go{
+ background-color:var(--srpg-lacquer)!important;background-image:var(--srpg-grain)!important;
+ color:#FFF3D6!important;
+ box-shadow:inset 0 0 0 1px rgba(230,184,92,.8),
+  inset 0 1px 0 rgba(255,238,200,.12),0 2px 0 rgba(0,0,0,.5)!important}
+button.on,button.sel,.btn.on,.btn.sel,.eqTab.on,.genTab.sel{
+ background-color:#7A5416!important;background-image:var(--srpg-grain)!important;
+ color:#FFF6DE!important;
+ box-shadow:inset 0 0 0 1px rgba(255,217,130,.85),
+  inset 0 1px 0 rgba(255,238,200,.14),0 2px 0 rgba(0,0,0,.5)!important}
+button:active:not(:disabled),.btn:active:not(:disabled){
+ transform:translateY(1px);
+ box-shadow:inset 0 0 0 1px var(--srpg-brass-dim),0 1px 0 rgba(0,0,0,.45)!important}
+button:disabled,.btn:disabled{opacity:.48;filter:saturate(.55)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{
+ outline:2px solid var(--srpg-brass)!important;outline-offset:1px}
+/* --- Bang/panel/the: go son mai phang, goc vat --- */
+.modalBox,.box,.card,.classCard,.ctCard,#talentCard,#big5PrepSheet,#fsSheet,
+.sheet,[class*="Sheet"],[class*="sheet"],.bondCard,.equipSlot,.cell{
+ border-radius:3px!important}
+.modalBox,.box,.classCard,.ctCard,#talentCard,#big5PrepSheet,#fsSheet{
+ background-color:var(--srpg-wood)!important;background-image:var(--srpg-grain)!important;
+ border:1px solid var(--srpg-edge)!important;
+ box-shadow:inset 0 0 0 1px var(--srpg-brass-dim),0 6px 18px rgba(0,0,0,.55)!important}
+.cell,.equipSlot,.troopRow,.gRow{
+ background-color:rgba(38,28,21,.92)!important;background-image:var(--srpg-grain)!important;
+ border:1px solid rgba(13,9,6,.85)!important;
+ box-shadow:inset 0 0 0 1px rgba(200,162,82,.28)!important}
+.tag,.chip,.badge,.counterBadge,.sampleTag{border-radius:2px!important}
+.bar,.duelHp,.hpbar,[class*="HpBar"],[class*="hpBar"]{border-radius:2px!important}
+img.port,.port,.duelPortrait{border-radius:3px!important}
+#radialChip button{border-radius:3px!important}
+/* --- Icon SVG mot net vang dong/nga --- */
+.srpgIco{display:inline-flex;vertical-align:-.18em;width:1.08em;height:1.08em;
+ margin:0 .14em 0 0;color:var(--srpg-brass);flex:0 0 auto}
+.srpgIco svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;
+ stroke-width:1.7;stroke-linecap:square;stroke-linejoin:miter}
+button .srpgIco,.btn .srpgIco{color:#E3C078}
+button.primary .srpgIco,.btn.primary .srpgIco{color:#FFD98A}
+#btnNew::before,#btnContinue::before,.btn.primary::before{display:none!important;content:none!important}
+#radial .rBtn::after{border-radius:3px!important}
+</style>
+<script>
+/* SRPG_UI_P1: thay emoji OS + Han tu lac loai trong UI bang icon SVG
+   mot net vang dong. Khong doi chu Han trong ban Trung/logo (chi thay
+   ky tu icon cu the: 斧 -> riu vo khien). Quan sat DOM theo khung hinh,
+   khong quet lien tuc. */
+(function(){
+'use strict';
+var P={
+ swords:'<path d="M4 4l11 11M20 4L9 15M4 4v4M4 4h4M20 4v4M20 4h-4M6 18l-2 2M18 18l2 2"/>',
+ flame:'<path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.5 8 13 5 12 3z"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+ spark:'<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/>',
+ banner:'<path d="M6 21V4m0 1h11l-3 3.5L17 12H6"/>',
+ warn:'<path d="M12 4L22 20H2zM12 10v5M12 17.8v.2"/>',
+ home:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>',
+ shield:'<path d="M12 3l7 2.5V12c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V5.5z"/>',
+ bow:'<path d="M6 3c6 3 6 15 0 18M6 3v18M6 12h11M13 8l4 4-4 4"/>',
+ lock:'<path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3M12 14.5v2"/>',
+ scroll:'<path d="M7 4h11v13a3 3 0 0 1-3 3H7zM7 4a3 3 0 0 0 0 6M10 9h5M10 13h5"/>',
+ horse:'<path d="M5 20v-6l3-6 5-3 2 3 4 2-1 4h-4l-1 6M8 14H5M13 20v-4"/>',
+ wind:'<path d="M3 8h11a3 3 0 1 0-3-3M2 12h15a3 3 0 1 1-3 3M4 16h7"/>',
+ crown:'<path d="M4 18h16M4 18L3 8l6 4 3-7 3 7 6-4-1 10z"/>',
+ trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 20h8M12 17v3"/>',
+ trap:'<path d="M4 20h16M5 20l3-8 4 5 4-5 3 8M8 12l-1-4M16 12l1-4"/>',
+ wave:'<path d="M2 9c3-3 6-3 9 0s6 3 9 0M2 15c3-3 6-3 9 0s6 3 9 0"/>',
+ flask:'<path d="M10 3h4M11 3v6l-5 9a2 2 0 0 0 2 3h8a2 2 0 0 0 2-3l-5-9V3M8.5 15h7"/>',
+ swap:'<path d="M5 8h13M15 4l4 4-4 4M19 16H6M9 12l-4 4 4 4"/>',
+ map:'<path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16"/>',
+ flag:'<path d="M6 21V4m0 1h11l-3 3.5L17 12H6"/>',
+ eye:'<path d="M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+ scales:'<path d="M12 4v13M6 20h12M12 6H5m7 0h7M5 6l-2.5 6h5zM19 6l-2.5 6h5z"/>',
+ leaf:'<path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15zM5 19c3-6 7-10 12-12"/>',
+ steps:'<path d="M8 4a2.5 3.5 0 1 0 0 7 2.5 3.5 0 0 0 0-7zM16 12a2.5 3.5 0 1 0 0 7 2.5 3.5 0 0 0 0-7z"/>',
+ people:'<path d="M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 2.8-5 5.5-5s4.9 1.6 5.5 5M16.5 4.6a3.5 3.5 0 0 1 0 6.3M17.8 15.3c2 .6 3.3 2.1 3.7 4.7"/>',
+ barrel:'<path d="M6 4h12M6 20h12M7 4c-1.5 5-1.5 11 0 16M17 4c1.5 5 1.5 11 0 16M5.5 9h13M5.5 15h13"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ castle:'<path d="M5 21V8h3V5h3v3h2V5h3v3h3v13zM10 21v-5a2 2 0 0 1 4 0v5"/>',
+ bag:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+ bolt:'<path d="M13 2L5 13h5l-1 9 8-11h-5z"/>',
+ gear:'<path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+ book:'<path d="M5 4h13v16H5zM5 4v16M9 8h6M9 12h6"/>',
+ dot:'<circle cx="12" cy="12" r="5"/>',
+ rock:'<path d="M4 19l3-11 7-3 6 6-2 8zM7 8l5 5 8-2"/>',
+ orb:'<circle cx="12" cy="12" r="7"/><path d="M8 9a5 5 0 0 1 4-2"/>',
+ coin:'<circle cx="12" cy="12" r="8"/><path d="M9 9h6M9 15h6M12 7v10"/>',
+ heal:'<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
+ film:'<path d="M4 5h16v14H4zM4 9h16M4 15h16M8 5v14M16 5v14"/>',
+ music:'<path d="M9 18V6l10-2v11M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 15a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"/>',
+ save:'<path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-7h8v7"/>',
+ peach:'<path d="M7 12h10l-1.5 5h-7zM12 12V9M12 9c-2.5.2-4-1.3-4.2-3.8C10.3 5 12 6.5 12 9zm0 0c2.5.2 4-1.3 4.2-3.8C13.7 5 12 6.5 12 9zM9 20h6"/>',
+ hand:'<path d="M8 21v-8M8 13V6a1.6 1.6 0 0 1 3.2 0V5a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v7c0 4.4-2.8 8-6.8 8z"/>',
+ dragon:'<path d="M5 19c6 1 12-3 13-10l-4 1 2-5-6 3-4-3 1 5C5 12 4 16 5 19zM15 9h.2"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-7M16 5h3v3"/>',
+ skull:'<path d="M6 15V10a6 6 0 0 1 12 0v5l-2 2v3h-8v-3zM9.5 13h.2M14.5 13h.2M12 15v2"/>',
+ dagger:'<path d="M5 19l9-9M14 4l6 6-8 2-2-8zM5 15l4 4"/>',
+ trident:'<path d="M12 21V9M6 3v6a6 6 0 0 0 12 0V3M6 3l-1.5 3M6 3l1.5 3M18 3l-1.5 3M18 3l1.5 3M12 3v6"/>',
+ heart:'<path d="M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/>',
+ pill:'<path d="M5 15l7-7a4.2 4.2 0 0 1 6 6l-7 7a4.2 4.2 0 0 1-6-6zM9 11l4 4"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
+ axeShield:'<path d="M14 4l6 2v6c0 4-2.5 6.8-6 8.5C10.5 18.8 8 16 8 12V6zM5 4l9 12M5 4c3-.5 5.5.5 7 3-2.5.5-5-.5-7-3zM14 16l3 4"/>',
+ drop:'<path d="M12 3c3 5 6 8.5 6 12a6 6 0 0 1-12 0c0-3.5 3-7 6-12z"/>',
+ tornado:'<path d="M4 5h16M6 9h12M8 13h8M10 17h5M12 21h2"/>',
+ hole:'<ellipse cx="12" cy="14" rx="8" ry="4"/><path d="M7 10c2-2 8-2 10 0"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 6-4-2z"/>',
+ sound:'<path d="M4 10v4h4l6 5V5L8 10zM17 9a4.5 4.5 0 0 1 0 6"/>',
+ meteor:'<path d="M15 15a4 4 0 1 0 4-4 4 4 0 0 0-4 4zM13 13L4 4M16 10L9 3M10 16L3 9"/>',
+ feather:'<path d="M19 4c-7 0-13 6-13 13l-2 3M19 4c1 7-4 13-11 13M7 15c3-4 7-7 10-8"/>',
+ mega:'<path d="M4 11v3l12 5V6L4 11zM7 14v5h3v-4M19 9a4 4 0 0 1 0 7"/>',
+ chess:'<path d="M7 20h10M9 20v-4l-2-3 4-6 4 3-2 2 3 4v4M11 7h.2"/>',
+ flower:'<path d="M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0zM12 12a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 12a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0zM12 17v4"/>',
+ snow:'<path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2 3M12 3l2 3M12 21l-2-3M12 21l2-3"/>',
+ gem:'<path d="M7 4h10l3 5-8 11L4 9zM4 9h16M12 20L9 9l3-5 3 5z"/>',
+ tent:'<path d="M12 4L3 20h18zM12 12l-4 8h8z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2 2M16.5 16.5l2 2M18.5 5.5l-2 2M7.5 16.5l-2 2"/>',
+ moon:'<path d="M20 15A8.5 8.5 0 1 1 9 4a7 7 0 0 0 11 11z"/>',
+ cup:'<path d="M6 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM17 11h2a2.5 2.5 0 0 1 0 5h-2M9 6c0-1.5 1.5-1.5 1.5-3M13 6c0-1.5 1.5-1.5 1.5-3"/>',
+ boat:'<path d="M4 16h16l-2.5 4h-11zM12 16V4l6 8H12M12 7L7 12h5"/>',
+ bell:'<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 3H4zM10 20a2 2 0 0 0 4 0"/>',
+ link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1.5 1.5M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6L12.5 17.5"/>',
+ cart:'<path d="M3 5h3l2.5 11h9L20 8H7M9.5 20a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM17.5 20a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z"/>',
+ bird:'<path d="M4 16c6 1 12-3 14-10l2-2-1 5c1 6-4 11-11 11l-4 1 2-3zM15 8h.2"/>',
+ snake:'<path d="M6 20c8 0 3-6 9-8 4-1.3 4-6 0-7M15 5l3-2M15 5l4 1"/>',
+ wall:'<path d="M4 20V8h4V5h4v3h4V5h4v15zM4 13h16M9 8v5M15 13v7"/>',
+ run:'<path d="M14 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM13 8l-4 3 3 3-2 7M13 8l4 2 3 1M12 14l4 2 1 5M9 11L5 10"/>',
+ diamond:'<path d="M12 3l6 9-6 9-6-9z"/>'
+};
+var MAP={'⚔':'swords','🔥':'flame','★':'star','⭐':'star','☆':'star','✦':'spark','✨':'spark',
+'⚜':'banner','⚠':'warn','🏠':'home','🏘':'home','🛡':'shield','⛨':'shield','🏹':'bow','🔒':'lock',
+'📯':'mega','📣':'mega','🐎':'horse','🐴':'horse','🏇':'horse','💨':'wind','🌪':'tornado','👑':'crown',
+'🏆':'trophy','🪤':'trap','🌊':'wave','🧪':'flask','♻':'swap','🗺':'map','⚑':'flag','🚩':'flag','🏳':'flag',
+'👁':'eye','⚖':'scales','🌿':'leaf','👣':'steps','📜':'scroll','📖':'book','📚':'book','💫':'spark',
+'👥':'people','🛢':'barrel','☰':'menu','🏯':'castle','🏰':'castle','🏛':'castle','🎒':'bag','⚡':'bolt',
+'⚙':'gear','🟢':'dot','🔴':'dot','🔵':'dot','🟡':'dot','🟣':'dot','🪨':'rock','🔮':'orb','💰':'coin',
+'✚':'heal','🎬':'film','♪':'music','💾':'save','💞':'peach','✋':'hand','🐉':'dragon','🐲':'dragon',
+'🎯':'target','☠':'skull','💀':'skull','🗡':'dagger','🔱':'trident','❤':'heart','💚':'heart','💊':'pill',
+'📊':'chart','🪓':'axeShield','斧':'axeShield','🩸':'drop','💧':'drop','🕳':'hole','🧭':'compass',
+'🔊':'sound','☄':'meteor','🍶':'cup','🍵':'cup','🪶':'feather','♞':'chess','♟':'chess','♜':'castle',
+'➶':'bow','🐢':'shield','🎉':'spark','🌸':'flower','🌺':'flower','🧱':'wall','🦅':'bird','🐦':'bird',
+'🦉':'bird','🕊':'bird','🦋':'flower','🐆':'dragon','🐯':'dragon','🐅':'dragon','🦁':'dragon','🐍':'snake',
+'❄':'snow','🧊':'snow','💎':'gem','⛺':'tent','🏃':'run','🌑':'moon','🌙':'moon','☀':'sun','🌅':'sun',
+'🤐':'lock','🪞':'orb','🔗':'link','🎨':'feather','🪭':'feather','⚒':'axeShield','🐂':'horse',
+'📏':'chart','⛵':'boat','🎐':'bell','🔔':'bell','👹':'skull','🏜':'sun','🦊':'dragon','🏞':'map',
+'☯':'orb','🍐':'leaf','🪝':'link','⛶':'map','🧥':'shield','👢':'steps','🦴':'skull','🤺':'swords',
+'🎖':'trophy','🌉':'boat','⛰':'rock','🌲':'leaf','🥊':'hand','🧲':'link','⚓':'boat','🗑':'bag','🛒':'cart','⏭':'swap','⏩':'swap'};
+var RE=/⚔️?|🔥|⭐|★|☆|✦|✨|⚜️?|⚠️?|🏠|🏘️?|🛡️?|⛨|🏹|🔒|📯|📣|🐎|🐴|🏇|💨|🌪️?|👑|🏆|🪤|🌊|🧪|♻️?|🗺️?|⚑|🚩|🏳️?|👁️?|⚖️?|🌿|👣|📜|📖|📚|💫|👥|🛢️?|☰|🏯|🏰|🏛️?|🎒|⚡|⚙️?|🟢|🔴|🔵|🟡|🟣|🪨|🔮|💰|✚|🎬|♪|💾|💞|✋|🐉|🐲|🎯|☠️?|💀|🗡️?|🔱|❤️?|💚|💊|📊|🪓|斧|🩸|💧|🕳️?|🧭|🔊|☄️?|🍶|🍵|🪶|♞|♟️?|♜|➶|🐢|🎉|🌸|🌺|🧱|🦅|🐦|🦉|🕊️?|🦋|🐆|🐯|🐅|🦁|🐍|❄️?|🧊|💎|⛺|🏃|🌑|🌙|☀️?|🌅|🤐|🪞|🔗|🎨|🪭|⚒️?|🐂|📏|⛵|🎐|🔔|👹|🏜️?|🦊|🏞️?|☯️?|🍐|🪝|⛶|🧥|👢|🦴|🤺|🎖️?|🌉|⛰️?|🌲|🥊|🧲|⚓|🗑️?|🛒|⏭️?|⏩/g;
+function icon(name){
+ var s=document.createElement('span');s.className='srpgIco';s.setAttribute('aria-hidden','true');
+ s.innerHTML='<svg viewBox="0 0 24 24" focusable="false">'+(P[name]||P.diamond)+'</svg>';
+ return s;
+}
+function skipNode(n){
+ var p=n.parentElement;
+ while(p){
+  var t=p.tagName;
+  if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='CANVAS'||t==='OPTION')return true;
+  if(p.classList&&p.classList.contains('srpgIco'))return true;
+  p=p.parentElement;
+ }
+ return false;
+}
+function processText(n){
+ if(!n||n.nodeType!==3||skipNode(n))return;
+ var txt=n.nodeValue;if(!txt)return;
+ RE.lastIndex=0;if(!RE.test(txt))return;
+ var parent=n.parentElement;if(!parent)return;
+ if(txt.indexOf('🔒')>=0){
+  var btn=parent.closest?parent.closest('button'):null;
+  if(btn)btn.dataset.srpgLock='1';
+ }
+ var frag=document.createDocumentFragment(),last=0,m;
+ RE.lastIndex=0;
+ while((m=RE.exec(txt))){
+  if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+  var ch=m[0].replace(/️/g,'');
+  frag.appendChild(icon(MAP[ch]||'diamond'));
+  last=m.index+m[0].length;
+ }
+ if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));
+ parent.replaceChild(frag,n);
+}
+
+var GRAIN='repeating-linear-gradient(90deg,rgba(255,240,210,.018) 0 2px,transparent 2px 7px)';
+function flatBg(el){
+ if(el.dataset.srpgBg)return el.dataset.srpgBg;
+ var inline=(el.getAttribute('style')||'').replace(/background-(color|image):[^;]+;?/g,'');
+ if(/background/.test(inline)){
+  var m=inline.match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)/);
+  if(m){el.dataset.srpgBg=m[0];return m[0];}
+ }
+ if(el.classList.contains('primary'))return '#6E1B14';
+ if(el.classList.contains('on')||el.classList.contains('sel'))return '#7A5416';
+ return '#261C15';
+}
+function styleEl(el){
+ if(!el||el.nodeType!==1)return;
+ var isBtn=el.tagName==='BUTTON'||el.classList.contains('btn')||
+  el.classList.contains('cine-btn')||el.classList.contains('eqTab')||
+  el.classList.contains('genTab')||el.classList.contains('rBtn');
+ var isPanel=el.classList.contains('modalBox')||el.classList.contains('box')||
+  el.classList.contains('classCard')||el.classList.contains('ctCard')||
+  el.id==='talentCard'||el.id==='big5PrepSheet'||el.id==='fsSheet';
+ if(!isBtn&&!isPanel)return;
+ var st=el.style;
+ st.setProperty('border-radius','3px','important');
+ st.setProperty('border','1px solid #0D0906','important');
+ st.setProperty('box-shadow','inset 0 0 0 1px rgba(200,162,82,.55),inset 0 1px 0 rgba(255,238,200,.07),0 2px 0 rgba(0,0,0,.45)','important');
+ var bg=isPanel?'#1A130E':flatBg(el);
+ st.setProperty('background-color',bg,'important');
+ if(isBtn){
+  var lum=0,mm=String(bg).match(/^#([0-9a-fA-F]{6})$/);
+  if(mm){var v=parseInt(mm[1],16);lum=((v>>16&255)*299+(v>>8&255)*587+(v&255)*114)/1000;}
+  else{var rm=String(bg).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+   if(rm)lum=(+rm[1]*299+ +rm[2]*587+ +rm[3]*114)/1000;}
+  st.setProperty('color',lum>150?'#241806':'#EFE3C8','important');
+ }
+ st.setProperty('background-image',GRAIN,'important');
+ if(isBtn)st.setProperty('font-family',"'Noto Serif','TLSerif','Lora',Georgia,serif",'important');
+}
+function styleTree(root){
+ if(!root||root.nodeType!==1)return;
+ styleEl(root);
+ if(root.querySelectorAll){
+  root.querySelectorAll('button,.btn,.cine-btn,.eqTab,.genTab,.rBtn,.modalBox,.box,.classCard,.ctCard,#talentCard,#big5PrepSheet,#fsSheet,[id$="Box"],[id$="Card"],[id$="Modal"],[id$="Sheet"],[class*="Box"],[class*="Card"],[class*="Modal"]').forEach(styleEl);
+  /* khung bang con bo tron lon -> goc vat 3px (giu avatar tron nho) */
+  [root].concat([].slice.call(root.querySelectorAll('div,section,aside'))).forEach(function(el){
+   try{
+    var r=el.getBoundingClientRect();
+    if(r.width<90||r.height<36)return;
+    var rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||0;
+    if(rad>4)el.style.setProperty('border-radius','3px','important');
+   }catch(e){}
+  });
+ }
+}
+function walk(root){
+ if(!root)return;
+ if(root.nodeType===3){processText(root);return;}
+ if(root.nodeType!==1&&root.nodeType!==9)return;
+ styleTree(root.nodeType===9?document.body:root);
+ var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),list=[],n;
+ while((n=walker.nextNode()))list.push(n);
+ for(var i=0;i<list.length;i++)processText(list[i]);
+ /* title/aria: bo emoji khoi tooltip, giu chu */
+ if(root.querySelectorAll){
+  root.querySelectorAll('[title]').forEach(function(el){
+   var t=el.getAttribute('title');if(!t)return;RE.lastIndex=0;
+   if(RE.test(t)){RE.lastIndex=0;el.setAttribute('title',t.replace(RE,'').replace(/\s+/g,' ').trim());}
+  });
+ }
+}
+var queued=false,pending=[];
+function schedule(node){
+ if(node)pending.push(node);
+ if(queued)return;queued=true;
+ requestAnimationFrame(function(){
+  queued=false;var list=pending;pending=[];
+  for(var i=0;i<list.length;i++){
+   var n=list[i];
+   if(n&&n.isConnected)walk(n);
+  }
+ });
+}
+function init(){
+ walk(document.body);
+ try{
+  var mo=new MutationObserver(function(muts){
+   for(var i=0;i<muts.length;i++){
+    var mu=muts[i];
+    if(mu.type==='characterData')schedule(mu.target);
+    else if(mu.type==='attributes'){
+     if(!(mu.target.classList&&mu.target.classList.contains('srpgIco')))schedule(mu.target);
+    }
+    else for(var j=0;j<mu.addedNodes.length;j++){
+     var an=mu.addedNodes[j];
+     if(an.nodeType===1&&an.classList&&an.classList.contains('srpgIco'))continue;
+     schedule(an);
+    }
+   }
+  });
+  mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+ }catch(e){}
+ /* Chu noi tren ban do (canvas): bo emoji dau dong, giu ten duyen/skill */
+ try{
+  if(typeof addFloat==='function'&&!addFloat._srpgWrapped){
+   var origFloat=addFloat;
+   var wrapped=function(x,y,txt,color){
+    if(typeof txt==='string'){RE.lastIndex=0;txt=txt.replace(RE,'').replace(/^\s+/,'');}
+    return origFloat.call(this,x,y,txt,color);
+   };
+   wrapped._srpgWrapped=true;addFloat=wrapped;
+  }
+ }catch(e){}
+ window.__SRPG_UI_P1={walk:walk,icon:icon};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
 })();
 </script>
 
