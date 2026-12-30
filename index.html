@@ -11545,7 +11545,7 @@ function p5RefreshStats(k){
  u.aura=cs.radius;u.auraBonus=cs.aura;u.mp=cs.mp;u.maxMp=cs.mp;
  u.skillName=cs.skill;u.skillPow=cs.skillPow;u.cdCut=cs.cdCut;
 }
-function p5RenderSheet(){
+function p5RenderSheetRaw(){
  const view=P5.view;
  if(!p5Active()||!view){p5Sheet.classList.remove('on');return;}
  p5Sheet.classList.add('on');
@@ -11769,6 +11769,34 @@ function p5RenderSheet(){
  try{if(window.__TROOP_ALLOC&&window.__TROOP_ALLOC.paintPrep)
   window.__TROOP_ALLOC.paintPrep(k,p5Sheet,{pushUndo:p5PushUndo,after:p5After,
    spread:spreadBigFormation,spec:p6Spec});}catch(e){}
+}
+/* STABLE_PREP_3112: mua linh/mua do dung lai bang khong nhay cuon,
+   cac lop va ve dong bo ngay trong khung hinh, khong chen sau 400ms. */
+let _p5StableBusy=false;
+function p5RenderSheet(){
+ const sheet=p5Sheet;
+ const same=!_p5StableBusy&&sheet.classList.contains('on')&&
+  sheet._stableView===P5.view&&sheet._stableSel===P5.sel&&
+  (P5.view==='shop'||P5.view==='gen'||P5.view==='gens');
+ const st=same?sheet.scrollTop:0;
+ _p5StableBusy=true;
+ try{
+  p5RenderSheetRaw();
+  try{if(window.__SRPG_P3&&__SRPG_P3.paintPrep)__SRPG_P3.paintPrep(sheet);}catch(e){}
+  try{if(window.__QNK){__QNK.paintShop();__QNK.paintArtAll();}}catch(e){}
+  try{if(window.__EQFIX2)__EQFIX2.paint();}catch(e){}
+ }finally{_p5StableBusy=false;}
+ sheet._stableView=P5.view;sheet._stableSel=P5.sel;
+ sheet.dataset.stableView=P5.view||'';
+ if(sheet.classList.contains('on'))sheet.scrollTop=st;
+ if(same&&st>0){
+  /* lop va MutationObserver chen chu sau render lam bang dai them:
+     khoi phuc cuon sau khi chung chen xong, chu khong nhay */
+  const v=P5.view,restore=()=>{if(sheet.classList.contains('on')&&
+   P5.view===v)sheet.scrollTop=st;};
+  requestAnimationFrame(()=>requestAnimationFrame(restore));
+  setTimeout(restore,60);
+ }
 }
 function p5HintDefault(){
  try{const cheap=Math.min(...Object.values(TROOPS).map(t=>t.cost));
@@ -38253,7 +38281,10 @@ function paintShop(){
    L('QUÂN NHU KHỐ · CHƯƠNG ','ARMORY · CHAPTER ','军需库 · 第')+p+
    (lang()==='zh'?'章':'')+'</div><span class="qnkGold">'+
    Number(G.gold||0).toLocaleString('vi-VN')+' '+
-   L('Vàng','Gold','金')+'</span></div>'+
+   L('Vàng','Gold','金')+'</span>'+
+   '<button class="qnkClose" type="button" aria-label="'+
+   L('Thoát cửa hàng','Close shop','关闭商店')+'" title="'+
+   L('Thoát cửa hàng','Close shop','关闭商店')+'">✕</button></div>'+
    '<div class="qnkGens">'+gens.slice(0,6).map(function(k){
     var g=(typeof GENS==='object'&&GENS[k])?GENS[k]:{name:k,title:''};
     return '<button class="qnkGen'+(k===gen?' on':'')+
@@ -38272,6 +38303,11 @@ function paintShop(){
    L('Thần Binh','Divine Arms','神兵')+
    (lockRange?' · C.'+lockRange:'')+' ('+locked.length+')</button></div>';
   sheet.insertBefore(wrap,sheet.firstChild);
+  var qx=wrap.querySelector('.qnkClose');
+  if(qx)qx.onclick=function(){
+   if(window.__P5){__P5.view='gen';__P5.mode=null;}
+   sheet.dataset.qnkSig='';
+   if(window.__p5RenderSheet)__p5RenderSheet();};
   wrap.querySelectorAll('[data-qnkgen]').forEach(function(b){
    b.onclick=function(){selItem=null;
     if(window.__P5)__P5.sel=b.dataset.qnkgen;
@@ -38356,6 +38392,45 @@ function paintTree(){
 }
 setInterval(function(){if(css.parentElement!==document.body||css!==document.body.lastElementChild)document.body.appendChild(css);paintShop();paintTree();paintArtAll();},400);
 window.__QNK={paintShop:paintShop,paintTree:paintTree,paintArtAll:paintArtAll,artSpan:artSpan};
+})();
+</script>
+
+<script>
+/* STABLE_SHOP_3112 (TINA 2026-12-31): header cua hang dinh dau co nut
+   thoat, mua linh/mua do khong nhay chu/giat layout. */
+(function(){
+'use strict';
+var css=document.createElement('style');css.id='stableShopCss';
+css.textContent=
+'#big5PrepSheet{overflow-anchor:none;overscroll-behavior:contain;scrollbar-gutter:stable}'+
+/* header bang tuong/thue linh dinh dau, nut X luon thay */
+'@media(max-width:1279px){#big5PrepSheet[data-stable-view="gen"],'+
+'#big5PrepSheet[data-stable-view="gens"]{height:66dvh}'+
+'#big5PrepSheet.qnk{height:calc(100dvh - 52px)}}'+
+'#big5PrepSheet .hd .x{width:44px;height:44px;min-width:44px;font-size:18px;border-radius:3px}'+
+/* Quan Nhu Kho: chi thanh tieu de/vang/thoat dinh dau toan bo cuon */
+'#big5PrepSheet.qnk .qnkWrap{display:contents}'+
+'#big5PrepSheet.qnk .qnkTop{position:sticky;top:-8px;z-index:27;background:#1A130E;'+
+'margin:-7px -8px 8px;padding:7px 8px 7px;border-bottom:1px solid #C8A252;'+
+'box-shadow:0 4px 10px rgba(0,0,0,.45)}'+
+'.qnkClose{flex:none;width:44px;height:44px;min-width:44px;border-radius:3px;'+
+'border:1px solid #C8A252;background:#7a1f1a;color:#ffe9a8;font-size:19px;'+
+'font-weight:800;line-height:1;cursor:pointer}'+
+'.qnkGold{text-align:center;padding:5px 7px}'+'#big5PrepSheet.qnk .qnkTitle{font-size:12.5px;letter-spacing:0}'+
+/* hang co dinh chieu cao: doi trang thai mua/deo khong xep lai chu */
+'#big5PrepSheet .cell:not(.troop){min-height:78px}'+
+'#big5PrepSheet .cell:not(.troop) .ti small{display:block;min-height:34px}'+
+'#big5PrepSheet .cell:not(.troop) .pm{min-width:82px;min-height:46px}'+
+'#big5PrepSheet .cell.troop{min-height:132px}'+
+'#big5PrepSheet .cell.troop .ti small{display:block;min-height:34px}'+
+'#big5PrepSheet .cnt,#big5PrepSheet .qnkGold,#big5PrepSheet .qnkEqLine,'+
+'#big5PrepBar .gold{font-variant-numeric:tabular-nums}'+
+'#big5PrepSheet .qnkPrev{min-height:44px}'+
+'#big5PrepSheet .qnkEqLine{min-height:20px}'+
+/* thong bao noi tuyet doi, khong day noi dung bang */
+'#toast{pointer-events:none}';
+document.head.appendChild(css);
+window.__STABLE_SHOP={css:css};
 })();
 </script>
 </body></html>
