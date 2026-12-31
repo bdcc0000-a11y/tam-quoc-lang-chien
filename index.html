@@ -38084,10 +38084,12 @@ css.textContent=
 'color:#EFE3C8;font-size:15.5px;white-space:nowrap}'+
 '.qnkGold{flex:none;white-space:nowrap;border:1px solid #C8A252;color:#ffd873;padding:5px 10px;'+'font-weight:800;font-variant-numeric:tabular-nums;background:#261C15}'+'#big5PrepSheet.qnk .qnkTop .qnkTitle{flex:1 1 0!important;width:0;min-width:0!important;overflow:hidden;text-overflow:ellipsis}'+'@media(min-width:1280px){#big5PrepSheet.qnk .qnkTitle{font-size:12.5px;letter-spacing:0}#big5PrepSheet.qnk .qnkGold{padding:4px 6px}}'+
 '.qnkGens{display:flex;gap:6px;margin:0 0 7px}'+
-'.qnkGen{flex:1;min-height:46px;background:#1A130E;color:#EFE3C8;'+
-'border:1px solid #6b5322;border-radius:3px;font-family:serif;padding:4px 2px}'+
-'.qnkGen b{display:block;font-size:15px}.qnkGen small{color:#c8a252;font-size:10.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-'.qnkGen.on{border-color:#C8A252;box-shadow:inset 0 0 0 1px #C8A252;background:#33240f}'+
+'.qnkGen{flex:1;min-width:0;height:54px;min-height:54px;background:#1A130E;'+
+'border:1px solid #6b5322;border-radius:3px;padding:2px;display:flex;'+
+'align-items:center;justify-content:center;cursor:pointer;overflow:hidden}'+
+'.qnkGen .qnkAva{display:block;width:48px;height:48px;flex:none;border-radius:2px}'+
+'.qnkGen.on{border:2px solid #ffd873;box-shadow:0 0 10px rgba(255,216,115,.75);background:#33240f}'+
+'.qnkGen.on .qnkAva{filter:brightness(1.15) saturate(1.1)}'+
 '.qnkEqLine{display:flex;justify-content:space-between;gap:8px;color:#d8c9a3;'+
 'font-size:13px;margin:0 0 9px;font-variant-numeric:tabular-nums}'+
 '.qnkEqLine b{color:#ffd873}'+
@@ -38295,9 +38297,12 @@ function paintShop(){
    L('Thoát cửa hàng','Close shop','关闭商店')+'">✕</button></div>'+
    '<div class="qnkGens">'+gens.slice(0,6).map(function(k){
     var g=(typeof GENS==='object'&&GENS[k])?GENS[k]:{name:k,title:''};
+    var ava='';
+    try{ava=classPortraitStyle(k,portraitFormOfBattle(classFormOf(k)),48);}
+    catch(e){try{ava=portraitStyle(k,48);}catch(e2){}}
     return '<button class="qnkGen'+(k===gen?' on':'')+
-     '" data-qnkgen="'+k+'"><b>'+esc(g.name)+'</b><small>'+
-     esc(g.title||'')+'</small></button>';}).join('')+'</div>'+
+     '" data-qnkgen="'+k+'" aria-label="'+esc(g.name)+'">'+
+     '<span class="qnkAva" style="'+ava+'"></span></button>';}).join('')+'</div>'+
    '<div class="qnkEqLine"><span>'+
    L('Đang đeo: ','Equipped: ','已装备：')+
    esc(eqNames.join(' · ')||L('chưa đeo','none','无'))+'</span>'+
