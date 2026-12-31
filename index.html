@@ -11544,6 +11544,74 @@ function p5After(msg){
  if(msg)toast(msg);
  _bigForceDraw=true;
 }
+/* NOJITTER_3112 (TINA): mua linh/doi than binh/mua do cap nhat TAI CHO
+   so doi/vang/nut, khong dung lai bang -> hinh linh/do khong nhap nhay
+   giat giat, cuon dung yen. Chi dung lai khi doi man/tuong. */
+function p5AfterTroops(msg){
+ save();p5RefreshBar();
+ try{
+  const k=P5.sel,spec=p6Spec(k),avail=p5Avail(),total=(G.hires[k]||[]).length;
+  const head=p5Sheet.querySelector('.troopHead b');
+  if(head)head.textContent='Lính '+total+'/'+spec.cap+' đội';
+  p5Sheet.querySelectorAll('[data-p5inc]').forEach(b=>{
+   const t=b.dataset.p5inc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
+   const n=(G.hires[k]||[]).filter(x=>x===t).length;
+   const cell=b.closest('.cell');
+   const cnt=cell&&cell.querySelector('.cnt');if(cnt)cnt.textContent=n;
+   const dec=cell&&cell.querySelector('[data-p5dec]');if(dec)dec.disabled=!n;
+   b.disabled=total>=spec.cap||avail<info.cost;
+  });
+  p5Sheet.querySelectorAll('[data-legacy-dec]').forEach(b=>{
+   const t=b.dataset.legacyDec;
+   const n=(G.hires[k]||[]).filter(x=>x===t).length;
+   const cell=b.closest('.cell');
+   const cnt=cell&&cell.querySelector('.cnt');if(cnt)cnt.textContent=n;
+   b.disabled=!n;
+  });
+  p5Sheet.querySelectorAll('[data-p5body]').forEach(b=>{
+   const t=b.dataset.p5body,cur=bodyguardOf(k)===t;
+   const diff=bodyguardDiff(k,t)-bodyguardDiff(k,bodyguardOf(k));
+   b.classList.toggle('on',cur);
+   b.disabled=!cur&&diff>avail;
+   b.textContent=cur?'✓ Thân binh':'Chọn thân binh'+
+    (diff>0?' · '+diff+'v':diff<0?' · hoàn '+(-diff)+'v':'');
+   const cell=b.closest('.cell');
+   if(cell){
+    cell.style.borderColor=cur?'#ffd873':'';
+    cell.style.background=cur?'rgba(138,90,22,.35)':'';
+    cell.style.boxShadow=cur?'0 0 0 1px #ffd873 inset':'';
+   }
+  });
+ }catch(e){p5RenderSheet();}
+ if(msg)toast(msg);
+ _bigForceDraw=true;
+}
+function p5AfterShop(msg){
+ save();p5RefreshBar();
+ try{
+  const k=P5.sel,r=G.roster[k],avail=p5Avail();
+  const gold=p5Sheet.querySelector('.qnkGold');
+  if(gold)gold.textContent=Number(G.gold||0).toLocaleString('vi-VN')+
+   ' '+(gold.textContent.replace(/^[\d.,\s]+/,'')||'Vàng');
+  const eqLine=p5Sheet.querySelector('.qnkEqLine');
+  if(eqLine&&r){
+   const names=(r.equip||[]).map(id=>ITEMS[id]?ITEMS[id].name:id);
+   const spans=eqLine.querySelectorAll('span');
+   if(spans[0])spans[0].textContent=spans[0].textContent.split(':')[0]+
+    ': '+(names.join(' · ')||'chưa đeo');
+   if(spans[1]){const cs=genClassStats(k);
+    spans[1].innerHTML='<b>'+spans[1].textContent.replace(/\d+/g,'#')
+     .replace('#',cs.at).replace('#',cs.df)+'</b>';}
+  }
+  p5Sheet.querySelectorAll('[data-p5buy]').forEach(b=>{
+   const it=ITEMS[b.dataset.p5buy];if(!it)return;
+   if(!/🔒/.test(b.textContent))b.disabled=avail<it.price;
+  });
+  try{if(window.__EQFIX2)__EQFIX2.paint();}catch(e){}
+ }catch(e){p5RenderSheet();}
+ if(msg)toast(msg);
+ _bigForceDraw=true;
+}
 window.__p5RefreshStats=function(k){return p5RefreshStats(k);};
 window.__p5RenderSheet=function(){return p5RenderSheet();};
 function p5RefreshStats(k){
@@ -11670,33 +11738,54 @@ function p5RenderSheetRaw(){
   try{if(window.EquipIcons)window.EquipIcons.upgradeEquipUI(p5Sheet);}catch(e){}
   $('p5Close').onclick=()=>{P5.view=null;p5RenderSheet();};
   $('p5Back').onclick=()=>{P5.view='gen';p5RenderSheet();};
-  p5Sheet.querySelectorAll('[data-p5buy]').forEach(b=>b.onclick=()=>{
+  const shopBtnTo=(b,attr,id,label,fn)=>{
+   ['data-p5buy','data-p5uneq','data-p5wear'].forEach(a=>b.removeAttribute(a));
+   b.setAttribute(attr,id);b.textContent=label;b.disabled=false;b.onclick=fn;};
+  const onUneq=b=>()=>{
+   const id=b.dataset.p5uneq;
+   p5PushUndo();
+   r.equip=r.equip.filter(x=>x!==id);
+   G.equipBag=G.equipBag||[];if(!G.equipBag.includes(id))G.equipBag.push(id);
+   p5RefreshStats(k);SFX.tap();
+   shopBtnTo(b,'data-p5wear',id,'Mặc',onWear(b));
+   p5AfterShop('Đã tháo '+ITEMS[id].name+' — đồ về kho, mặc lại bất cứ lúc nào');};
+  const onWear=b=>()=>{
+   const id=b.dataset.p5wear;
+   if((r.equip||[]).length>=3&&!(window.__EQTYPE&&
+    (r.equip||[]).some(x=>__EQTYPE.typeOf(x)===__EQTYPE.typeOf(id)&&
+     String(x).indexOf('relic_')!==0))){
+    toast('Tối đa 3 món trang bị — tháo bớt một món đã');return;}
+   if((r.equip||[]).includes(id)){toast(g.name+' đã đeo '+ITEMS[id].name);return;}
+   p5PushUndo();
+   G.equipBag=(G.equipBag||[]).filter((x,i,a)=>i!==a.indexOf(id));
+   r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);SFX.coin();
+   shopBtnTo(b,'data-p5uneq',id,'Tháo',onUneq(b));
+   const sm=b.closest('.cell')&&b.closest('.cell').querySelector('small');
+   if(sm)sm.textContent=sm.textContent.replace(/\s*·\s*trong kho/,'');
+   p5AfterShop('Đã mặc '+ITEMS[id].icon+' '+ITEMS[id].name+' cho '+g.name);};
+  const onBuy=b=>()=>{
    const id=b.dataset.p5buy,it=ITEMS[id];
    if(p5Avail()<it.price){toast('Không đủ vàng khả dụng');return;}
    const _lock=(window.__FIXES_SHOP&&window.__FIXES_SHOP.UNLOCK&&
     (window.__FIXES_SHOP.UNLOCK[id]||1)>window.__FIXES_SHOP.progress())?window.__FIXES_SHOP.UNLOCK[id]:0;
    if(_lock){toast(it.name+' mở ở chương '+_lock+' — xem trước thôi, chưa mua được');return;}
-   if(it.kind==='equip'&&(r.equip||[]).length>=3){toast('Tối đa 3 món trang bị');return;}
+   if(it.kind==='equip'&&(r.equip||[]).length>=3&&!(window.__EQTYPE&&
+    (r.equip||[]).some(x=>__EQTYPE.typeOf(x)===__EQTYPE.typeOf(id)&&
+     String(x).indexOf('relic_')!==0))){toast('Tối đa 3 món trang bị');return;}
    p5PushUndo();
    G.gold-=it.price;
-   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);}
-   else G.inventory[id]=(G.inventory[id]||0)+1;
-   SFX.coin();p5After('Đã mua '+it.icon+' '+it.name+' cho '+g.name);});
-  p5Sheet.querySelectorAll('[data-p5uneq]').forEach(b=>b.onclick=()=>{
-   const id=b.dataset.p5uneq;
-   p5PushUndo();
-   r.equip=r.equip.filter(x=>x!==id);
-   G.equipBag=G.equipBag||[];G.equipBag.push(id);
-   p5RefreshStats(k);SFX.tap();
-   p5After('Đã tháo '+ITEMS[id].name+' — đồ về kho, mặc lại bất cứ lúc nào');});
-  p5Sheet.querySelectorAll('[data-p5wear]').forEach(b=>b.onclick=()=>{
-   const id=b.dataset.p5wear;
-   if((r.equip||[]).length>=3){toast('Tối đa 3 món trang bị — tháo bớt một món đã');return;}
-   if((r.equip||[]).includes(id)){toast(g.name+' đã đeo '+ITEMS[id].name);return;}
-   p5PushUndo();
-   G.equipBag=(G.equipBag||[]).filter((x,i,a)=>i!==a.indexOf(id));
-   r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);SFX.coin();
-   p5After('Đã mặc '+ITEMS[id].icon+' '+ITEMS[id].name+' cho '+g.name);});
+   if(it.kind==='equip'){r.equip=r.equip||[];r.equip.push(id);p5RefreshStats(k);
+    shopBtnTo(b,'data-p5uneq',id,'Tháo',onUneq(b));}
+   else{G.inventory[id]=(G.inventory[id]||0)+1;
+    const sm=b.closest('.cell')&&b.closest('.cell').querySelector('small');
+    if(sm){const c=G.inventory[id];
+     sm.textContent=/đang có ×\d+/.test(sm.textContent)?
+      sm.textContent.replace(/đang có ×\d+/,'đang có ×'+c):
+      sm.textContent+' · đang có ×'+c;}}
+   SFX.coin();p5AfterShop('Đã mua '+it.icon+' '+it.name+' cho '+g.name);};
+  p5Sheet.querySelectorAll('[data-p5buy]').forEach(b=>b.onclick=onBuy(b));
+  p5Sheet.querySelectorAll('[data-p5uneq]').forEach(b=>b.onclick=onUneq(b));
+  p5Sheet.querySelectorAll('[data-p5wear]').forEach(b=>b.onclick=onWear(b));
   return;
  }
  // view 'gen' (v6): bỏ dời vị trí/đổi chỗ; chỉ cửa hàng/dự bị +
@@ -11733,7 +11822,7 @@ function p5RenderSheetRaw(){
   p5PushUndo();G.bodyguard[k]=t;
   const gu=p5GenUnit(k);if(gu)applyBodyguard(gu);
   P5.warned=false;SFX.coin();
-  p5After(g.name+' đổi thân binh: '+troopGradeInfo(t,troopGradeFor(k,'player')).name+
+  p5AfterTroops(g.name+' đổi thân binh: '+troopGradeInfo(t,troopGradeFor(k,'player')).name+
    (diff>0?' (−'+diff+' vàng)':diff<0?' (hoàn '+(-diff)+' vàng)':''));});
  p5Sheet.querySelectorAll('[data-p5inc]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.p5inc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
@@ -11747,8 +11836,8 @@ function p5RenderSheetRaw(){
   const nu=B().units[B().units.length-1];
   if(alive().some(u=>u!==nu&&u.x===nu.x&&u.y===nu.y)){
    B().units=B().units.filter(u=>u!==nu);G.hires[k].pop();P5.undo.pop();
-   toast('Quanh tướng hết chỗ đứng');p5RefreshBar();p5RenderSheet();return;}
-  P5.warned=false;SFX.coin();p5After('Đã thuê '+info.name+' cho '+g.name);});
+   toast('Quanh tướng hết chỗ đứng');p5RefreshBar();return;}
+  P5.warned=false;SFX.coin();p5AfterTroops('Đã thuê '+info.name+' cho '+g.name);});
  p5Sheet.querySelectorAll('[data-p5dec]').forEach(b=>b.onclick=()=>{
   const t=b.dataset.p5dec,i=(G.hires[k]||[]).lastIndexOf(t);
   if(i<0)return;
@@ -11758,11 +11847,11 @@ function p5RenderSheetRaw(){
    u.genId===k&&u.type===t);
   if(units.length)B().units=B().units.filter(u=>u!==units[units.length-1]);
   spreadBigFormation();
-  SFX.tap();p5After('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
+  SFX.tap();p5AfterTroops('Đã giải tán 1 đội '+troopGradeInfo(t,troopGradeFor(k,'player')).name);});
  p5Sheet.querySelectorAll('[data-p5tinfo]').forEach(b=>b.onclick=e=>{e.stopPropagation();SFX.tap();window.showTroopDetail&&window.showTroopDetail(k,b.dataset.p5tinfo);});
  // PHÂN LÍNH 2026-12-23: dòng xem trước lính 2 nhánh + ô giữ từ ván cũ
  try{if(window.__TROOP_ALLOC&&window.__TROOP_ALLOC.paintPrep)
-  window.__TROOP_ALLOC.paintPrep(k,p5Sheet,{pushUndo:p5PushUndo,after:p5After,
+  window.__TROOP_ALLOC.paintPrep(k,p5Sheet,{pushUndo:p5PushUndo,after:p5AfterTroops,
    spread:spreadBigFormation,spec:p6Spec});}catch(e){}
 }
 /* STABLE_PREP_3112: mua linh/mua do dung lai bang khong nhay cuon,
@@ -38386,7 +38475,12 @@ css.textContent=
 '#big5PrepSheet.qnk .qnkPrev{display:flex;align-items:center;gap:6px;min-height:32px;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden}'+
 '#big5PrepSheet.qnk .qnkPrev .eqArtIco{width:24px!important;height:24px!important;flex:none;margin:0;vertical-align:0}'+
 '#big5PrepSheet.qnk .qnkPrevText{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}'+
-'#big5PrepSheet.qnk .qnkBuy{display:none!important}';
+'#big5PrepSheet.qnk .qnkBuy{display:none!important}'+
+/* NOJITTER_3112: hinh linh/do khoa kich thuoc, khong ve lai khi mua */
+'#big5PrepSheet .troopSpr{flex:none;contain:strict}'+
+'#big5PrepSheet .cell .eqArtIco,#big5PrepSheet .qnkAva{flex:none;contain:strict}'+
+'#big5PrepSheet .cell.troop .bodyBtn{min-height:34px}'+
+'#big5PrepSheet .pmrow .cnt{min-width:22px;text-align:center}';
 document.head.appendChild(css);
 window.__STABLE_SHOP={css:css};
 })();
