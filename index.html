@@ -11443,13 +11443,21 @@ p5Css.textContent=`
 #big5PrepSheet .acts button.sel{background:#8a5a16;color:#fff3d6}
 #big5PrepSheet .acts button:disabled{opacity:.42}
 #big5PrepSheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
-#big5PrepSheet .grid.troops{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:5px}
+#big5PrepSheet .grid.troops{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}
 #big5PrepSheet .cell.troop{flex-direction:column;align-items:stretch;gap:2px;padding:4px 5px;min-height:0;text-align:center}
 #big5PrepSheet .cell.troop .ti{font-size:11.5px;line-height:1.2}
 #big5PrepSheet .troopName{display:block;min-height:24px;margin:1px 0;color:#ffe9b0;font-size:11px;line-height:1.12;font-weight:800;overflow-wrap:anywhere}
 #big5PrepSheet .cell.troop .pmrow{display:flex;align-items:center;justify-content:space-between;gap:2px}
 #big5PrepSheet .cell.troop .pm{width:26px;height:28px;font-size:15px;border-radius:7px}
 #big5PrepSheet .cell.troop .cnt{min-width:14px;font-size:13px}
+#big5PrepSheet .troopHead{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:12px;color:#ffe9b0}
+#big5PrepSheet .troopHead small{color:#cbb98a;font-weight:400}
+#big5PrepSheet .bodyBtn{width:100%;min-height:30px;border-radius:3px;border:1px solid #c8a252;background:#261c15;color:#e8d9b0;font-size:10.5px;font-weight:700;padding:2px 1px;line-height:1.15;overflow-wrap:anywhere}
+#big5PrepSheet .bodyBtn.on{background:#6d4c12;color:#fff3d6;border-color:#ffd873}
+#big5PrepSheet .bodyBtn:disabled{opacity:.45}
+#big5PrepSheet .cell.troop .pm.buy{width:auto;flex:1;min-width:0;font-size:10px;white-space:nowrap;padding:0}
+#big5PrepSheet .cell.troop .pmrow .pm:first-child{width:22px;flex:none}
+#big5PrepSheet .cell.troop .cnt{min-width:11px}
 #big5PrepSheet .cell{display:flex;align-items:center;gap:5px;
  background:rgba(0,0,0,.28);border:1px solid rgba(201,162,77,.45);
  border-radius:10px;padding:4px 6px;min-height:44px}
@@ -11623,13 +11631,10 @@ function p5RenderSheetRaw(){
  if(!k||!GENS[k]){p5Sheet.classList.remove('on');return;}
  const g=GENS[k],cs=genClassStats(k),r=G.roster[k],form=classFormOf(k);
  const dep=G.deploy.includes(k);
- const eq=(r.equip||[]).map(id=>ITEMS[id].icon+ITEMS[id].name).join(' · ')||'chưa có';
  const head=`<div class="hd">
   <div class="port" style="${classPortraitStyle(k,portraitFormOfBattle(form),54)}"></div>
   <div><div class="nm">${g.name} Lv${r.level} — ${formTitle(k,form)}</div>
-  <div class="sub">Máu ${cs.hp} · Công ${cs.at} · Thủ ${cs.df} · Đi ${cs.move} · MP ${cs.mp}
-  · Vùng ${cs.radius} ô (+${cs.aura}) · Lính ${(G.hires[k]||[]).length}/${p6Spec(k).cap}<br>
-  Kỹ năng: <b>${cs.skill}</b> · Trang bị: ${eq}</div></div>
+  <div class="sub">Máu ${cs.hp} · Công ${cs.at} · Thủ ${cs.df} · MP ${cs.mp} · Đi ${cs.move} · Vùng ${cs.radius}</div></div>
   <button class="x" id="p5Close">✕</button></div>`;
  if(view==='shop'){
   const avail=p5Avail();
@@ -11703,30 +11708,20 @@ function p5RenderSheetRaw(){
    <button id="p5Shop">🛒 Cửa hàng</button>
    <button id="p5Reserve" ${k===p5Lord()?'disabled':''}>${dep?'☆ Dự bị':'⭐ Ra trận'}</button>
   </div>
-  <div class="sub">${dep
-   ?'Lính '+(G.hires[k]||[]).length+'/'+spec.cap+' đội'
-   :'Tướng dự bị — bấm ⭐ Ra trận để đưa vào vùng xuất phát.'}</div>
-  ${dep?`<div class="sub" style="margin-top:6px"><b>🛡 Thân binh</b> <small>(hệ của tướng)</small></div>
+  ${dep?`<div class="troopHead"><b>Lính ${(G.hires[k]||[]).length}/${spec.cap} đội</b><small>Chọn thân binh · bấm + mua quân</small></div>
   <div class="grid troops">${spec.types.map(t=>{
    const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const cur=bodyguardOf(k)===t,diff=bodyguardDiff(k,t)-bodyguardDiff(k,bodyguardOf(k));
-   return `<div class="cell troop" data-p5body="${t}"
-    style="position:relative;cursor:pointer;color:inherit;font:inherit;${!cur&&diff>p5Avail()?'opacity:.45;':''}${cur?'border-color:#ffd873;background:rgba(138,90,22,.45);box-shadow:0 0 0 1px #ffd873 inset':''}">
-    <button class="troopInfoBtn" data-p5tinfo="${t}" title="Chi tiết lính">!</button>
-    <div class="ti"><div class="troopSpr" style="${spriteStyle(TROOPS[t].sprite+'_p',0,32)}"></div><b class="troopName">${info.name}</b>${cur?'✓ ':''}
-    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp} 👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR}<br>${cur?'đang mang theo':(diff>0?'+'+diff+'v':diff<0?'hoàn '+(-diff)+'v':'0v')}</small></div></div>`;
-  }).join('')}</div>
-  <div class="sub" style="margin-top:6px"><b>Thuê thêm</b> <small>(tối đa ${spec.cap} đội)</small></div>
-  <div class="grid troops">${spec.types.map(t=>{
-   const info=troopGradeInfo(t,troopGradeFor(k,'player'));
    const n=(G.hires[k]||[]).filter(x=>x===t).length;
-   return `<div class="cell troop" style="position:relative"><button class="troopInfoBtn" data-p5tinfo="${t}" title="Chi tiết lính">!</button><div class="ti"><div class="troopSpr" style="${spriteStyle(TROOPS[t].sprite+'_p',0,32)}"></div><b class="troopName">${info.name}</b>
-    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp} 👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR} · ${info.cost}v</small></div>
+   return `<div class="cell troop" style="position:relative;${cur?'border-color:#ffd873;background:rgba(138,90,22,.35);box-shadow:0 0 0 1px #ffd873 inset':''}">
+    <button class="troopInfoBtn" data-p5tinfo="${t}" title="Chi tiết lính">!</button>
+    <div class="ti"><div class="troopSpr" style="${spriteStyle(TROOPS[t].sprite+'_p',0,32)}"></div><b class="troopName">${info.name}</b>
+    <small>⚔${info.at} 🛡${info.df} ❤${info.maxHp} 👣${info.move} ◎${info.minR===info.maxR?info.maxR:info.minR+'–'+info.maxR}</small></div>
+    <button class="bodyBtn${cur?' on':''}" data-p5body="${t}" ${!cur&&diff>p5Avail()?'disabled':''}>${cur?'✓ Thân binh':'Chọn thân binh'+(diff>0?' · '+diff+'v':diff<0?' · hoàn '+(-diff)+'v':'')}</button>
     <div class="pmrow"><button class="pm" data-p5dec="${t}" ${n?'':'disabled'}>−</button>
     <div class="cnt">${n}</div>
-    <button class="pm" data-p5inc="${t}"
-     ${(G.hires[k]||[]).length>=spec.cap||p5Avail()<info.cost?'disabled':''}>+</button></div></div>`;
-  }).join('')}</div>`:''}`;
+    <button class="pm buy" data-p5inc="${t}" ${(G.hires[k]||[]).length>=spec.cap||p5Avail()<info.cost?'disabled':''}>+ Mua ${info.cost}v</button></div></div>`;
+  }).join('')}</div>`:'<div class="sub">Tướng dự bị — bấm Ra trận để đưa vào vùng xuất phát.</div>'}`;
  $('p5Close').onclick=()=>{P5.view=null;P5.mode=null;p5RenderSheet();p5Hint(p5HintDefault());};
  $('p5Shop').onclick=()=>{SFX.tap();P5.view='shop';P5.mode=null;p5RenderSheet();};
  $('p5Reserve').onclick=()=>{SFX.tap();P5.view='gens';p5RenderSheet();};
@@ -29613,27 +29608,20 @@ function legacyCell(k,t,kind){
 function paintPrep(k,sheet,helpers){
  try{
   if(!sheet||!ALLOC[k])return;
-  if(!sheet.querySelector('[data-troop-preview]')){
-   var acts=sheet.querySelector('.acts');
-   var div=document.createElement('div');
-   div.className='sub';div.dataset.troopPreview='1';
-   div.style.cssText='margin-top:5px;color:#ffe9a8';
-   div.innerHTML=previewHtml(k);
-   if(acts)acts.insertAdjacentElement('afterend',div);
-   else sheet.appendChild(div);}
+  sheet.querySelectorAll('[data-troop-preview]').forEach(function(x){x.remove();});
   var types=helpers.spec(k).types;
   var grids=sheet.querySelectorAll('.grid.troops');
   var curBody=(G.bodyguard||{})[k];
   if(grids[0]&&curBody&&TROOPS[curBody]&&types.indexOf(curBody)<0
      &&!grids[0].querySelector('[data-legacy-body]'))
    grids[0].insertAdjacentHTML('beforeend',legacyCell(k,curBody,'body'));
-  if(grids[1]){
+  if(grids[0]){
    var legacy=[];
    (G.hires[k]||[]).forEach(function(t){
     if(TROOPS[t]&&types.indexOf(t)<0&&legacy.indexOf(t)<0)legacy.push(t);});
    legacy.forEach(function(t){
-    if(!grids[1].querySelector('[data-legacy-hire="'+t+'"]'))
-     grids[1].insertAdjacentHTML('beforeend',legacyCell(k,t,'hire'));});}
+    if(!grids[0].querySelector('[data-legacy-hire="'+t+'"]'))
+     grids[0].insertAdjacentHTML('beforeend',legacyCell(k,t,'hire'));});}
   sheet.querySelectorAll('[data-legacy-info]').forEach(function(b){
    b.onclick=function(e){e.stopPropagation();SFX.tap();
     if(window.showTroopDetail)window.showTroopDetail(k,b.dataset.legacyInfo);};});
@@ -29659,10 +29647,7 @@ if(typeof renderPrep==='function'){
   var r=_renderPrep.apply(this,arguments);
   try{
    var el=document.getElementById('genStats');
-   if(el&&typeof UI!=='undefined'&&ALLOC[UI.selGen]
-      &&!el.querySelector('[data-troop-preview]'))
-    el.innerHTML+='<br><span data-troop-preview="1" style="color:#ffe9a8">'
-     +previewHtml(UI.selGen)+'</span>';
+   if(el)el.querySelectorAll('[data-troop-preview]').forEach(function(x){x.remove();});
   }catch(e){}
   return r;};
 }
@@ -32597,23 +32582,7 @@ function paintDetail(){
  var stats=card.querySelector('.stats');
  if(stats)stats.insertAdjacentElement('afterend',box);else card.appendChild(box);
 }
-function paintPrepTroop(root){
- if(!root)return;
- var txt=root.textContent||'';
- Object.keys(TROOP_FX).forEach(function(type){
-  var name=(typeof TROOPS!=='undefined'&&TROOPS[type]&&TROOPS[type].name)||'';
-  if(name&&txt.indexOf(name)>=0&&!root.querySelector('[data-fx2512-troop="'+type+'"]')){
-   var sub=root.querySelector('.sub');
-   if(sub&&sub.textContent.indexOf(troopFxText(type).slice(0,12))<0){
-    var div=document.createElement('div');
-    div.setAttribute('data-fx2512-troop',type);
-    div.style.cssText='color:#ffe9a8;margin-top:3px;line-height:1.35';
-    div.textContent=troopFxText(type);
-    sub.appendChild(div);
-   }
-  }
- });
-}
+function paintPrepTroop(root){if(root)root.querySelectorAll('[data-fx2512-troop]').forEach(function(x){x.remove();});}
 function observeBox(id,fn){
  var el=document.getElementById(id);if(!el||el._fx2512Obs)return;
  el._fx2512Obs=1;
@@ -37787,37 +37756,8 @@ var COUNTER_HINT={
 };
 function paintPrepP3(sheet){
  if(!sheet)return;
- /* Troop roadmap: 4 preview lines collapse behind one button */
- sheet.querySelectorAll('[data-troop-preview]').forEach(function(pv){
-  if(pv.dataset.p3road)return;
-  pv.dataset.p3road='1';pv.classList.add('p3Hidden');
-  var btn=document.createElement('button');
-  btn.className='btn p3RoadBtn';btn.type='button';
-  btn.textContent='🗺 '+L('Lộ trình binh chủng','Troop roadmap','兵种路线')+' ▸';
-  btn.addEventListener('click',function(){
-   var open=pv.classList.toggle('p3Hidden')===false;
-   btn.textContent='🗺 '+L('Lộ trình binh chủng','Troop roadmap','兵种路线')+(open?' ▾':' ▸');
-   try{if(typeof SFX!=='undefined')SFX.tap();}catch(e){}
-  });
-  pv.parentNode.insertBefore(btn,pv);
-  /* One short counter hint for the troops hireable right now */
-  if(!sheet.querySelector('.p3CounterHint')){
-   var hints=[];
-   sheet.querySelectorAll('.grid.troops .cell .troopName, .grid.troops .cell b').forEach(function(){});
-   try{
-    var k=(typeof UI!=='undefined'&&UI.selGen)||null;
-    var types=[];
-    if(k&&window.__TROOP_ALLOC&&__TROOP_ALLOC.curList)types=__TROOP_ALLOC.curList(k)||[];
-    types.slice(0,3).forEach(function(t){
-     var h=COUNTER_HINT[t];if(h)hints.push(lang()==='en'?h[1]:(lang()==='zh'?h[2]:h[0]));});
-   }catch(e){}
-   if(hints.length){
-    var hint=document.createElement('div');hint.className='p3CounterHint';
-    hint.textContent='⚔ '+hints.join(' · ');
-    btn.parentNode.insertBefore(hint,btn);
-   }
-  }
- });
+ sheet.querySelectorAll('[data-troop-preview],.p3RoadBtn,.p3CounterHint')
+  .forEach(function(x){x.remove();});
  /* Shop: buyable first, locked chapter goods below under their own head */
  sheet.querySelectorAll('.grid').forEach(function(grid){
   var cells=Array.prototype.slice.call(grid.querySelectorAll(':scope > .cell[data-eq-id]'));
