@@ -11490,7 +11490,7 @@ $('scr-battle').appendChild(p5Sheet);
 function p5Hint(t){$('big5PrepHint').textContent=t;}
 function p5RefreshBar(){
  $('p5Gold').textContent='💰 '+p5Avail();
- $('p5Gens').textContent='👥 Đội hình '+G.deploy.length+'/6';
+ $('p5Gens').textContent='👥 Đội hình '+G.deploy.length+'/'+(window.__TUYENDAI?window.__TUYENDAI.deployMax():6);
  $('p5Undo').disabled=!P5.undo.length;
  $('p5Start').disabled=!G.deploy.includes(p5Lord());
  $('p5Start').textContent=P5.warned?'⚔ Vẫn bắt đầu?':'⚔ Bắt đầu trận';
@@ -20106,6 +20106,7 @@ function hsl2rgb(h,s,l){
 }
 // Nhuộm một ô sprite theo bậc/nhánh, đệm lại dùng cho mọi khung hình.
 function gradedOutfitCell(img,sx,sy,sw,sh,grade,faction,troopType){
+ if(window.__SUPER_ACTIVE)return null; /* đông quân: bỏ nhuộm pixel từng ô */
  const key=(img===IMG.sprites?'m':img===IMG.class_battle_sprites?'c':'b')+'_'+img.naturalWidth+'x'+img.naturalHeight+'_'+(img.src?img.src.length:0)
   +sx+'_'+sy+'_'+sw+'x'+sh+'_'+grade.tier+grade.branch+'_'+(faction||'')+'_'+(troopType||'');
  let c=CACHE[key];if(c)return c;
@@ -38324,7 +38325,7 @@ function paintShop(){
    '<button class="qnkClose" type="button" aria-label="'+
    L('Thoát cửa hàng','Close shop','关闭商店')+'" title="'+
    L('Thoát cửa hàng','Close shop','关闭商店')+'">✕</button></div>'+
-   '<div class="qnkGens">'+gens.slice(0,6).map(function(k){
+   '<div class="qnkGens">'+gens.slice(0,8).map(function(k){
     var g=(typeof GENS==='object'&&GENS[k])?GENS[k]:{name:k,title:''};
     var ava='';
     try{ava=classPortraitStyle(k,portraitFormOfBattle(classFormOf(k)),48);}
@@ -38505,4 +38506,1514 @@ css.textContent=
 '@media(max-width:360px){#battleTitle{flex-basis:34px!important}#stagePill{font-size:9px!important}#btnFsView,#btnFsMenu,#btnCamHome{flex-basis:30px!important;width:30px!important;min-width:30px!important}#btnEndTurn{padding:0 5px!important;font-size:11px!important}}';
 document.head.appendChild(css);})();
 </script>
+
+<script>
+/* ===== SIÊU THỬ THÁCH (TINA chốt 2027-01-01) =====
+   Chọn 1 trong 4 phe, đúng 8 tướng, Lv1 -> Lv30 trên 1 map rộng 5 chặng.
+   Mỗi chặng: quái đông + 1 đợt phục kích gồm 3 phe còn lại ra lần lượt,
+   mỗi phe đủ 10 tướng kèm lính; 5 đợt đổi dạng chuyển chức mỗi lần.
+   Save riêng, không đụng tuyến chính / Xích Bích. */
+(function(){
+'use strict';
+function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';return l==='en'||l==='zh'?l:'vi';}catch(e){return 'vi';}}
+function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
+
+var SAVE_KEY='tqlc_super_challenge_save_v1';
+var REC_KEY='tqlc_super_challenge_record_v1';
+var FACTIONS={
+ shu:{lord:'liubei',color:'#2e9e5b',name:['THỤC','SHU','蜀'],
+  pool:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','huangzhong','machao','weiyan','pangtong','fazheng','jiangwei','liaohua','zhangbao_son','guanxing','chuthuong']},
+ wei:{lord:'caocao',color:'#3a6fd8',name:['NGỤY','WEI','魏'],
+  pool:['caocao','taonhan','hahoudon','xiahouyuan','zhangliao','xuhuang','zhanghe','guojia','xunyu','simayi','dianwei','xuchu','taothuan','yujin','yuejin']},
+ wu:{lord:'sunquan',color:'#d84a3a',name:['NGÔ','WU','吴'],
+  pool:['sunquan','sunce','chudu','lusu','lumeng','luxun','ganning','taishici','huanggai','chengpu','zhoutai','lingtong','dingfeng','sunshangxiang','buzhi']},
+ warlord:{lord:'lubu',color:'#a86fe0',name:['QUẦN HÙNG','WARLORDS','群雄'],
+  pool:['lubu','diaochan','yuanshao','vienthuat','dongzhuo','huaxiong','gongsunzan','madeng','hansui','liubiao','zhangjiao','zhangbao','zhangliang','kongrong','taoqian']}};
+var FAC_ORDER=['shu','wei','wu','warlord'];
+/* 5 chặng: dải y trên map 40x96, cấp đợt phục kích, số đội lính/tướng địch,
+   số cụm quái, thưởng qua chặng. Đợt 1 trong Lv1-10, đợt 2-3 trong
+   Lv10-20, đợt 4-5 trong Lv20-30 đúng spec. */
+var STAGES=[
+ {y0:77,y1:95,waveLv:6, troops:1,mobPacks:8,clearXp:120, clearGold:500,
+  label:['Đồng Bằng Khởi Binh','Opening Plains','起兵平原']},
+ {y0:58,y1:75,waveLv:12,troops:1,mobPacks:12,clearXp:180,clearGold:700,
+  label:['Sông Dài Phục Kích','Ambush River','长河伏击']},
+ {y0:39,y1:56,waveLv:17,troops:2,mobPacks:14,clearXp:240,clearGold:900,
+  label:['Núi Rừng Hỗn Chiến','Mountain Melee','山林混战']},
+ {y0:20,y1:37,waveLv:22,troops:2,mobPacks:16,clearXp:300,clearGold:1200,
+  label:['Tuyết Nguyên Quyết Chiến','Snowfield Showdown','雪原决战']},
+ {y0:0, y1:18,waveLv:27,troops:2,mobPacks:18,clearXp:0,  clearGold:2500,
+  label:['Hoàng Thành Chung Cuộc','Imperial Finale','皇城终局']}];
+var DIVIDERS=[76,57,38,19]; /* tường ngăn giữa các chặng, cổng giữa mở khi qua chặng */
+var CAMPS=[[20,79],[20,60],[20,41],[20,22],[20,4]]; /* trại đầu mỗi chặng */
+var active=false,snapshot=null,chapter=null;
+var panel=null,selFaction='shu',selPicks=null,confirmNew=false;
+var campSel=null,campTab='troops';
+
+function facName(f){var a=FACTIONS[f].name;return L(a[0],a[1],a[2]);}
+function stageLabel(s){var a=STAGES[s-1].label;return L(a[0],a[1],a[2]);}
+function state(){return (typeof G!=='undefined'&&G&&G._super)?G._super:null;}
+function record(){try{return JSON.parse(localStorage.getItem(REC_KEY)||'{}')||{};}catch(e){return{};}}
+function saveRecord(r){try{localStorage.setItem(REC_KEY,JSON.stringify(r));}catch(e){}}
+function superSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');}catch(e){return null;}}
+
+/* ---------- bản đồ 40x96, 5 chặng địa hình khác nhau ---------- */
+function buildMap(){
+ var W=40,H=96,g=[],x,y;
+ for(y=0;y<H;y++){var row=[];for(x=0;x<W;x++)row.push('.');g.push(row);}
+ function set(x,y,c){if(x>=0&&y>=0&&x<W&&y<H)g[y][x]=c;}
+ function rect(x0,y0,w,h,c){for(var yy=y0;yy<y0+h;yy++)for(var xx=x0;xx<x0+w;xx++)set(xx,yy,c);}
+ function blob(cx,cy,r,c){for(var yy=cy-r;yy<=cy+r;yy++)for(var xx=cx-r;xx<=cx+r;xx++)
+  if(Math.abs(xx-cx)+Math.abs(yy-cy)<=r&&((xx*7+yy*13)%6!==0))set(xx,yy,c);}
+ function road(x0,y0,x1,y1){var xx=x0,yy=y0;
+  while(xx!==x1){xx+=Math.sign(x1-xx);if(g[yy][xx]==='.'||g[yy][xx]==='f'||g[yy][xx]==='s'||g[yy][xx]==='d')set(xx,yy,'r');}
+  while(yy!==y1){yy+=Math.sign(y1-yy);if(g[yy][xx]==='.'||g[yy][xx]==='f'||g[yy][xx]==='s'||g[yy][xx]==='d')set(xx,yy,'r');}}
+ /* viền núi hai bên */
+ for(y=0;y<H;y++){var lw=2+((Math.round(Math.sin(y*0.19)*1.2)+2)%3);
+  var rw=2+((Math.round(Math.cos(y*0.17)*1.2)+2)%3);
+  for(x=0;x<lw;x++)set(x,y,'m');for(x=W-rw;x<W;x++)set(x,y,'m');}
+ rect(0,0,W,2,'m');
+ /* chặng 5: hoàng thành (y0-18) */
+ rect(6,3,28,13,'p');rect(6,3,28,1,'w');rect(6,15,28,1,'w');
+ for(x=6;x<34;x+=4){set(x,3,'w');set(x,15,'w');}
+ rect(18,8,5,4,'g');blob(9,10,2,'f');blob(31,10,2,'f');
+ /* chặng 4: tuyết nguyên (y20-37) */
+ rect(3,20,34,18,'s');blob(9,26,3,'f');blob(31,30,3,'f');blob(13,34,2,'j');blob(27,24,2,'j');
+ for(y=20;y<38;y++){set(3,y,'m');set(36,y,'m');}
+ /* chặng 3: núi rừng (y39-56) */
+ blob(8,44,4,'j');blob(32,44,4,'j');blob(10,52,3,'f');blob(30,52,3,'f');
+ blob(20,47,2,'m');blob(7,49,2,'m');blob(33,49,2,'m');
+ for(y=42;y<54;y++){if(y%3!==0){set(14,y,'f');set(26,y,'f');}}
+ /* chặng 2: sông dài (y58-75), 3 cầu */
+ for(y=64;y<=68;y++)for(x=3;x<W-3;x++)set(x,y,'~');
+ [9,19,20,30].forEach(function(bx){for(y=63;y<=69;y++)set(bx,y,'=');});
+ blob(8,72,3,'f');blob(32,72,3,'f');blob(8,60,2,'f');blob(32,60,2,'f');
+ /* chặng 1: đồng bằng + làng (y77-95) */
+ blob(8,84,3,'f');blob(32,84,3,'f');blob(11,90,2,'f');blob(29,90,2,'f');
+ [[7,88],[33,88],[12,80],[28,80]].forEach(function(p){set(p[0],p[1],'v');});
+ /* đường trục giữa nối 5 chặng */
+ road(20,94,20,4);road(19,94,19,60);
+ road(20,88,7,88);road(20,88,33,88);road(20,72,9,66);road(20,72,30,66);
+ road(20,52,8,46);road(20,52,32,46);road(20,30,9,26);road(20,30,31,30);
+ /* trại đầu mỗi chặng */
+ CAMPS.forEach(function(c){set(c[0],c[1],'c');set(c[0]-1,c[1],'c');set(c[0]+1,c[1],'c');});
+ /* tường ngăn + cổng giữa (đóng, mở khi qua chặng) */
+ DIVIDERS.forEach(function(dy){
+  for(x=0;x<W;x++)set(x,dy,'w');
+  for(x=18;x<=21;x++)set(x,dy,'w');
+  set(17,dy,'w');set(22,dy,'w');
+ });
+ /* vùng xuất phát sạch */
+ rect(10,89,20,6,'.');CAMPS.forEach(function(c){set(c[0],c[1],'c');});
+ set(19,94,'r');set(20,94,'r');set(20,79,'c');set(19,79,'c');set(21,79,'c');
+ return g.map(function(r){return r.join('');});
+}
+function setTile(x,y,c){
+ try{if(typeof MAP==='undefined'||!MAP[y])return;
+  MAP[y]=MAP[y].substring(0,x)+c+MAP[y].substring(x+1);
+  if(chapter&&chapter.map&&chapter.map[y])
+   chapter.map[y]=chapter.map[y].substring(0,x)+c+chapter.map[y].substring(x+1);
+ }catch(e){}
+}
+function openGate(stage){ /* mở cổng sau chặng stage (1..4) */
+ var dy=DIVIDERS[stage-1];if(dy===undefined)return;
+ for(var x=18;x<=21;x++)setTile(x,dy,'r');
+ if(chapter)chapter.title='Siêu Thử Thách — Chặng '+(stage+1)+'/5';
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+}
+
+/* ---------- dựng chương ---------- */
+try{
+ var chapters=window.__TUYENDAI&&window.__TUYENDAI.chapters;
+ if(chapters&&!chapters.some(function(c){return c.route==='super';})){
+  var base=chapters.find(function(c){return c.route==='challenge';})||chapters[0];
+  var ch=Object.assign({},base);
+  ch.id=901;ch.route='super';ch.pos=1;ch.region=5;ch.mapNo=11;
+  ch.era=L('SIÊU THỬ THÁCH · 5 CHẶNG','SUPER CHALLENGE · 5 STAGES','超级挑战 · 5阶段');
+  ch.title=L('Siêu Thử Thách — Chặng 1/5','Super Challenge — Stage 1/5','超级挑战 — 阶段1/5');
+  ch.sub=L('8 tướng Lv1 đi trọn 5 chặng tới Lv30. Mỗi chặng quái đông + 3 phe còn lại phục kích lần lượt, mỗi phe 10 tướng đổi dạng mỗi lần ra.',
+   '8 generals from Lv1 to Lv30 across 5 stages. Each stage: dense mobs plus the other 3 factions ambushing in turn, 10 generals each, changing form every appearance.',
+   '8名武将从1级打到30级，纵贯5阶段。每阶段怪群密集，另3方依次伏击，每方10将，每次登场变换形态。');
+  ch.obj=L('[Chặng 1/5] Diệt quái + 3 đợt phục kích, mở cổng lên chặng 2!',
+   '[Stage 1/5] Clear the mobs and 3 ambush waves to open the gate!',
+   '【阶段1/5】清剿怪群与3波伏击，打开通往阶段2的大门！');
+  ch.turns=999;ch.reward=2500;ch.join=[];ch.objType='rout';ch.points=null;
+  ch.surviveTurns=null;ch.event=null;ch.reinforce=null;ch.choice=null;
+  ch.map=buildMap();
+  ch.slots=[[14,91],[17,92],[20,91],[23,92],[26,91],[15,93],[20,93],[25,93]];
+  ch._zone=[8,87,31,94];
+  ch.enemies=[];ch.bosses=['__super_final__'];
+  ch._big5=true;ch._super=true;
+  delete ch._triCfg;delete ch._triStage40x96;delete ch._dualCfg;delete ch._dualStage40x64;
+  ch._customProps=[];
+  ch.dlg=[{who:'liubei',text:ch.sub}];
+  ch.end=[{who:'liubei',text:L('Năm chặng đã qua, thiên hạ quy tâm!','Five stages conquered — the realm is yours!','五阶段已破，天下归心！')}];
+  ch._scoutSign=L('Trinh sát Siêu Thử Thách: 8 tướng Lv1, map 5 chặng. Mỗi chặng: quái đông + 3 phe còn lại phục kích lần lượt (mỗi phe 10 tướng kèm lính, đổi dạng chuyển chức mỗi lần xuất hiện: gốc → nhánh Lv10 → nhánh kia → dạng cuối Lv20 → dạng cuối khác). Qua chặng có trại hồi máu/hồi quân + Quân Nhu Khố. Chủ công gục là thua — về trại gần nhất đánh tiếp, giữ Lv/EXP. Save riêng.',
+   'Super Challenge scouts: 8 Lv1 generals, 5-stage map. Each stage: dense mobs + the other 3 factions ambushing in turn (10 generals with troops each, changing class form every appearance: base → Lv10 branch → other branch → Lv20 final → different final). Camps between stages heal/revive + armory. If your lord falls you return to the nearest camp keeping levels/EXP. Separate save.',
+   '超级挑战斥候：8名1级武将，5阶段地图。每阶段怪群密集，另3方依次伏击（每方10将带兵，每次登场变换转职形态：原形→10级分支→另一分支→20级终形→不同终形）。阶段间有营地回复/复活+军需库。主公倒下回最近营地，保留等级/经验。独立存档。');
+  delete ch._trapSign;
+  chapters.push(ch);chapter=ch;
+ }else if(chapters){chapter=chapters.find(function(c){return c.route==='super';});}
+}catch(e){console.error('super chapter',e);}
+
+try{
+ if(typeof ROUTE_LORD==='object')ROUTE_LORD.super='liubei';
+ if(typeof ROUTE_NAME==='object')ROUTE_NAME.super=L('Siêu Thử Thách','Super Challenge','超级挑战');
+ if(typeof ROUTE_CORE==='object')ROUTE_CORE.super=FACTIONS.shu.pool.slice(0,8);
+ if(window.__TUYENDAI&&typeof window.__TUYENDAI.deployMax==='function'&&!window.__TUYENDAI.deployMax._super){
+  var _dm0=window.__TUYENDAI.deployMax;
+  var _dm=function(){return active?8:_dm0();};
+  _dm._super=1;window.__TUYENDAI.deployMax=_dm;
+ }
+}catch(e){}
+
+/* ---------- dạng chuyển chức của địch theo đợt ---------- */
+function formKeyFor(id,wave){ /* wave 1..5 */
+ var h=hash(id),b1=(h%2)?'B':'A',b2=(b1==='A')?'B':'A';
+ var f1=b1+((h>>2)%2?'B':'A');
+ var f2=(f1[0]==='A'?'B':'A')+(f1[1]==='A'?'B':'A');
+ return ['0',b1,b2,f1,f2][wave-1];
+}
+function battleFormOfKey(fk){
+ if(!fk||fk==='0')return 0;
+ if(fk.length===1)return fk==='A'?1:2;
+ return {AA:3,AB:4,BA:5,BB:6}[fk]||3;
+}
+function formTroopTypes(id,fk){
+ var keep=null,had=false;
+ try{
+  if(typeof G!=='undefined'&&G){G.classState=G.classState||{};
+   had=Object.prototype.hasOwnProperty.call(G.classState,id);keep=G.classState[id];
+   if(fk==='0')delete G.classState[id];
+   else if(fk.length===1)G.classState[id]={branch:fk,tier2:null};
+   else G.classState[id]={branch:fk[0],tier2:fk[1]};}
+  var specFn=(window.__BIG5&&__BIG5.prep&&__BIG5.prep.spec)||
+   (typeof p6Spec==='function'?p6Spec:null);
+  var types=specFn?specFn(id).types.slice():['bo','thuong','cung'];
+  if(typeof G!=='undefined'&&G){
+   if(had)G.classState[id]=keep;else delete G.classState[id];}
+  return types.length?types:['bo'];
+ }catch(e){return['bo','thuong','cung'];}
+}
+
+/* ---------- trang bị địch: đủ 3 ô đúng loại theo cấp ---------- */
+var EQ_BY_TYPE={
+ weapon:['tiepkiem','thuongsat','duongcung','songkich','thanhlongdao','vuquat','xamau','khaihoaphu','songkiem','thanhcongkiem','phuongthien','longdamthuong'],
+ armor:['thietgiap','kimchungthuan','bachhacbao','huyenwugiap','hoaphunggiap','phungxikhoi','minhquanggiap'],
+ accessory:['ngocboi','chienma','thantochai','lenhbai','dichloma','tuyetanhma','binhphap','thaibinhyeuthuat','thanhlongan','xichtho','ngocty']};
+function equipFor(id,wave){
+ var h=hash(id),out=[];
+ var tierIdx=[0,2,4,7,9][wave-1];
+ if(wave>=4&&typeof ITEMS==='object'&&ITEMS['relic_'+id]){
+  out.push('relic_'+id);
+  var rt=window.__EQTYPE?__EQTYPE.typeOf('relic_'+id):'weapon';
+  ['weapon','armor','accessory'].forEach(function(t){
+   if(t===rt)return;
+   var opts=EQ_BY_TYPE[t];
+   out.push(opts[Math.min(opts.length-1,tierIdx+(h%3))]);
+  });
+  return out;
+ }
+ ['weapon','armor','accessory'].forEach(function(t){
+  var opts=EQ_BY_TYPE[t];
+  out.push(opts[Math.min(opts.length-1,tierIdx+(h%2))]);
+ });
+ return out;
+}
+function applyEquipStats(u,ids){
+ ids.forEach(function(eid){
+  var it=(typeof ITEMS==='object')?ITEMS[eid]:null;if(!it)return;
+  if(it.at)u.at=(u.at||0)+it.at;
+  if(it.df)u.df=(u.df||0)+it.df;
+  if(it.move)u.move=(u.move||4)+it.move;
+  if(it.aura)u.aura=(u.aura||2)+it.aura;
+  if(it.mp){u.maxMp=(u.maxMp||8)+it.mp;u.mp=Math.min(u.maxMp,(u.mp||0)+it.mp);}
+ });
+}
+
+/* ---------- spawn ---------- */
+function occupied(b,x,y){return b.units.some(function(u){return !u.dead&&u.x===x&&u.y===y;});}
+function freeNear(b,cx,cy,band){
+ for(var r=0;r<12;r++)for(var dx=-r;dx<=r;dx++)for(var dy=-r;dy<=r;dy++){
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+  var x=cx+dx,y=cy+dy;
+  if(x<3||x>36||y<0||y>95||occupied(b,x,y))continue;
+  if(band&&(y<band.y0||y>band.y1))continue;
+  try{var t=MAP[y][x];if(t==='~'||t==='m'||t==='w')continue;}catch(e){}
+  return[x,y];
+ }
+ return[cx,cy];
+}
+function spawnMob(stage){
+ var b=B();if(!b)return 0;
+ var st=STAGES[stage-1],n=0;
+ var types=['bo','thuong','ky','cung','muu','thuan','phu','songdao','no','kyxa','truongthuong','chuy','hoatien','tronggiap','thichkhach','trong'];
+ for(var p=0;p<st.mobPacks;p++){
+  var h=hash('mob'+stage+'_'+p);
+  var cx=6+(h%28),cy=st.y0+2+((h>>4)%Math.max(4,(st.y1-st.y0-5)));
+  if(stage===1&&cy>86)cy=86-(h%6);
+  var grade={tier:stage>=4?2:(stage>=3?1:0),branch:(p%2)?'B':'A'};
+  if(stage<3)grade={tier:0,branch:null};
+  for(var i=0;i<3;i++){
+   var t=types[(h+i*5)%types.length];
+   var pos=freeNear(b,cx+(i-1)*2,cy+(i%2),st);
+   var u=makeTroopUnit('super_mob','enemy',t,pos[0],pos[1]);
+   try{var info=troopGradeInfo(t,grade);
+    u.name=info.name;u.at=info.at+Math.floor((stage-1)/2);u.df=info.df+Math.floor((stage-1)/2);
+    u.move=info.move;u.minR=info.minR;u.maxR=info.maxR;
+    u.gradeTier=info.tier;u.gradeBranch=info.branch;u.gradeLabel=info.label;u.gradeShort=info.short;
+   }catch(e){}
+   u.maxHp=10;u.hp=10;u._superMob=stage;u._superDormant=1;u._enrageRolled=1;
+   u.level=st.waveLv-3;u.enemyLevel=st.waveLv-3;
+   b.units.push(u);n++;
+  }
+ }
+ return n;
+}
+function ambushRoster(fac,wave){
+ var pool=FACTIONS[fac].pool,lord=FACTIONS[fac].lord;
+ var others=pool.filter(function(id){return id!==lord;});
+ var off=((wave-1)*3+hash(fac)%5)%others.length,out=[lord];
+ for(var i=0;i<9;i++)out.push(others[(off+i)%others.length]);
+ return out;
+}
+function spawnAmbushFaction(stage,facIdx){
+ var b=B(),st=state();if(!b||!st)return[];
+ var fac=st.ambushOrder[facIdx],wave=stage,lv=STAGES[stage-1].waveLv;
+ var ids=ambushRoster(fac,wave);
+ var pg=b.units.filter(function(u){return u.faction==='player'&&u.general&&!u.dead;});
+ var cx=pg.length?Math.round(pg.reduce(function(a,u){return a+u.x;},0)/pg.length):20;
+ var cy=pg.length?Math.round(pg.reduce(function(a,u){return a+u.y;},0)/pg.length):STAGES[stage-1].y1-4;
+ var side=facIdx%3;
+ var sx=side===0?cx:(side===1?7:33);
+ var sy=side===0?Math.max(STAGES[stage-1].y0+2,cy-9):cy;
+ var offs=[[0,0],[-3,0],[3,0],[-6,1],[6,1],[-3,2],[3,2],[-6,3],[6,3],[0,3]];
+ var spawned=[];
+ G._superForms=G._superForms||{};G._superEnemyLv=G._superEnemyLv||{};
+ ids.forEach(function(id,i){
+  var fk=formKeyFor(id,wave),bf=battleFormOfKey(fk);
+  var pos=freeNear(b,sx+offs[i][0],sy+offs[i][1],STAGES[stage-1]);
+  var u=enemyUnit({id:id,x:pos[0],y:pos[1],troops:[]});
+  var d=(typeof ENEMY_DEFS==='object'&&ENEMY_DEFS[id])||GENS[id]||{at:13,df:10,move:5,aura:3};
+  var tier=bf===0?0:(bf<=2?1:2);
+  u.level=lv;u.enemyLevel=lv;u.classForm=bf;u._superFormKey=fk;u._superWave=wave;
+  u._superFac=fac;u._enrageRolled=1;u._active=true;
+  try{u.title=formTitle(id,bf);}catch(e){}
+  u.maxHp=10;u.hp=10;
+  var pen=[6,6,5,4,3][wave-1];
+  u.at=Math.round((d.at||13)+(lv-1)*0.35+tier-pen);
+  u.df=Math.round((d.df||10)+(lv-1)*0.30+tier-pen);
+  u.move=d.move||5;u.aura=(d.aura||3)+tier;
+  u.maxMp=8+tier*2;u.mp=wave<=2?2:Math.floor(u.maxMp/2);u.cd=3;
+  u.equip=equipFor(id,wave);
+  applyEquipStats(u,u.equip);
+  u._enemyEquipApplied=1;u._superEquip=1;
+  G._superForms[id]=fk;G._superEnemyLv[id]=lv;
+  b.units.push(u);spawned.push(u);
+  /* lính kèm theo, loại + bậc theo dạng */
+  var types=formTroopTypes(id,fk);
+  var nTroop=STAGES[stage-1].troops+(id===FACTIONS[fac].lord&&stage>=4?1:0);
+  var grade=(typeof gradeFromForm==='function')?gradeFromForm(bf):{tier:tier,branch:fk[0]==='A'?'A':'B'};
+  for(var j=0;j<nTroop;j++){
+   var t=types[(i+j)%types.length];
+   var tp=freeNear(b,pos[0]+(j?2:-2),pos[1]+1,STAGES[stage-1]);
+   var tu=makeTroopUnit(id,'enemy',t,tp[0],tp[1]);
+   try{var info=troopGradeInfo(t,grade);
+    tu.name=info.name;tu.at=info.at+Math.floor(lv/10);tu.df=info.df+Math.floor(lv/12);
+    tu.move=info.move;tu.minR=info.minR;tu.maxR=info.maxR;
+    tu.gradeTier=info.tier;tu.gradeBranch=info.branch;tu.gradeLabel=info.label;tu.gradeShort=info.short;
+   }catch(e){}
+   tu.maxHp=10;tu.hp=10;tu._superWave=wave;tu._superFac=fac;tu._enrageRolled=1;
+   tu.level=lv;tu.enemyLevel=lv;
+   b.units.push(tu);
+  }
+ });
+ return spawned;
+}
+
+/* ---------- banner / thoại gọn ---------- */
+function banner(eyebrow,title,sub,color){
+ try{
+  var old=document.getElementById('superBanner');if(old)old.remove();
+  var el=document.createElement('div');el.id='superBanner';
+  el.style.cssText='position:fixed;inset:0;z-index:125;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle,rgba(255,175,60,.20) 0%,rgba(6,4,10,.72) 74%)';
+  el.innerHTML='<div style="width:92%;max-width:375px;padding:16px;border:2px solid '+(color||'#c8a252')+';border-radius:3px;text-align:center;background:linear-gradient(180deg,#261c15,#1a130e);box-shadow:0 0 36px rgba(200,162,82,.4)">'+
+   '<div style="font-size:11px;letter-spacing:1.8px;color:#c8a252;font-weight:800;margin-bottom:5px">'+esc(eyebrow)+'</div>'+
+   '<div style="font-size:19px;font-weight:900;color:#fff5da;margin-bottom:6px">'+esc(title)+'</div>'+
+   '<div style="font-size:13px;color:#e3d0a8;line-height:1.45">'+esc(sub)+'</div></div>';
+  document.body.appendChild(el);
+  setTimeout(function(){if(el.parentNode){el.style.transition='opacity .5s';el.style.opacity='0';
+   setTimeout(function(){if(el.parentNode)el.remove();},550);}},2600);
+ }catch(e){}
+}
+
+/* ---------- tiến trình chặng / phục kích ---------- */
+function aliveEnemyGeneralsWave(stage,fac){
+ var b=B();if(!b)return[];
+ return b.units.filter(function(u){return u.faction==='enemy'&&u.general&&!u.dead&&
+  u._superWave===stage&&(!fac||u._superFac===fac);});
+}
+function aliveMob(stage){
+ var b=B();if(!b)return[];
+ return b.units.filter(function(u){return u.faction==='enemy'&&!u.dead&&u._superMob===stage;});
+}
+function playerAvgLevel(){
+ if(!G||!G.deploy||!G.deploy.length)return 1;
+ return G.deploy.reduce(function(a,k){return a+((G.roster[k]||{}).level||1);},0)/G.deploy.length;
+}
+function tick(){
+ if(!active)return;
+ var st=state(),b=(typeof B==='function')?B():null;
+ if(!st||!b||b.prep||b.over)return;
+ var stage=st.stage;
+ /* kích hoạt quái khi quân ta áp sát */
+ try{
+  var pg=b.units.filter(function(u){return u.faction==='player'&&!u.dead;});
+  b.units.forEach(function(u){
+   if(u.faction==='enemy'&&u._superDormant&&!u.dead){
+    var near=pg.some(function(p){return Math.abs(p.x-u.x)+Math.abs(p.y-u.y)<=8;});
+    if(near||u.hp<u.maxHp)u._superDormant=0;
+   }});
+ }catch(e){}
+ /* mở đợt phục kích đầu tiên của chặng */
+ if(st.ambushIdx<0&&!st.stageCleared[stage]){
+  var band=STAGES[stage-1];
+  var entered=b.units.some(function(u){return u.faction==='player'&&u.general&&!u.dead&&
+   u.y>=band.y0&&u.y<=band.y1-4;});
+  var mobLeft=aliveMob(stage).length,mobTotal=STAGES[stage-1].mobPacks*3;
+  if(entered&&(mobLeft<=mobTotal*0.5||b.turn>=(st.stageStartTurn||1)+5)){
+   st.ambushIdx=0;
+   var fac=st.ambushOrder[0];
+   spawnAmbushFaction(stage,0);
+   banner(L('PHỤC KÍCH · CHẶNG ','AMBUSH · STAGE ','伏击 · 阶段')+stage+'/5',
+    facName(fac)+' — '+L('10 tướng xuất hiện!','10 generals appear!','10将现身！'),
+    L('Đợt '+(stage)+' · địch Lv'+STAGES[stage-1].waveLv+' · dạng '+(stage===1?'gốc':stage<=3?'chuyển chức Lv10':'dạng cuối Lv20')+'. Hạ hết phe này, phe kế tiếp sẽ ra!',
+      'Wave '+stage+' · enemies Lv'+STAGES[stage-1].waveLv+'. Defeat this faction and the next will come!',
+      '第'+stage+'波 · 敌军'+STAGES[stage-1].waveLv+'级。击败此方，下一方将登场！'),
+    FACTIONS[fac].color);
+   try{SFX.hit();}catch(e){}
+   persist();paintHud();return;
+  }
+ }
+ /* phe phục kích kế tiếp */
+ if(st.ambushIdx>=0&&st.ambushIdx<3&&!st.stageCleared[stage]){
+  var curFac=st.ambushOrder[st.ambushIdx];
+  if(aliveEnemyGeneralsWave(stage,curFac).length===0){
+   st.ambushIdx++;
+   if(st.ambushIdx<3){
+    var fac2=st.ambushOrder[st.ambushIdx];
+    spawnAmbushFaction(stage,st.ambushIdx);
+    banner(L('PHỤC KÍCH TIẾP THEO','NEXT AMBUSH','下一波伏击'),
+     facName(fac2)+' — '+L('10 tướng xuất hiện!','10 generals appear!','10将现身！'),
+     L('Phe thứ '+(st.ambushIdx+1)+'/3 của chặng '+stage+' · địch Lv'+STAGES[stage-1].waveLv+'.',
+       'Faction '+(st.ambushIdx+1)+'/3 of stage '+stage+' · enemies Lv'+STAGES[stage-1].waveLv+'.',
+       '阶段'+stage+'第'+(st.ambushIdx+1)+'/3方 · 敌军'+STAGES[stage-1].waveLv+'级。'),
+     FACTIONS[fac2].color);
+    try{SFX.hit();}catch(e){}
+    persist();paintHud();return;
+   }
+  }
+ }
+ /* qua chặng */
+ if(st.ambushIdx>=3&&aliveMob(stage).length===0&&!st.stageCleared[stage]){
+  st.stageCleared[stage]=1;
+  var bonusXp=STAGES[stage-1].clearXp,bonusGold=STAGES[stage-1].clearGold;
+  G.gold=(G.gold||0)+bonusGold;
+  if(bonusXp&&typeof grantXp==='function'){
+   st._bonusXp=1;
+   G.deploy.forEach(function(k){try{grantXp(k,bonusXp);}catch(e){}});
+   st._bonusXp=0;
+  }
+  if(stage>=5){
+   banner(L('CHẶNG 5/5 HOÀN THÀNH','STAGE 5/5 COMPLETE','阶段5/5完成'),
+    L('THIÊN HẠ QUY TÂM!','THE REALM IS YOURS!','天下归心！'),
+    L('Đội Lv trung bình '+playerAvgLevel().toFixed(1)+' · '+b.turn+' lượt.',
+      'Average level '+playerAvgLevel().toFixed(1)+' · '+b.turn+' turns.',
+      '平均等级'+playerAvgLevel().toFixed(1)+' · '+b.turn+'回合。'),'#ffd873');
+  }else{
+   openGate(stage);
+   st.stage=stage+1;st.ambushIdx=-1;st.stageStartTurn=b.turn;st.campFor=stage+1;
+   spawnMob(stage+1);
+   banner(L('QUA CHẶNG ','STAGE ','通过阶段')+stage+'/5',
+    stageLabel(stage+1),
+    L('Thưởng +'+bonusGold+' vàng'+(bonusXp?' · toàn đội +'+bonusXp+' EXP':'')+'. Cổng đã mở — bấm 🏕 Trại để hồi máu/hồi quân + Quân Nhu Khố trước khi lên chặng '+(stage+1)+'!',
+      'Reward +'+bonusGold+' gold'+(bonusXp?' · team +'+bonusXp+' EXP':'')+'. Gate open — tap 🏕 Camp to heal/revive + armory before stage '+(stage+1)+'!',
+      '奖励+'+bonusGold+'金'+(bonusXp?' · 全队+'+bonusXp+'经验':'')+'。大门已开——点🏕营地回复/复活+军需库，再进阶段'+(stage+1)+'！'),
+    '#ffd873');
+  }
+  try{SFX.win();}catch(e){}
+  persist();paintHud();
+ }
+ paintHud();
+}
+
+/* ---------- trại: hồi máu/hồi quân + Quân Nhu Khố ---------- */
+function campAvailable(){
+ var st=state();if(!active||!st)return false;
+ var b=(typeof B==='function')?B():null;
+ if(!b||b.prep||b.over)return false;
+ return !!st.campFor&&st.campFor===st.stage&&st.ambushIdx<0;
+}
+function healAtCamp(){
+ var b=B(),st=state();if(!b||!st)return 0;
+ if(st.campHealedStage===st.stage)return -1;
+ st.campHealedStage=st.stage;
+ var camp=CAMPS[st.stage-1],n=0;
+ b.units.forEach(function(u){
+  if(u.faction!=='player')return;
+  if(u.dead){u.dead=false;u.hp=u.maxHp;u.acted=false;u.moved=false;
+   var pos=freeNear(b,camp[0],camp[1]+2,null);u.x=pos[0];u.y=pos[1];u.rx=u.x;u.ry=u.y;n++;}
+  else if(u.hp<u.maxHp){u.hp=u.maxHp;n++;}
+  if(u.general&&u.maxMp!==undefined)u.mp=u.maxMp;
+ });
+ try{if(typeof drawMap==='function')drawMap();}catch(e){}
+ return n;
+}
+function availGold(){
+ try{return G.gold-((typeof hireCost==='function')?hireCost():0);}catch(e){return G.gold||0;}
+}
+function refreshGenUnit(k){
+ var b=B();if(!b)return;
+ var u=b.units.find(function(x){return x.faction==='player'&&x.general&&x.genId===k;});
+ if(!u)return;
+ try{
+  var cs=genClassStats(k),form=classFormOf(k);
+  var hpRatio=u.maxHp?u.hp/u.maxHp:1;
+  u.at=cs.at;u.df=cs.df;u.move=cs.move;u.aura=cs.radius;u.auraBonus=cs.aura;
+  u.skillName=cs.skill;u.skillPow=cs.skillPow;u.cdCut=cs.cdCut;
+  u.maxMp=cs.mp;u.mp=Math.min(cs.mp,Math.max(u.mp||0,Math.floor(cs.mp/2)));
+  u.classForm=form;u.title=formTitle(k,form);u.level=(G.roster[k]||{}).level;
+  u.maxHp=10;u.hp=Math.max(1,Math.round(10*hpRatio));
+  if(window.__BODYGUARD)__BODYGUARD.apply(u);
+ }catch(e){}
+}
+function convertTroops(k){
+ var b=B();if(!b)return;
+ var spec=(window.__BIG5&&__BIG5.prep)?__BIG5.prep.spec(k):null;
+ if(!spec||!spec.types.length)return;
+ var troops=b.units.filter(function(u){return u.faction==='player'&&!u.general&&u.genId===k&&!u.dead;});
+ troops.forEach(function(u,i){
+  var t=spec.types[i%spec.types.length];
+  u.type=t;
+  try{var info=troopGradeInfo(t,troopGradeFor(k,'player'));
+   u.name=info.name;u.at=info.at;u.df=info.df;u.move=info.move;
+   u.minR=info.minR;u.maxR=info.maxR;u.maxHp=10;u.hp=Math.min(10,u.hp);
+   u.gradeTier=info.tier;u.gradeBranch=info.branch;u.gradeLabel=info.label;u.gradeShort=info.short;
+   u.sprite=TROOPS[t].sprite+'_p';
+  }catch(e){}
+ });
+ if(G.hires)G.hires[k]=troops.map(function(u){return u.type;});
+ if(G.bodyguard&&spec.types.length)G.bodyguard[k]=spec.types[0];
+}
+function openCamp(){
+ if(!campAvailable()){try{toast(L('Trại chỉ mở giữa các chặng','Camp opens between stages','营地在阶段之间开放'));}catch(e){}return;}
+ campSel=campSel&&G.deploy.indexOf(campSel)>=0?campSel:G.deploy[0];
+ renderCamp();
+}
+function closeCamp(){var el=document.getElementById('superCamp');if(el)el.remove();persist();paintHud();}
+function itemArt(id,size){
+ try{if(window.__QNK&&__QNK.artSpan)return __QNK.artSpan(id,size||46);}catch(e){}
+ try{if(window.EquipIcons&&EquipIcons.iconSpan)return EquipIcons.iconSpan(id,size||46);}catch(e){}
+ var it=ITEMS[id];return '<span style="font-size:26px">'+esc(it?it.icon:'')+'</span>';
+}
+function renderCamp(){
+ var old=document.getElementById('superCamp');if(old)old.remove();
+ var st=state(),k=campSel,r=G.roster[k];
+ var el=document.createElement('div');el.id='superCamp';
+ el.style.cssText='position:fixed;inset:0;z-index:9998;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,14,.66);padding:0;box-sizing:border-box';
+ var gens=G.deploy.map(function(id){
+  var ava='';try{ava=classPortraitStyle(id,portraitFormOfBattle(classFormOf(id)),48);}
+  catch(e){try{ava=portraitStyle(id,48);}catch(e2){}}
+  return '<button data-campgen="'+id+'" aria-label="'+esc(GENS[id].name)+'" style="flex:1;min-width:0;height:54px;min-height:54px;padding:2px;background:'+(id===k?'#33240f':'#1a130e')+';border:2px solid '+(id===k?'#ffd873':'#c8a252')+';border-radius:3px;cursor:pointer">'+
+   '<span style="display:block;width:46px;height:46px;margin:auto;'+ava+'"></span></button>';
+ }).join('');
+ var body='';
+ if(campTab==='troops'){
+  var spec=(window.__BIG5&&__BIG5.prep)?__BIG5.prep.spec(k):{cap:4,types:['bo']};
+  var aliveTroops=B().units.filter(function(u){return u.faction==='player'&&!u.general&&u.genId===k&&!u.dead;}).length;
+  body='<div style="font-size:13px;color:#d8c9a3;margin-bottom:8px">'+
+   esc(GENS[k].name)+' Lv'+r.level+' · '+L('Lính','Troops','兵')+' '+aliveTroops+'/'+spec.cap+
+   ' · '+L('chạm + mua quân, − giải tán','tap + to hire, − to dismiss','点+募兵，−解散')+'</div>'+
+   spec.types.map(function(t){
+    var info=troopGradeInfo(t,troopGradeFor(k,'player'));
+    var n=B().units.filter(function(u){return u.faction==='player'&&!u.general&&u.genId===k&&u.type===t&&!u.dead;}).length;
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 8px;margin-bottom:6px;background:#1a130e;border:1px solid #c8a252;border-radius:3px">'+
+     '<div style="flex:1;min-width:0"><b style="color:#ffe9a8">'+esc(info.name)+'</b>'+
+     '<div style="font-size:12px;color:#cbb98a">⚔'+info.at+' 🛡'+info.df+' · '+info.cost+' '+L('vàng','gold','金')+'</div></div>'+
+     '<button data-campdec="'+t+'" '+(n?'':'disabled')+' style="width:48px;min-height:48px;font-size:20px">−</button>'+
+     '<b style="min-width:22px;text-align:center;color:#ffd873">'+n+'</b>'+
+     '<button data-campinc="'+t+'" '+(aliveTroops>=spec.cap||availGold()<info.cost?'disabled':'')+' style="min-width:86px;min-height:48px">+ '+info.cost+'v</button></div>';
+   }).join('');
+ }else if(campTab==='equip'){
+  var prog=Math.min(7,(st?st.stage:1)+2);
+  var entries=Object.entries(ITEMS).filter(function(e){
+   return e[1].kind==='equip'||e[1].kind==='item';});
+  entries.sort(function(a,b){
+   var la=(window.__FIXES_SHOP&&__FIXES_SHOP.UNLOCK[a[0]])||1;
+   var lb=(window.__FIXES_SHOP&&__FIXES_SHOP.UNLOCK[b[0]])||1;
+   return (la<=prog?0:1)-(lb<=prog?0:1)||la-lb||a[1].price-b[1].price;});
+  body='<div style="font-size:13px;color:#d8c9a3;margin-bottom:8px">'+
+   esc(GENS[k].name)+' Lv'+r.level+' · '+L('đang đeo','wearing','已装备')+': '+
+   esc((r.equip||[]).map(function(id){return ITEMS[id]?ITEMS[id].name:id;}).join(' · ')||'—')+'</div>'+
+   entries.map(function(e){
+    var id=e[0],it=e[1];
+    var lock=((window.__FIXES_SHOP&&__FIXES_SHOP.UNLOCK[id])||1)>prog;
+    var owned=(r.equip||[]).indexOf(id)>=0;
+    var inBag=(G.equipBag||[]).indexOf(id)>=0;
+    var other=null;
+    for(var g2 in G.roster){if(g2!==k&&(G.roster[g2].equip||[]).indexOf(id)>=0){other=g2;break;}}
+    var btn;
+    if(owned)btn='<button data-campuneq="'+id+'" style="min-width:76px;min-height:48px">'+L('Tháo','Remove','卸下')+'</button>';
+    else if(other)btn='<button disabled style="min-width:76px;min-height:48px">'+esc(GENS[other]?GENS[other].name:other)+'</button>';
+    else if(inBag)btn='<button data-campwear="'+id+'" style="min-width:76px;min-height:48px">'+L('Mặc','Equip','装备')+'</button>';
+    else btn='<button data-campbuy="'+id+'" '+(lock||availGold()<it.price?'disabled':'')+' style="min-width:76px;min-height:48px">'+
+     (lock?'🔒 '+L('Chặng','Stage','阶段')+' '+(((window.__FIXES_SHOP.UNLOCK[id]||2)-2)) : L('Mua','Buy','购买')+' '+it.price+'v')+'</button>';
+    return '<div style="display:flex;align-items:center;gap:9px;padding:6px 8px;margin-bottom:6px;background:#1a130e;border:1px solid #c8a252;border-radius:3px;'+(lock?'opacity:.62':'')+'">'+
+     '<span style="flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center">'+itemArt(id,46)+'</span>'+
+     '<div style="flex:1;min-width:0"><b style="color:#ffe9a8;font-size:13.5px">'+esc(it.name)+'</b>'+
+     '<div style="font-size:12px;color:#cbb98a">'+esc(it.desc||'')+(it.kind==='item'?' · ×'+(G.inventory[id]||0):'')+'</div></div>'+btn+'</div>';
+   }).join('');
+ }
+ el.innerHTML='<div style="width:100%;max-width:460px;max-height:92dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,#261c15,#1a130e);border:2px solid #c8a252;border-bottom:none;border-radius:8px 8px 0 0;color:#f7ead0;box-sizing:border-box">'+
+  '<div style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(200,162,82,.5)">'+
+   '<b style="flex:1;font-family:serif;letter-spacing:.05em;color:#ffd873">🏕 '+L('TRẠI · CHẶNG ','CAMP · STAGE ','营地 · 阶段')+(st?st.stage:1)+'/5</b>'+
+   '<span style="border:1px solid #c8a252;color:#ffd873;padding:5px 10px;font-weight:800">'+availGold().toLocaleString('vi-VN')+' '+L('Vàng','Gold','金')+'</span>'+
+   '<button id="superCampClose" style="width:48px;min-height:48px;font-size:17px">✕</button></div>'+
+  '<div style="flex:none;padding:10px 12px 0">'+
+   '<button id="superCampHeal" '+((st&&st.campHealedStage===st.stage)?'disabled':'')+
+   ' style="width:100%;min-height:50px;font-weight:900">✚ '+
+   ((st&&st.campHealedStage===st.stage)
+    ?L('Đã hồi tại trại chặng này','Camp heal used this stage','本阶段营地回复已用')
+    :L('Hồi đầy máu + hồi quân đã gục (miễn phí, 1 lần/chặng)','Full heal + revive fallen (free, once/stage)','全回复+复活阵亡（免费，每阶段1次）'))+'</button>'+
+   '<div style="display:flex;gap:5px;margin:9px 0 7px">'+gens+'</div>'+
+   '<div style="display:flex;gap:6px;margin-bottom:9px">'+
+    '<button data-camptab="troops" style="flex:1;min-height:48px;font-weight:900;'+(campTab==='troops'?'background:#7a1f1a;color:#ffe9a8':'')+'">'+L('Mua lính','Hire troops','募兵')+'</button>'+
+    '<button data-camptab="equip" style="flex:1;min-height:48px;font-weight:900;'+(campTab==='equip'?'background:#7a1f1a;color:#ffe9a8':'')+'">'+L('Quân Nhu Khố','Armory','军需库')+'</button>'+
+   '</div></div>'+
+  '<div id="superCampBody" style="flex:1;min-height:0;overflow-y:auto;padding:0 12px 14px">'+body+'</div></div>';
+ document.body.appendChild(el);
+ var bodyEl=el.querySelector('#superCampBody');
+ var scroll=renderCamp._scroll||0;bodyEl.scrollTop=scroll;
+ function rerender(){renderCamp._scroll=bodyEl.scrollTop;renderCamp();}
+ el.querySelector('#superCampClose').onclick=function(){renderCamp._scroll=0;closeCamp();};
+ el.querySelector('#superCampHeal').onclick=function(){
+  var n=healAtCamp();if(n<0){rerender();return;}try{SFX.coin();}catch(e){}
+  try{toast(L('🏕 Toàn quân đã hồi đầy','🏕 Army fully restored','🏕 全军已回复'));}catch(e){}
+  persist();rerender();};
+ el.querySelectorAll('[data-campgen]').forEach(function(btn){
+  btn.onclick=function(){campSel=btn.dataset.campgen;renderCamp._scroll=0;renderCamp();};});
+ el.querySelectorAll('[data-camptab]').forEach(function(btn){
+  btn.onclick=function(){campTab=btn.dataset.camptab;renderCamp._scroll=0;renderCamp();};});
+ el.querySelectorAll('[data-campinc]').forEach(function(btn){
+  btn.onclick=function(){
+   var t=btn.dataset.campinc,info=troopGradeInfo(t,troopGradeFor(k,'player'));
+   var spec=(window.__BIG5&&__BIG5.prep)?__BIG5.prep.spec(k):{cap:4};
+   var aliveTroops=B().units.filter(function(u){return u.faction==='player'&&!u.general&&u.genId===k&&!u.dead;}).length;
+   if(aliveTroops>=spec.cap||availGold()<info.cost)return;
+   var gu=B().units.find(function(u){return u.faction==='player'&&u.general&&u.genId===k&&!u.dead;});
+   if(!gu){try{toast(L('Tướng đã gục — hồi quân trước','General fallen — revive first','武将阵亡——先复活')); }catch(e){}return;}
+   var pos=freeNear(B(),gu.x,gu.y+1,null);
+   var u=makeTroopUnit(k,'player',t,pos[0],pos[1]);
+   u.maxHp=10;u.hp=10;B().units.push(u);
+   G.hires[k]=G.hires[k]||[];G.hires[k].push(t);
+   try{SFX.coin();}catch(e){}persist();rerender();
+  };});
+ el.querySelectorAll('[data-campdec]').forEach(function(btn){
+  btn.onclick=function(){
+   var t=btn.dataset.campdec;
+   var units=B().units.filter(function(u){return u.faction==='player'&&!u.general&&u.genId===k&&u.type===t&&!u.dead;});
+   if(!units.length)return;
+   var u=units[units.length-1];
+   B().units=B().units.filter(function(x){return x!==u;});
+   var i=(G.hires[k]||[]).lastIndexOf(t);if(i>=0)G.hires[k].splice(i,1);
+   persist();rerender();
+  };});
+ el.querySelectorAll('[data-campbuy]').forEach(function(btn){
+  btn.onclick=function(){
+   var id=btn.dataset.campbuy,it=ITEMS[id];
+   if(!it||availGold()<it.price)return;
+   G.gold-=it.price;
+   if(it.kind==='item'){G.inventory[id]=(G.inventory[id]||0)+1;}
+   else{
+    r.equip=r.equip||[];
+    var t=window.__EQTYPE?__EQTYPE.typeOf(id):null;
+    var dup=t?r.equip.filter(function(x){return window.__EQTYPE&&__EQTYPE.typeOf(x)===t;}):[];
+    dup.forEach(function(oldId){
+     r.equip=r.equip.filter(function(x){return x!==oldId;});
+     G.equipBag=G.equipBag||[];if(G.equipBag.indexOf(oldId)<0)G.equipBag.push(oldId);
+    });
+    r.equip.push(id);refreshGenUnit(k);
+   }
+   try{SFX.coin();}catch(e){}persist();rerender();
+  };});
+ el.querySelectorAll('[data-campwear]').forEach(function(btn){
+  btn.onclick=function(){
+   var id=btn.dataset.campwear;r.equip=r.equip||[];
+   var t=window.__EQTYPE?__EQTYPE.typeOf(id):null;
+   var dup=t?r.equip.filter(function(x){return window.__EQTYPE&&__EQTYPE.typeOf(x)===t;}):[];
+   dup.forEach(function(oldId){
+    r.equip=r.equip.filter(function(x){return x!==oldId;});
+    G.equipBag=G.equipBag||[];if(G.equipBag.indexOf(oldId)<0)G.equipBag.push(oldId);
+   });
+   G.equipBag=(G.equipBag||[]).filter(function(x){return x!==id;});
+   r.equip.push(id);refreshGenUnit(k);persist();rerender();
+  };});
+ el.querySelectorAll('[data-campuneq]').forEach(function(btn){
+  btn.onclick=function(){
+   var id=btn.dataset.campuneq;
+   r.equip=(r.equip||[]).filter(function(x){return x!==id;});
+   G.equipBag=G.equipBag||[];if(G.equipBag.indexOf(id)<0)G.equipBag.push(id);
+   refreshGenUnit(k);persist();rerender();
+  };});
+}
+
+/* ---------- chuyển chức trong map ---------- */
+function pendingClassList(){
+ if(!G||!G.deploy)return[];
+ var out=[];
+ G.deploy.forEach(function(k){
+  var r=G.roster[k],st=G.classState&&G.classState[k];
+  if(!r)return;
+  if(r.level>=10&&!st)out.push({gen:k,tier:1});
+  else if(r.level>=20&&st&&!st.tier2)out.push({gen:k,tier:2});
+ });
+ return out;
+}
+function openClassInMap(){
+ var pend=pendingClassList();
+ if(!pend.length)return;
+ G.pendingClass=pend;
+ try{showRealClass();}catch(e){console.error('super class',e);}
+}
+
+/* ---------- HUD ---------- */
+function paintHud(){
+ var hud=document.getElementById('superHud');
+ var b=(typeof B==='function')?B():null;
+ if(!active||!b||b.prep||b.over||!state()){
+  if(hud)hud.style.display='none';return;
+ }
+ if(!hud){
+  hud=document.createElement('div');hud.id='superHud';
+  hud.style.cssText='position:fixed;left:6px;top:52px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
+  document.body.appendChild(hud);
+ }
+ hud.style.display='flex';
+ var st=state(),stage=st.stage;
+ var obj;
+ if(st.campFor===stage&&st.ambushIdx<0&&stage>1)
+  obj=L('🏕 Qua trại rồi lên chặng ','🏕 Camp, then stage ','🏕 营地后进阶段')+stage+'/5';
+ else if(st.ambushIdx<0)
+  obj=L('Chặng ','Stage ','阶段')+stage+'/5 · '+L('diệt quái, coi chừng phục kích','clear mobs, beware ambush','清剿怪群，提防伏击');
+ else if(st.ambushIdx<3)
+  obj=L('Chặng ','Stage ','阶段')+stage+'/5 · '+facName(st.ambushOrder[st.ambushIdx])+
+   ' '+aliveEnemyGeneralsWave(stage,st.ambushOrder[st.ambushIdx]).length+'/10'+
+   L(' tướng · quái ',' generals · mobs ','将 · 怪')+aliveMob(stage).length;
+ else
+  obj=L('Chặng ','Stage ','阶段')+stage+'/5 · '+L('diệt nốt quái ','finish mobs ','清剿剩余怪')+aliveMob(stage).length;
+ var pend=pendingClassList();
+ var html='<div style="pointer-events:none;background:rgba(26,19,14,.88);border:1px solid #c8a252;border-radius:3px;color:#ffe9a8;padding:5px 9px;font-size:11.5px;font-weight:800;max-width:196px">'+esc(obj)+'</div>';
+ if(campAvailable())
+  html+='<button id="superCampBtn" style="pointer-events:auto;min-height:48px;min-width:150px;font-weight:900;background:linear-gradient(180deg,#7a1f1a,#4a120c);color:#ffe9a8;border:2px solid #ffd873;border-radius:3px">🏕 '+L('Trại · Quân Nhu Khố','Camp · Armory','营地 · 军需库')+'</button>';
+ if(pend.length)
+  html+='<button id="superClassBtn" style="pointer-events:auto;min-height:48px;min-width:150px;font-weight:900;background:linear-gradient(180deg,#7d5c1c,#4a3408);color:#ffe9a8;border:2px solid #ffd873;border-radius:3px">⚜ '+L('Chuyển chức','Class change','转职')+' ('+pend.length+')</button>';
+ if(hud._html!==html){
+  hud._html=html;hud.innerHTML=html;
+  var cb=document.getElementById('superCampBtn');
+  if(cb)cb.onclick=function(){openCamp();};
+  var kb=document.getElementById('superClassBtn');
+  if(kb)kb.onclick=function(){openClassInMap();};
+ }
+}
+
+/* ---------- save riêng / snapshot ---------- */
+var lastSig='';
+function persist(){
+ if(!active||typeof G==='undefined'||!G||!G._super)return;
+ try{
+  var b=G.battle;
+  var sig=[G._super.faction,G.phase,G.gold,(G.deploy||[]).join(','),
+   b?b.turn:0,b?b.phase:'',b&&b.prep?1:0,
+   JSON.stringify(G._super),JSON.stringify(G.hires||{}),
+   JSON.stringify(G.classState||{}),JSON.stringify(G.equipBag||[]),
+   JSON.stringify(G.inventory||{}),
+   JSON.stringify((G.deploy||[]).map(function(k){var r=G.roster[k]||{};
+    return[k,r.level,r.xp,(r.equip||[]).join('+')];})),
+   b?JSON.stringify(b.units.map(function(u){
+    return[u.genId,u.faction,u.x,u.y,u.hp,u.dead?1:0,u.type,
+     u._superWave||0,u._superMob||0];})):''].join('|');
+  if(sig===lastSig)return;lastSig=sig;
+  localStorage.setItem(SAVE_KEY,JSON.stringify({
+   v:1,faction:G._super.faction,phase:G.phase,savedAt:Date.now(),G:G}));
+ }catch(e){}
+}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}lastSig='';}
+function snapshotAll(){
+ var ls={};
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);ls[k]=localStorage.getItem(k);}}catch(e){}
+ return{g:(typeof G!=='undefined'&&G)?JSON.stringify(G):null,ls:ls};
+}
+function restoreAll(snap){
+ if(!snap)return;
+ try{
+  var keys=[];for(var i=0;i<localStorage.length;i++)keys.push(localStorage.key(i));
+  keys.forEach(function(k){
+   if(!(k in snap.ls)&&k!==REC_KEY&&k!==SAVE_KEY)localStorage.removeItem(k);});
+  Object.keys(snap.ls).forEach(function(k){
+   if(k!==REC_KEY&&k!==SAVE_KEY)localStorage.setItem(k,snap.ls[k]);});
+ }catch(e){}
+ try{G=snap.g?JSON.parse(snap.g):null;}catch(e){}
+}
+
+/* ---------- bắt đầu / chơi tiếp / thoát ---------- */
+function makeGame(fac,picks){
+ var roster={},hires={},classState={};
+ Object.keys(GENS).forEach(function(id){
+  roster[id]={level:1,xp:0,totalXp:0,joined:picks.indexOf(id)>=0,equip:[],talent:{}};
+  hires[id]=[];
+ });
+ var others=FAC_ORDER.filter(function(f){return f!==fac;});
+ /* thứ tự phục kích xoay theo phe người chơi cho khác nhau */
+ var rot=hash(fac)%3;
+ var order=others.slice(rot).concat(others.slice(0,rot));
+ return{gold:3000,route:'super',pos:1,chapter:5,difficulty:'normal',
+  hires:hires,battle:null,phase:'prep',villageTaken:false,classBranch:null,
+  classState:classState,roster:roster,deploy:picks.slice(),
+  inventory:{hoixuan:3},flags:{},pendingClass:[],bodyguard:{},equipBag:[],
+  snapshot:null,_super:{faction:fac,picks:picks.slice(),stage:1,ambushIdx:-1,
+   ambushOrder:order,stageCleared:{},stageStartTurn:1,campFor:0,deaths:0,kills:0},
+  _superForms:{},_superEnemyLv:{}};
+}
+function start(fac,picks,opts){
+ if(!chapter){try{toast(L('Chưa dựng được Siêu Thử Thách','Super Challenge is not ready','超级挑战尚未就绪'));}catch(e){}return false;}
+ fac=FACTIONS[fac]?fac:'shu';
+ picks=(picks&&picks.length===8)?picks.slice():FACTIONS[fac].pool.slice(0,8);
+ if(picks.indexOf(FACTIONS[fac].lord)<0)picks[0]=FACTIONS[fac].lord;
+ if(!active)snapshot=snapshotAll();
+ active=true;window.__CHALLENGE_ACTIVE=1;window.__SUPER_ACTIVE=1;
+ closePanel();
+ /* reset cổng + tên chương cho ván mới */
+ try{
+  chapter.map=buildMap();chapter.title=L('Siêu Thử Thách — Chặng 1/5','Super Challenge — Stage 1/5','超级挑战 — 阶段1/5');
+  chapter.obj=L('[Chặng 1/5] Diệt quái + 3 đợt phục kích, mở cổng lên chặng 2!',
+   '[Stage 1/5] Clear the mobs and 3 ambush waves to open the gate!',
+   '【阶段1/5】清剿怪群与3波伏击，打开通往阶段2的大门！');
+  if(typeof ROUTE_LORD==='object')ROUTE_LORD.super=FACTIONS[fac].lord;
+  if(typeof ROUTE_CORE==='object')ROUTE_CORE.super=picks.slice();
+ }catch(e){}
+ G=makeGame(fac,picks);
+ try{ensureRoster();}catch(e){}
+ try{UI.dlg=0;UI.selGen=FACTIONS[fac].lord;}catch(e){}
+ if(!(opts&&opts.continue)){
+  var r=record();r.attempts=(r.attempts||0)+1;saveRecord(r);
+  lastSig='';persist();
+  try{showPrep();}catch(e){console.error('super showPrep',e);return false;}
+  try{toast(L('⚔ Siêu Thử Thách: 8 tướng Lv1 — chạm tướng thuê lính, mua đồ rồi Bắt đầu trận!',
+   '⚔ Super Challenge: 8 Lv1 generals — tap a general to hire troops and gear, then start!',
+   '⚔ 超级挑战：8名1级武将——点武将募兵买装备，然后开战！'));}catch(e){}
+ }
+ paintHud();
+ return true;
+}
+function continueSuper(){
+ var sv=superSave();
+ if(!sv||!sv.G||!sv.G._super)return false;
+ var fac=sv.G._super.faction,picks=sv.G._super.picks;
+ if(!start(fac,picks,{continue:true}))return false;
+ G=sv.G;
+ try{
+  if(typeof ROUTE_LORD==='object')ROUTE_LORD.super=FACTIONS[fac].lord;
+  ensureRoster();
+ }catch(e){}
+ /* khôi phục cổng đã mở theo chặng */
+ try{
+  chapter.map=buildMap();
+  var st=G._super;
+  for(var s=1;s<st.stage;s++)for(var x=18;x<=21;x++){
+   var dy=DIVIDERS[s-1];
+   chapter.map[dy]=chapter.map[dy].substring(0,x)+'r'+chapter.map[dy].substring(x+1);
+  }
+  chapter.title='Siêu Thử Thách — Chặng '+st.stage+'/5';
+ }catch(e){}
+ var b=G.battle;
+ try{
+  if(b&&!b.over){
+   setMapMode(false);
+   /* chủ công đã gục ở ván dở (đóng game ở màn thua): về trại hồi quân */
+   var lord=FACTIONS[fac].lord;
+   var lordUnit=b.units.find(function(u){return u.faction==='player'&&u.general&&u.genId===lord;});
+   if(lordUnit&&lordUnit.dead&&!b.prep){reviveAtCamp(true);}
+   if(b.prep){
+    show('battle');
+    if(window.__p5RenderSheet)__p5RenderSheet();
+   }else{
+    b.phase='player';
+    b.units.forEach(function(u){if(u.faction==='player'){u.acted=false;u.moved=false;}});
+    show('battle');updateTop();panelIdle();
+   }
+   try{drawMap();}catch(e){}
+  }else{
+   showPrep();
+  }
+ }catch(e){console.error('super continue',e);}
+ try{toast(L('⚔ Chơi tiếp Siêu Thử Thách — chặng ','⚔ Resuming Super Challenge — stage ','⚔ 继续超级挑战——阶段')+
+  G._super.stage+'/5');}catch(e){}
+ lastSig='';persist();paintHud();
+ return true;
+}
+function reviveAtCamp(silent){
+ var st=state(),b=B();if(!st||!b)return;
+ st.deaths=(st.deaths||0)+1;
+ var camp=CAMPS[Math.max(0,st.stage-1)];
+ b.over=false;b.phase='player';
+ b.units.forEach(function(u){
+  if(u.faction!=='player')return;
+  u.dead=false;u.hp=u.maxHp;u.acted=false;u.moved=false;
+  if(u.general&&u.maxMp!==undefined)u.mp=u.maxMp;
+  var pos=freeNear(b,camp[0],camp[1]+2,null);
+  u.x=pos[0];u.y=pos[1];u.rx=u.x;u.ry=u.y;
+ });
+ /* địch phục kích của chặng hiện tại giữ nguyên — vẫn phải đánh qua */
+ try{UI.lock=false;UI.turnBusy=false;UI.selected=null;UI.moveTiles=null;UI.targets=null;UI.mode=null;}catch(e){}
+ if(!silent){
+  banner(L('RÚT VỀ TRẠI','RETREAT TO CAMP','退回营地'),
+   L('Toàn quân hồi phục tại trại chặng ','Army restored at stage ','全军在阶段')+st.stage,
+   L('Giữ nguyên Lv/EXP/vàng/đồ. Địch phục kích vẫn chờ phía trước — đánh tiếp!',
+     'Levels/EXP/gold/gear kept. The ambush still waits ahead — fight on!',
+     '保留等级/经验/金/装备。伏兵仍在前方——继续战斗！'),'#ffd873');
+ }
+ persist();paintHud();
+}
+function exit(){
+ if(!active)return;
+ persist();
+ active=false;window.__CHALLENGE_ACTIVE=0;window.__SUPER_ACTIVE=0;
+ var snap=snapshot;snapshot=null;
+ restoreAll(snap);
+ try{UI.lock=false;UI.turnBusy=false;UI.selected=null;UI.moveTiles=null;UI.targets=null;UI.forecast=null;UI.mode=null;}catch(e){}
+ try{var m=document.getElementById('fsMenu');if(m)m.classList.remove('on');}catch(e){}
+ var hud=document.getElementById('superHud');if(hud)hud.style.display='none';
+ closeCampEl();
+ try{if(typeof initTitle==='function')initTitle();}catch(e){}
+ try{show('title');}catch(e){}
+ try{toast(L('🏯 Đã về màn chính — ván Siêu Thử Thách đã lưu riêng',
+  '🏯 Back to title — Super Challenge run saved separately',
+  '🏯 已回主菜单——超级挑战已单独存档'));}catch(e){}
+}
+function closeCampEl(){var el=document.getElementById('superCamp');if(el)el.remove();}
+
+/* ---------- màn chọn phe + 8 tướng ---------- */
+function roleLabel(id){
+ var role=(GENS[id]&&GENS[id].role)||'';
+ var map={lord:['Chủ công','Lord','主公'],cmd:['Thống soái','Commander','统帅'],
+  war:['Mãnh tướng','Warrior','猛将'],cav:['Kỵ binh','Cavalry','骑兵'],
+  arc:['Cung thủ','Archer','弓手'],str:['Mưu sĩ','Strategist','谋士'],
+  navy:['Thủy quân','Navy','水军']};
+ var FALLBACK={liubei:'lord',guanyu:'war',zhangfei:'war',zhaoyun:'cav',
+  zhugeliang:'str',chuthuong:'war',huangzhong:'arc',ganning:'navy',chudu:'str'};
+ if(!role&&FALLBACK[id])role=FALLBACK[id];
+ var a=map[role];return a?L(a[0],a[1],a[2]):L('Tướng','General','武将');
+}
+function defaultPicks(fac){return FACTIONS[fac].pool.slice(0,8);}
+function closePanel(){if(panel){panel.classList.remove('on');panel.style.display='none';}}
+function openPanel(){
+ if(!selPicks)selPicks=defaultPicks(selFaction);
+ if(!panel){
+  panel=document.createElement('div');panel.id='superPanel';
+  panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(4,6,14,.74);padding:10px;box-sizing:border-box;touch-action:manipulation';
+  document.body.appendChild(panel);
+  panel.addEventListener('click',function(e){if(e.target===panel)closePanel();});
+ }
+ renderPanel();
+ panel.style.display='flex';panel.classList.add('on');
+}
+function renderPanel(){
+ if(!panel)return;
+ var fac=selFaction,lord=FACTIONS[fac].lord;
+ var sv=superSave(),rec=record();
+ var facBtns=FAC_ORDER.map(function(f){
+  return '<button data-superfac="'+f+'" style="flex:1;min-height:52px;font-weight:900;font-size:14px;border:2px solid '+
+   (f===fac?'#ffd873':'#c8a252')+';background:'+(f===fac?FACTIONS[f].color:'#1a130e')+
+   ';color:#fff5da;border-radius:3px;cursor:pointer">'+esc(facName(f))+'</button>';
+ }).join('');
+ var grid=FACTIONS[fac].pool.map(function(id){
+  var on=selPicks.indexOf(id)>=0,isLord=id===lord;
+  var ava='';try{ava=portraitStyle(id,44);}catch(e){}
+  return '<button data-superpick="'+id+'" style="display:flex;align-items:center;gap:7px;min-height:56px;min-width:0;width:100%;box-sizing:border-box;padding:5px 7px;text-align:left;cursor:pointer;border-radius:3px;'+
+   'border:2px solid '+(on?'#ffd873':'rgba(200,162,82,.45)')+';background:'+(on?'#3a2a10':'#1a130e')+';color:#f7ead0;'+(isLord?'box-shadow:inset 0 0 0 1px #ffd873':'')+'">'+
+   '<span style="flex:none;width:44px;height:44px;border-radius:2px;'+ava+'"></span>'+
+   '<span style="flex:1;min-width:0;overflow:hidden"><b style="font-size:13px;line-height:1.15;color:#ffe9a8">'+esc(GENS[id]?GENS[id].name:id)+'</b>'+
+   '<span style="display:block;font-size:11.5px;line-height:1.2;color:#cbb98a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(roleLabel(id))+(isLord?' · '+L('bắt buộc','required','必选'):'')+'</span></span>'+
+   '<b style="font-size:17px;color:'+(on?'#ffd873':'#6b5a3a')+'">'+(on?'✓':'○')+'</b></button>';
+ }).join('');
+ var contHtml='';
+ if(sv&&sv.G&&sv.G._super){
+  var g=sv.G,st=g._super;
+  var lv=g.deploy&&g.deploy.length?Math.round(g.deploy.reduce(function(a,k){
+   return a+(((g.roster||{})[k]||{}).level||1);},0)/g.deploy.length):1;
+  contHtml='<div style="border:1.5px solid #ffd873;border-radius:3px;padding:10px;margin-bottom:10px;background:rgba(90,60,10,.35)">'+
+   '<div style="font-weight:900;color:#ffe9a8;text-align:center">'+
+   L('Ván đang dở','Run in progress','进行中的对局')+' · '+esc(facName(st.faction))+
+   ' · '+L('Chặng','Stage','阶段')+' '+st.stage+'/5 · Lv~'+lv+
+   (g.battle?' · '+L('Lượt','Turn','回合')+' '+g.battle.turn:'')+'</div>'+
+   '<div style="display:flex;gap:8px;margin-top:9px">'+
+   '<button id="superContinue" class="btn primary" style="flex:1;min-height:52px;font-weight:900">▶ '+L('CHƠI TIẾP','CONTINUE','继续')+'</button>'+
+   '<button id="superDelete" class="btn" style="min-width:96px;min-height:52px">'+L('Xóa ván','Delete','删除')+'</button></div></div>';
+ }
+ panel.innerHTML='<div style="width:100%;max-width:460px;max-height:94dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,#261c15,#1a130e);border:2px solid #c8a252;border-radius:6px;padding:14px 14px 10px;box-sizing:border-box;color:#f7ead0">'+
+  '<h3 style="margin:0 0 4px;color:#ffd873;font-size:21px;text-align:center;font-family:serif;letter-spacing:.04em">⚔ '+L('SIÊU THỬ THÁCH','SUPER CHALLENGE','超级挑战')+'</h3>'+
+  '<p style="margin:0 0 10px;text-align:center;font-size:12.5px;color:#d8c9a3;line-height:1.45">'+
+  L('Chọn 1 phe, đúng 8 tướng (chủ công bắt buộc), Lv1 → Lv30 qua 5 chặng. Mỗi chặng 3 phe còn lại phục kích lần lượt, mỗi phe 10 tướng đổi dạng mỗi lần ra.',
+    'Pick 1 faction and exactly 8 generals (lord required), Lv1 → Lv30 over 5 stages. Each stage the other 3 factions ambush in turn, 10 generals each, changing form every appearance.',
+    '选1方、恰好8将（主公必选），1级→30级纵贯5阶段。每阶段另3方依次伏击，每方10将，每次登场变换形态。')+
+  ((rec.wins||rec.bestTurns)?'<br>'+L('Đã thắng','Wins','已胜')+': <b>'+(rec.wins||0)+'</b>'+
+   (rec.bestTurns?' · '+L('Kỷ lục','Best','最佳')+': <b>'+rec.bestTurns+' '+L('lượt','turns','回合')+'</b>':''):'')+'</p>'+
+  contHtml+
+  '<div style="display:flex;gap:6px;margin-bottom:10px;flex:none">'+facBtns+'</div>'+
+  '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;overflow-y:auto;overflow-x:hidden;min-height:0;padding-right:2px">'+grid+'</div>'+
+  '<div style="flex:none;border-top:1px solid rgba(200,162,82,.5);margin-top:10px;padding-top:2px">'+
+  '<button id="superStart" class="btn primary" style="width:100%;margin-top:12px;min-height:56px;font-size:17px;font-weight:900" '+
+   (selPicks.length!==8?'disabled':'')+'>'+
+   (confirmNew?L('⚠ Ván cũ sẽ bị thay — bấm nữa để bắt đầu','⚠ Old run will be replaced — tap again','⚠ 旧对局将被替换——再点一次')
+    :L('XUẤT QUÂN','MARCH OUT','出征')+' · '+selPicks.length+'/8')+'</button>'+
+  (selPicks.length!==8?'<div style="text-align:center;color:#ffb59a;font-size:12.5px;margin-top:6px">'+
+   L('Cần đúng 8 tướng mới xuất quân được','Exactly 8 generals required','需要恰好8将才能出征')+'</div>':'')+
+  '<button id="superClose" class="btn" style="width:100%;margin-top:8px;min-height:48px">✕ '+L('Đóng','Close','关闭')+'</button></div></div>';
+ panel.querySelectorAll('[data-superfac]').forEach(function(btn){
+  btn.onclick=function(){
+   selFaction=btn.dataset.superfac;selPicks=defaultPicks(selFaction);confirmNew=false;
+   try{SFX.tap();}catch(e){}renderPanel();};
+ });
+ panel.querySelectorAll('[data-superpick]').forEach(function(btn){
+  btn.onclick=function(){
+   var id=btn.dataset.superpick;confirmNew=false;
+   if(id===lord){try{toast(L('Chủ công bắt buộc ra trận','The lord must deploy','主公必须出战'));}catch(e){}return;}
+   var i=selPicks.indexOf(id);
+   if(i>=0)selPicks.splice(i,1);
+   else{
+    if(selPicks.length>=8){try{toast(L('Đã đủ 8 tướng — bỏ một tướng trước','Already 8 — remove one first','已满8将——先移除一名'));}catch(e){}return;}
+    selPicks.push(id);
+   }
+   /* chủ công luôn đứng đầu đội */
+   selPicks.sort(function(a,b){return (a===lord?-1:0)-(b===lord?-1:0);});
+   try{SFX.tap();}catch(e){}renderPanel();};
+ });
+ var sc=panel.querySelector('#superContinue');
+ if(sc)sc.onclick=function(){continueSuper();};
+ var sd=panel.querySelector('#superDelete');
+ if(sd)sd.onclick=function(){clearSave();confirmNew=false;renderPanel();
+  try{toast(L('Đã xóa ván Siêu Thử Thách','Deleted the Super Challenge run','已删除超级挑战存档'));}catch(e){}};
+ panel.querySelector('#superStart').onclick=function(){
+  if(selPicks.length!==8)return;
+  if(superSave()&&!confirmNew){confirmNew=true;renderPanel();return;}
+  confirmNew=false;clearSave();
+  start(selFaction,selPicks.slice());
+ };
+ panel.querySelector('#superClose').onclick=function(){closePanel();};
+}
+
+/* ---------- hooks vào engine ---------- */
+try{ /* save() trong Siêu Thử Thách -> save riêng */
+ if(typeof save==='function'&&!save._super){
+  var _save=save;
+  var wrappedSave=function(){if(active){persist();return;}return _save.apply(this,arguments);};
+  wrappedSave._super=1;save=wrappedSave;
+ }
+}catch(e){}
+try{ /* chuẩn bị: đúng 8 tướng mới bắt đầu */
+ document.addEventListener('click',function(ev){
+  var t=ev.target&&ev.target.closest?ev.target.closest('#p5Start'):null;
+  if(!t||!active||typeof G==='undefined'||!G||!G.battle||!G.battle.prep)return;
+  if(!G.deploy||G.deploy.length!==8){
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   try{toast(L('Siêu Thử Thách cần đúng 8 tướng ra trận','Super Challenge needs exactly 8 generals','超级挑战需要恰好8将')+
+    ' ('+(G.deploy?G.deploy.length:0)+'/8)');}catch(e){}
+  }
+ },true);
+}catch(e){}
+try{ /* vào trận: spawn quái chặng 1 + trạng thái */
+ if(typeof startBattle==='function'&&!startBattle._super){
+  var _sb=startBattle;
+  var wrappedSb=function(){
+   var r=_sb.apply(this,arguments);
+   try{
+    if(active&&typeof G!=='undefined'&&G&&G._super&&G.battle&&!G.battle._superSpawned){
+     G.battle._superSpawned=1;
+     spawnMob(1);
+     try{toast(L('🗺 Map 5 chặng — kéo xem map, diệt quái chặng 1, coi chừng phục kích!',
+      '🗺 5-stage map — clear stage 1 mobs, beware the ambush!',
+      '🗺 5阶段地图——清剿阶段1怪群，提防伏击！'));}catch(e){}
+    }
+   }catch(e){console.error('super startBattle',e);}
+   return r;
+  };
+  wrappedSb._super=1;startBattle=wrappedSb;
+ }
+}catch(e){}
+try{ /* EXP: tướng ra đòn nhận nhiều, đồng đội chia sẻ — cân để trọn map vừa Lv30 */
+ if(typeof grantXp==='function'&&!grantXp._super){
+  var _gx=grantXp,_sharing=false;
+  var wrappedGx=function(gen,amt){
+   if(active&&state()&&!_sharing&&G.deploy&&G.deploy.indexOf(gen)>=0){
+    var bonus=state()._bonusXp;
+    var r=_gx.call(this,gen,Math.round(amt*(bonus?1:1.0)));
+    if(!bonus&&amt>0){
+     _sharing=true;
+     try{G.deploy.forEach(function(k){
+      if(k!==gen)_gx.call(null,k,Math.max(1,Math.round(amt*0.12)));
+     });}catch(e){}
+     _sharing=false;
+    }
+    paintHud();persist();
+    return r;
+   }
+   return _gx.apply(this,arguments);
+  };
+  wrappedGx._super=1;grantXp=wrappedGx;
+ }
+}catch(e){}
+try{ /* vàng rơi khi hạ địch */
+ if(typeof dealDamage==='function'&&!dealDamage._super){
+  var _dd=dealDamage;
+  var wrappedDd=function(u,dmg){
+   var wasDead=u?u.dead:true;
+   var r=_dd.apply(this,arguments);
+   try{
+    if(active&&state()&&u&&!wasDead&&u.dead&&u.faction==='enemy'){
+     var stage=state().stage;
+     var gold=u.general?(40+stage*15):(8+stage*3);
+     G.gold=(G.gold||0)+gold;state().kills=(state().kills||0)+1;
+     if(u.general&&typeof addFloat==='function')addFloat(u.x,u.y,'+'+gold+'v','#ffd873');
+    }
+   }catch(e){}
+   return r;
+  };
+  wrappedDd._super=1;dealDamage=wrappedDd;
+ }
+}catch(e){}
+try{ /* đông quân: kiểm ô sprite bằng ảnh thu nhỏ, không quét toàn ô mỗi khung */
+ if(window.__cellHasBody&&!window.__cellHasBody._super){
+  var _chb=window.__cellHasBody;
+  var _tiny=document.createElement('canvas');_tiny.width=8;_tiny.height=8;
+  var wrappedChb=function(cv){
+   if(!active)return _chb(cv);
+   return true; /* đông quân: không đọc pixel, sprite thật đã nạp theo atlas */
+  };
+  wrappedChb._super=1;window.__cellHasBody=wrappedChb;
+ }
+}catch(e){}
+try{ /* ô sprite trống: nhớ tạm vài giây, không quét pixel lại mỗi khung */
+ if(typeof sanitizeAndMeasure==='function'&&!sanitizeAndMeasure._super){
+  var _sam=sanitizeAndMeasure,_nullCells={};
+  var wrappedSam=function(img,sx,sy,sw,sh,cacheKey){
+   if(active){
+    var k=cacheKey+'|'+sx+','+sy+','+sw+'x'+sh;
+    var now=Date.now();
+    if(_nullCells[k]&&now-_nullCells[k]<4000)return null;
+    var r=_sam.apply(this,arguments);
+    if(!r)_nullCells[k]=now;else delete _nullCells[k];
+    return r;
+   }
+   return _sam.apply(this,arguments);
+  };
+  wrappedSam._super=1;sanitizeAndMeasure=wrappedSam;
+ }
+}catch(e){}
+try{ /* ô sprite trống ở lớp nhuộm/viền: nhớ tạm, không dựng lại mỗi khung */
+ ['gradedCell','silhouetteCell'].forEach(function(name){
+  var fn=window[name]||eval('typeof '+name+"!=='undefined'?"+name+':null');
+  if(!fn||fn._superNull)return;
+  var nulls={};
+  var wrapped=function(img,sx,sy,sw,sh){
+   if(active){
+    var k=(img?(img.src?img.src.length:0):0)+'|'+sx+','+sy+','+sw+'x'+sh+'|'+
+     Array.prototype.slice.call(arguments,5).join(',');
+    var now=Date.now();
+    if(nulls[k]&&now-nulls[k]<4000)return null;
+    var r=fn.apply(this,arguments);
+    if(!r)nulls[k]=now;else delete nulls[k];
+    return r;
+   }
+   return fn.apply(this,arguments);
+  };
+  wrapped._superNull=1;
+  try{eval(name+'=wrapped');}catch(e){window[name]=wrapped;}
+ });
+}catch(e){}
+try{ /* đông quân: không xóa đệm sprite liên tục vì vài ô trống */
+ if(window.__spriteRetry&&!window.__spriteRetry._super){
+  var _sr=window.__spriteRetry;
+  var wrappedSr=function(img){if(active)return;return _sr(img);};
+  wrappedSr._super=1;window.__spriteRetry=wrappedSr;
+ }
+}catch(e){}
+/* AI gọn cho lính/quái đông quân: tới gần + đánh, tướng giữ AI đầy đủ */
+var _fastDrawCount=0;
+function fastAttack(u,t){
+ try{
+  var f=forecast(u,t);
+  try{rollForecast(f);}catch(e){}
+  dealDamage(t,f.dmg);
+  try{applySplash(u,t,f.dmg);applyStun(u,t);}catch(e){}
+  try{addFloat(t.x,t.y,'-'+f.dmg,u.faction==='player'?'#ffd873':'#ffb03a');}catch(e){}
+  if(f.counter>0&&!t.dead&&!u.dead){
+   dealDamage(u,f.counter);
+   try{applySplash(t,u,f.counter);applyStun(t,u);}catch(e){}
+   try{addFloat(u.x,u.y,'-'+f.counter,'#ff9a7a');}catch(e){}
+  }
+  if(u.faction==='player'&&typeof grantXp==='function'){
+   grantXp(u.genId,t.dead?(t.general?35:16):8);
+  }
+ }catch(e){}
+}
+async function aiActFast(u){
+ try{
+  var foes=B().units.filter(function(e){return !e.dead&&e.faction!==u.faction;});
+  if(!foes.length){u.acted=true;return;}
+  foes.sort(function(a,b){
+   return (Math.abs(a.x-u.x)+Math.abs(a.y-u.y))-(Math.abs(b.x-u.x)+Math.abs(b.y-u.y));});
+  var foe=foes[0];
+  if(u.general&&u.cd<=0&&typeof castSkill==='function'){
+   var inSkill=foes.filter(function(e){
+    return Math.abs(e.x-u.x)+Math.abs(e.y-u.y)<=2;})
+    .sort(function(a,b){return a.hp-b.hp;});
+   if(inSkill.length&&(inSkill[0].hp<=7||u.hp<=7||(u.mp||0)>=(u.maxMp||8))){
+    await castSkill(u,inSkill[0]);
+    if(u.acted)return;
+   }
+  }
+  var reach=reachable(u),best=null,bs=1e18;
+  for(var k in reach){
+   var n=reach[k];
+   var d=Math.abs(n.x-foe.x)+Math.abs(n.y-foe.y);
+   var inR=(d>=(u.minR||1)&&d<=(u.maxR||1))?0:1000;
+   var score=inR+d*10+Math.abs(n.x-u.x)+Math.abs(n.y-u.y);
+   if(score<bs){bs=score;best=n;}
+  }
+  if(best&&(best.x!==u.x||best.y!==u.y)){
+   u.x=best.x;u.y=best.y;u.rx=u.x;u.ry=u.y;
+  }
+  var targets=foes.filter(function(e){return !e.dead&&
+   Math.abs(e.x-u.x)+Math.abs(e.y-u.y)>=(u.minR||1)&&
+   Math.abs(e.x-u.x)+Math.abs(e.y-u.y)<=(u.maxR||1);});
+  if(targets.length){
+   targets.sort(function(a,b){return (a.general?1:0)-(b.general?1:0)||a.hp-b.hp;});
+   fastAttack(u,targets[0]);
+  }
+  u.acted=true;
+  if(++_fastDrawCount%6===0){try{drawMap();}catch(e){}}
+  await new Promise(function(r){setTimeout(r,25);});
+ }catch(e){u.acted=true;}
+}
+try{ /* lính ta thế trận tự đánh gọn trong map đông quân */
+ if(typeof resolveStances==='function'&&!resolveStances._super){
+  var _rs=resolveStances;
+  var wrappedRs=async function(){
+   if(!active)return _rs.apply(this,arguments);
+   var troops=B().units.filter(function(u){
+    return u.faction==='player'&&!u.general&&!u.dead&&!u.acted;});
+   for(var i=0;i<troops.length;i++){
+    var u=troops[i];
+    if(u.dead||B().over)continue;
+    if(u.stance==='defend'){u.defUp=2;u.acted=true;continue;}
+    if(u.stance!=='battle')continue;
+    await aiActFast(u);
+    var end=checkEnd();if(end){finishBattle(end);return true;}
+   }
+   try{drawMap();}catch(e){}
+   return false;
+  };
+  wrappedRs._super=1;resolveStances=wrappedRs;
+ }
+}catch(e){}
+try{ /* địch xa/ngủ: bỏ qua ngay, không kẹt lượt đông quân */
+ if(typeof aiAct==='function'&&!aiAct._super){
+  var _ai=aiAct;
+  var wrappedAi=async function(u){
+   if(active&&u&&u.faction==='enemy'){
+    var b=B();
+    if(u._superDormant){u.acted=true;return;}
+    var near=b&&b.units.some(function(p){return p.faction==='player'&&!p.dead&&
+     Math.abs(p.x-u.x)+Math.abs(p.y-u.y)<=16;});
+    if(!near){u.acted=true;return;}
+    return aiActFast(u);
+   }
+   return _ai.apply(this,arguments);
+  };
+  wrappedAi._super=1;aiAct=wrappedAi;
+ }
+}catch(e){}
+try{ /* địch đi nhanh trong map đông quân */
+ if(typeof animateMove==='function'&&!animateMove._super){
+  var _am=animateMove;
+  var wrappedAm=async function(u,path){
+   if(active&&u&&(u.faction==='enemy'||!u.general)&&path&&path.length>1){
+    /* đông quân: địch tới vị trí ngay + nhịp ngắn, không diễn từng ô */
+    var last=path[path.length-1];
+    u.x=last.x;u.y=last.y;u.rx=u.x;u.ry=u.y;u.moving=false;
+    try{if(typeof drawMap==='function')drawMap();}catch(e){}
+    await new Promise(function(r){setTimeout(r,u.general?70:35);});
+    return;
+   }
+   return _am.apply(this,arguments);
+  };
+  wrappedAm._super=1;animateMove=wrappedAm;
+ }
+}catch(e){}
+try{ /* địch đông quân: đòn thường kết quả ngay, chữ sát thương rõ */
+ if(typeof playDuel==='function'&&!playDuel._super){
+  var _pd=playDuel;
+  var wrappedPd=async function(att,def,f,skillName,skillOpts){
+   if(active&&att&&(att.faction==='enemy'||!att.general)&&def&&f){
+    try{rollForecast(f);}catch(e){}
+    if(skillOpts){skillOpts.apply();return;}
+    if(typeof dealDamage==='function'){
+     dealDamage(def,f.dmg);
+     try{applySplash(att,def,f.dmg);applyStun(att,def);}catch(e){}
+     try{addFloat(def.x,def.y,(f.crit?'CHÍ MẠNG -':f.weak?'đòn yếu -':'-')+f.dmg,
+      f.crit?'#ffd873':'#ffb03a');}catch(e){}
+     if(f.counter>0&&!def.dead){
+      dealDamage(att,f.counter);
+      try{applySplash(def,att,f.counter);applyStun(def,att);}catch(e){}
+      try{addFloat(att.x,att.y,'-'+f.counter,'#ff9a7a');}catch(e){}
+     }
+     try{if(typeof drawMap==='function')drawMap();}catch(e){}
+     await new Promise(function(r){setTimeout(r,60);});
+     return;
+    }
+   }
+   return _pd.apply(this,arguments);
+  };
+  wrappedPd._super=1;playDuel=wrappedPd;
+ }
+}catch(e){}
+try{ /* lượt địch gọn nhịp: rút ngắn các sleep chờ trong lượt địch */
+ if(typeof enemyTurn==='function'&&!enemyTurn._super){
+  var _et=enemyTurn;
+  var wrappedEt=async function(){
+   if(!active)return _et.apply(this,arguments);
+   var origST=window.setTimeout;
+   var origDuel=(typeof duelAnimOn!=='undefined')?duelAnimOn:true;
+   try{duelAnimOn=false;}catch(e){} /* địch đông: đánh nhanh, chữ sát thương vẫn hiện */
+   window.setTimeout=function(fn,ms){
+    var args=Array.prototype.slice.call(arguments,2);
+    return origST.apply(window,[fn,Math.min(ms||0,70)].concat(args));
+   };
+   try{return await _et.apply(this,arguments);}
+   finally{window.setTimeout=origST;try{duelAnimOn=origDuel;}catch(e){}
+    tick();persist();paintHud();}
+  };
+  wrappedEt._super=1;enemyTurn=wrappedEt;
+ }
+}catch(e){}
+try{ /* điều kiện thắng/thua riêng + tick tiến trình */
+ if(typeof checkEnd==='function'&&!checkEnd._super){
+  var _ce=checkEnd;
+  var wrappedCe=function(){
+   if(active&&state()){
+    var b=B();if(!b||b.over||b.test||b.prep)return null;
+    tick();
+    var lord=FACTIONS[state().faction].lord;
+    var lordAlive=b.units.some(function(u){return u.faction==='player'&&u.general&&
+     u.genId===lord&&!u.dead;});
+    if(!lordAlive)return 'lose';
+    if(state().stageCleared[5])return 'win';
+    return null;
+   }
+   return _ce.apply(this,arguments);
+  };
+  wrappedCe._super=1;checkEnd=wrappedCe;
+ }
+}catch(e){}
+try{ /* màn kết quả riêng */
+ if(typeof finishBattle==='function'&&!finishBattle._super){
+  var _fb=finishBattle;
+  var wrappedFb=function(result){
+   if(!active||!state())return _fb.apply(this,arguments);
+   var b=B();if(!b||b.over)return;
+   b.over=true;
+   try{if(typeof stopLoop==='function')stopLoop();}catch(e){}
+   var st=state(),win=result==='win';
+   var xpLines=G.deploy.map(function(k){
+    return GENS[k].name+' Lv'+G.roster[k].level;}).join(' · ');
+   if(win){
+    var rec=record();rec.wins=(rec.wins||0)+1;
+    if(!rec.bestTurns||b.turn<rec.bestTurns)rec.bestTurns=b.turn;
+    saveRecord(rec);clearSave();
+    $('resultEmoji').textContent='🏆';
+    $('resultTitle').textContent=L('SIÊU THỬ THÁCH HOÀN THÀNH!','SUPER CHALLENGE COMPLETE!','超级挑战完成！');
+    $('resultText').textContent=L(
+     '8 tướng '+facName(st.faction)+' đi trọn 5 chặng, hạ 150 tướng phục kích của 3 phe còn lại!',
+     'Your 8 '+facName(st.faction)+' generals conquered all 5 stages and defeated 150 ambush generals!',
+     facName(st.faction)+'8将纵贯5阶段，击败150名伏击武将！');
+    $('resultStats').innerHTML=
+     L('Số lượt','Turns','回合')+': <b>'+b.turn+'</b> · '+
+     L('Hạ địch','Kills','击杀')+': <b>'+(st.kills||0)+'</b> · '+
+     L('Về trại','Camp retreats','回营')+': <b>'+(st.deaths||0)+'</b><br>'+
+     L('Đội hình','Team','队伍')+': '+esc(xpLines);
+    $('btnResultNext').style.display='';$('btnResultRetry').style.display='';
+    $('btnResultNext').textContent=L('Chơi lại phe khác','Play another faction','换一方再战');
+    $('btnResultRetry').textContent=L('Về màn chính','Back to title','回主菜单');
+    $('btnResultNext').onclick=function(){var f=st.faction;exit();selFaction=f;selPicks=defaultPicks(f);openPanel();};
+    $('btnResultRetry').onclick=function(){exit();};
+    try{SFX.win();}catch(e){}
+   }else{
+    $('resultEmoji').textContent='💀';
+    $('resultTitle').textContent=L('Chủ công đã gục…','Your lord has fallen…','主公倒下了……');
+    $('resultText').textContent=L(
+     'Quân ta rút về trại chặng '+st.stage+' hồi quân. Giữ nguyên Lv/EXP/vàng/trang bị — địch phục kích vẫn chờ phía trước.',
+     'Your army retreats to the stage '+st.stage+' camp. Levels/EXP/gold/gear kept — the ambush still waits ahead.',
+     '我军退回阶段'+st.stage+'营地。保留等级/经验/金/装备——伏兵仍在前方。');
+    $('resultStats').innerHTML=
+     L('Chặng','Stage','阶段')+': <b>'+st.stage+'/5</b> · '+
+     L('Số lượt','Turns','回合')+': <b>'+b.turn+'</b><br>'+esc(xpLines);
+    $('btnResultNext').style.display='';$('btnResultRetry').style.display='';
+    $('btnResultNext').textContent='🏕 '+L('Về trại đánh tiếp','Return to camp & fight on','回营再战');
+    $('btnResultRetry').textContent=L('Về màn chính (đã lưu)','Back to title (saved)','回主菜单（已存档）');
+    $('btnResultNext').onclick=function(){
+     reviveAtCamp(false);
+     try{show('battle');updateTop();panelIdle();drawMap();}catch(e){}
+     paintHud();
+    };
+    $('btnResultRetry').onclick=function(){exit();};
+    persist();
+    try{SFX.lose();}catch(e){}
+   }
+   var t1=$('btnResultTestReplay'),t2=$('btnResultTestExit');
+   if(t1)t1.style.display='none';if(t2)t2.style.display='none';
+   var hud=document.getElementById('superHud');if(hud)hud.style.display='none';
+   try{show('result');}catch(e){}
+  };
+  wrappedFb._super=1;finishBattle=wrappedFb;
+ }
+}catch(e){}
+try{ /* sau chuyển chức trong map: về trận, cập nhật tướng + lính */
+ if(typeof nextAfterResult==='function'&&!nextAfterResult._super){
+  var _nar=nextAfterResult;
+  var wrappedNar=function(){
+   if(active&&state()){
+    var pend=pendingClassList();
+    G.deploy.forEach(function(k){refreshGenUnit(k);convertTroops(k);});
+    if(pend.length){G.pendingClass=pend;try{showRealClass();}catch(e){}return;}
+    try{show('battle');updateTop();panelIdle();drawMap();}catch(e){}
+    persist();paintHud();return;
+   }
+   return _nar.apply(this,arguments);
+  };
+  wrappedNar._super=1;nextAfterResult=wrappedNar;
+ }
+}catch(e){}
+try{ /* tiêu đề trận đúng Siêu Thử Thách */
+ if(typeof updateTop==='function'&&!updateTop._super){
+  var _ut=updateTop;
+  var wrappedUt=function(){
+   var r=_ut.apply(this,arguments);
+   try{
+    if(active&&state()&&typeof B==='function'&&B()){
+     var el=document.getElementById('battleTitle');
+     if(el)el.textContent=L('Siêu Thử Thách','Super Challenge','超级挑战')+
+      ' '+state().stage+'/5 · '+L('Lượt','Turn','回合')+' '+B().turn;
+    }
+   }catch(e){}
+   return r;
+  };
+  wrappedUt._super=1;updateTop=wrappedUt;
+ }
+}catch(e){}
+try{ /* ULT địch đúng dạng của đợt phục kích hiện tại */
+ if(window.__FORM_ULT&&!__FORM_ULT._super){
+  var _ef=__FORM_ULT.enemyForm;
+  __FORM_ULT.enemyForm=function(gen){
+   if(active&&typeof G!=='undefined'&&G&&G._superForms&&G._superForms[gen]&&
+      G._superForms[gen].length===2)return G._superForms[gen];
+   return _ef(gen);
+  };
+  __FORM_ULT._super=1;
+ }
+}catch(e){}
+try{ /* cấp địch hiển thị/bậc lính đúng đợt */
+ if(window.__TALENT&&__TALENT.enemyLevel&&!__TALENT.enemyLevel._super){
+  var _el=__TALENT.enemyLevel;
+  var wrappedEl=function(gen){
+   if(active&&typeof G!=='undefined'&&G&&G._superEnemyLv&&G._superEnemyLv[gen])
+    return G._superEnemyLv[gen];
+   return _el(gen);
+  };
+  wrappedEl._super=1;__TALENT.enemyLevel=wrappedEl;
+ }
+}catch(e){}
+try{ /* cửa hàng mở dần theo chặng Siêu Thử Thách */
+ if(window.__FIXES_SHOP&&__FIXES_SHOP.progress&&!__FIXES_SHOP.progress._super){
+  var _prog=__FIXES_SHOP.progress;
+  var wrappedProg=function(){
+   if(active&&state())return Math.min(7,state().stage+2);
+   return _prog();
+  };
+  wrappedProg._super=1;__FIXES_SHOP.progress=wrappedProg;
+ }
+}catch(e){}
+
+/* ---------- nút ở màn chính + nút thoát trong menu trận ---------- */
+function renderButton(){
+ try{
+  var main=document.querySelector('#titleBtns .t2-main');
+  var host=main||document.getElementById('titleBtns');
+  if(host){
+   var btn=document.getElementById('btnSuperChallenge');
+   if(!btn){
+    btn=document.createElement('button');btn.id='btnSuperChallenge';btn.className='btn';
+    btn.style.cssText='width:100%;min-height:52px;font-weight:900;letter-spacing:.02em;border:2px solid #ffd873;color:#ffe9b0;background:linear-gradient(180deg,#5a1a3d,#2a0d1e);box-shadow:0 0 14px rgba(255,180,60,.35);border-radius:3px';
+    btn.addEventListener('click',function(){
+     try{if(typeof SFX!=='undefined'&&SFX.tap)SFX.tap();}catch(e){}
+     openPanel();});
+    var wl=document.getElementById('btnWarlord');
+    if(wl&&wl.parentNode===host)host.insertBefore(btn,wl);
+    else host.appendChild(btn);
+   }
+   var wl2=document.getElementById('btnWarlord');
+   if(btn.parentNode!==host){
+    if(wl2&&wl2.parentNode===host)host.insertBefore(btn,wl2);
+    else host.appendChild(btn);
+   }
+   var label='⚔ '+L('SIÊU THỬ THÁCH','SUPER CHALLENGE','超级挑战');
+   if(btn.textContent!==label)btn.textContent=label;
+  }
+  var sheet=document.getElementById('fsSheet');
+  if(sheet&&!document.getElementById('fsSuperExit')){
+   var eb=document.createElement('button');eb.className='btn';eb.id='fsSuperExit';
+   eb.onclick=function(){
+    var m=document.getElementById('fsMenu');if(m)m.classList.remove('on');exit();};
+   var close=document.getElementById('fsCloseMenu');
+   if(close&&close.parentNode===sheet)sheet.insertBefore(eb,close);
+   else sheet.appendChild(eb);
+  }
+  var eb2=document.getElementById('fsSuperExit');
+  if(eb2){
+   eb2.style.display=active?'':'none';
+   var t='🏯 '+L('Thoát Siêu Thử Thách (đã lưu)','Exit Super Challenge (saved)','退出超级挑战（已存档）');
+   if(eb2.textContent!==t)eb2.textContent=t;
+  }
+  if(active)paintHud();
+ }catch(e){}
+}
+renderButton();
+setInterval(renderButton,900);
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='hidden')persist();});
+window.addEventListener('pagehide',function(){persist();});
+
+window.__SUPER={start:start,exit:exit,open:openPanel,continueSuper:continueSuper,
+ chapter:chapter,record:record,save:superSave,tick:tick,paintHud:paintHud,
+ openCamp:openCamp,healAtCamp:healAtCamp,reviveAtCamp:reviveAtCamp,
+ pendingClassList:pendingClassList,formKeyFor:formKeyFor,
+ ambushRoster:ambushRoster,spawnAmbushFaction:spawnAmbushFaction,spawnMob:spawnMob,
+ FACTIONS:FACTIONS,STAGES:STAGES,
+ get active(){return active;},
+ get state(){return state();}};
+})();
+</script>
+
 </body></html>
