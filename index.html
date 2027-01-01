@@ -34589,8 +34589,8 @@ try{
    D('chudu','Xích Bích cháy đỏ Trường Giang. Từ hôm nay, thiên hạ chia ba!',
      'Red Cliffs burns the Yangtze crimson. From today, the realm stands divided in three!',
      '赤壁烧红长江。自今日起，天下三分！')];
-  ch._scoutSign=L('Trinh sát HARD: phe mình 6 tướng, đồng minh xanh lá (chọn Thục: Chu Du/Lỗ Túc/Hoàng Cái; chọn Ngô: Gia Cát Lượng/Quan Vũ/Chu Thương) tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
-    'HARD scouts: your 6 generals plus green AI allies (Shu pick: Zhou Yu/Lu Su/Huang Gai; Wu pick: Zhuge Liang/Guan Yu/Zhou Cang) vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
+  ch._scoutSign=L('Trinh sát Ác Chiến: phe mình 6 tướng, đồng minh xanh lá (chọn Thục: Chu Du/Lỗ Túc/Hoàng Cái; chọn Ngô: Gia Cát Lượng/Quan Vũ/Chu Thương) tự đánh, địch 16 đạo tướng Tào Lv30 thần khí qua 3 chặng + phục kích liên tục tối đa 9 đạo (Quách Gia/Điển Vi dẫn quân đánh cả ta lẫn đồng minh, trinh sát báo trước mỗi đạo). Chặng 1 bảo vệ Hoàng Cái, hạ Thái Mạo. Chặng 2 hỏa công, hạ Trương Liêu. Chặng 3 Hoa Dung: ép Tào Tháo ≤3 HP, Quan Vũ tha theo đúng sử. Chủ soái phe mình gục là thua!',
+    'Scouts: your 6 generals plus green AI allies (Shu pick: Zhou Yu/Lu Su/Huang Gai; Wu pick: Zhuge Liang/Guan Yu/Zhou Cang) vs 16 Cao Lv30 relic squads over 3 stages, plus up to 9 ambush squads (Guo Jia/Dian Wei striking you and your allies; scouts warn each time). Stage 1: protect Huang Gai, defeat Cai Mao. Stage 2: fire attack, defeat Zhang Liao. Stage 3 Huarong: drive Cao Cao to ≤3 HP, Guan Yu spares him. If your commander falls, you lose!',
     '困难斥候：己方6将加绿色AI盟军（选蜀：周瑜/鲁肃/黄盖；选吴：诸葛亮/关羽/周仓），迎战3阶段16支曹军30级神器部队，另有最多9支伏兵（郭嘉/典韦袭击我军与盟军，斥候提前报告）。阶段1保护黄盖、击败蔡瑁。阶段2火攻，击败张辽。阶段3华容：将曹操逼至HP≤3，关羽放行。己方主帅倒下即败！');
   delete ch._trapSign;
   chapters.push(ch);chapter=ch;
@@ -34627,7 +34627,7 @@ try{
     {speaker:L('Gia Cát Lượng','Zhuge Liang','诸葛亮'),speakerColor:'#A7F3D0',text:L('Vạn sự sẵn sàng, chỉ thiếu gió đông. Đô đốc cứ yên tâm bày trận.',
       'All is ready; only the east wind is lacking. Deploy with confidence, Commander.',
       '万事俱备，只欠东风。都督安心布阵。')},
-    {speaker:null,speakerColor:'#CBD5E1',text:L('Thử thách HARD bắt đầu — mọi tướng Lv30, thần khí trong tay!', 'The HARD challenge begins — every general Lv30, relic in hand!','困难挑战开始——所有武将30级，神器在手！')}]}
+    {speaker:null,speakerColor:'#CBD5E1',text:L('Ác Chiến bắt đầu — mọi tướng Lv30, thần khí trong tay!', 'The challenge begins — every general Lv30, relic in hand!','困难挑战开始——所有武将30级，神器在手！')}]}
   ]};
  }
  if(typeof showStory==='function'&&!showStory._xb){
@@ -40109,6 +40109,108 @@ window.__SUPER={start:start,exit:exit,open:openPanel,continueSuper:continueSuper
  FACTIONS:FACTIONS,STAGES:STAGES,
  get active(){return active;},
  get state(){return state();}};
+})();
+</script>
+
+
+<script>
+/* Audit loi nang 2027-01-01: khoa bam nhanh cac nut chuyen man/nhan thuong.
+   Bam nhanh/detached click tung gay: nhay chuong (pos 1->4), nhan vang
+   Quyet Sach nhieu lan, mat luot chuyen chuc cua tuong ke tiep, dung
+   het dan Hoi Xuan trong mot luot, mo hai phe thu thach chong nhau. */
+(function(){
+ var lockUntil={};
+ function locked(k,ms){var now=Date.now();
+  if(lockUntil[k]&&now<lockUntil[k])return true;
+  lockUntil[k]=now+(ms||1500);return false;}
+ try{
+  if(typeof nextAfterResult==='function'&&!nextAfterResult._heavyGuard){
+   var _next=nextAfterResult;
+   var wrappedNext=function(){if(locked('next',1500))return;
+    return _next.apply(this,arguments);};
+   wrappedNext._heavyGuard=1;nextAfterResult=wrappedNext;}
+ }catch(e){}
+ try{
+  if(typeof applyChoice==='function'&&!applyChoice._heavyGuard){
+   var _apply=applyChoice;
+   var wrappedApply=function(fx){
+    try{var ch=(typeof curChapter==='function')?curChapter():null;
+     if(ch&&typeof G!=='undefined'&&G&&G.flags&&G.flags['choice'+ch.id])return;
+    }catch(e){}
+    if(locked('choice',2000))return;
+    return _apply.apply(this,arguments);};
+   wrappedApply._heavyGuard=1;applyChoice=wrappedApply;}
+ }catch(e){}
+ try{
+  if(typeof confirmRealClass==='function'&&!confirmRealClass._heavyGuard){
+   var _confirm=confirmRealClass;
+   var wrappedConfirm=function(){
+    try{
+     if(typeof G==='undefined'||!G||!G.pendingClass||!G.pendingClass.length)return;
+     var p=G.pendingClass[0];
+     if(typeof UI!=='undefined'&&UI&&(UI.classGen!==p.gen||UI.classTier!==p.tier))return;
+     if(locked('classConfirm',1500))return;
+    }catch(e){}
+    return _confirm.apply(this,arguments);};
+   wrappedConfirm._heavyGuard=1;confirmRealClass=wrappedConfirm;}
+ }catch(e){}
+ try{
+  if(typeof useItem==='function'&&!useItem._heavyGuard){
+   var _use=useItem;
+   var wrappedUse=function(u,id){
+    var b=null;
+    try{b=(typeof G!=='undefined'&&G)?G.battle:null;}catch(e){}
+    if(b&&b.itemTurn===b.turn){
+     try{if(typeof toast==='function')toast('Lượt này đã dùng vật phẩm rồi');}catch(e){}
+     return false;}
+    var r=_use.apply(this,arguments);
+    if(r&&b)b.itemTurn=b.turn;
+    return r;};
+   wrappedUse._heavyGuard=1;useItem=wrappedUse;}
+ }catch(e){}
+ try{
+  if(typeof save==='function'&&!save._heavyGuard){
+   var _save=save,lastWarn=0;
+   var wrappedSave=function(){
+    var r=_save.apply(this,arguments);
+    /* luu game gop 250ms: kiem sau 700ms, doi chieu noi dung save */
+    try{
+     if(typeof G!=='undefined'&&G&&!(typeof TESTMAP!=='undefined'&&TESTMAP)
+        &&!window.__CHALLENGE_ACTIVE&&!window.__SUPER_ACTIVE){
+      var snap={gold:G.gold,phase:G.phase,pos:G.pos,route:G.route};
+      setTimeout(function(){
+       try{
+        if(window.__CHALLENGE_ACTIVE||window.__SUPER_ACTIVE)return;
+        var raw=null;try{raw=localStorage.getItem('tqlc_tuyendai_v1');}catch(e){}
+        var ok=false;
+        if(raw){try{var p=JSON.parse(raw);
+         ok=(p.pos===snap.pos&&p.route===snap.route);}catch(e){}}
+        if(!ok&&Date.now()-lastWarn>30000){lastWarn=Date.now();
+         if(typeof toast==='function')toast('⚠ Bộ nhớ máy đầy — chưa lưu được tiến trình. Xóa bớt dữ liệu trình duyệt rồi chơi tiếp để khỏi mất ván.');}
+       }catch(e){}
+      },1200);
+     }
+    }catch(e){}
+    return r;};
+   wrappedSave._heavyGuard=1;save=wrappedSave;}
+ }catch(e){}
+ /* Chi chan nut bat dau KHAC trong 2s (vd bam ca Ngo+Thuc): game tu bam
+    lai cung nut bat dau sau khi bo qua cutscene, chan cung nut se hong van. */
+ var startIds={xbStartWu:1,xbStartShu:1,superStart:1,superContinue:1,
+  btnNew:1,btnContinue:1};
+ var lastStart={id:null,time:0};
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!t)return;
+  var block=false,now=Date.now();
+  if(t.id&&startIds[t.id]){
+   if(lastStart.id&&lastStart.id!==t.id&&now-lastStart.time<2000)block=true;
+   else lastStart={id:t.id,time:now};
+  }
+  else if(t.hasAttribute&&t.hasAttribute('data-route')&&locked('branch',3000))block=true;
+  if(block){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();}
+ },true);
+ window.__HEAVY_GUARD={locked:locked};
 })();
 </script>
 
