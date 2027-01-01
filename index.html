@@ -40302,4 +40302,236 @@ window.__SUPER={start:start,exit:exit,open:openPanel,continueSuper:continueSuper
 })();
 </script>
 
+<script>
+// ===== LOI TRUNG 0101c (2027-01-01): test ky tiep toan game =====
+// 1) Cua hang Quan Nhu Kho hien vang KHA DUNG (tru tien linh da thue)
+//    thay vi vang goc; nhan thuong hieu dung che do (Xich Bich/Sieu)
+//    thay vi "Chuong 13".
+// 2) Xich Bich: doi phe / xoa van dang do phai xac nhan (1 cham nham
+//    la mat van). Sieu Thu Thach: xoa van cung xac nhan.
+// 3) Tat am thanh duoc luu tren may, tai lai giu nguyen.
+// 4) Danh Tuong Luc: cham tuong cuon thang toi chi tiet; nhan 7 dang
+//    chuyen chuc xep 4 cot het chong chu.
+// 5) Mon trong kho con nut "Thao" cu: doi thanh "Mac & doi", bam an ngay.
+// 6) Canh bao xuat quan thieu linh reset khi doi doi hinh/linh.
+// 7) Title an nut Tai trung khi da co nut Tai diem luu tay.
+(function(){'use strict';
+ function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';
+  return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+ function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+ function avail(){
+  try{
+   if(typeof G==='undefined'||!G)return null;
+   var hc=(typeof hireCost==='function')?hireCost():0;
+   return (G.gold||0)-hc;
+  }catch(e){return null;}
+ }
+ /* ---------- 3) luu tat am thanh ---------- */
+ try{
+  if(localStorage.getItem('tqlc_sound')==='0'&&typeof soundOn!=='undefined')
+   soundOn=false;
+ }catch(e){}
+ document.addEventListener('click',function(e){
+  try{
+   var t=e.target&&e.target.closest?e.target.closest('#t2SetSound'):null;
+   if(!t)return;
+   setTimeout(function(){
+    try{localStorage.setItem('tqlc_sound',
+     (typeof soundOn!=='undefined'&&!soundOn)?'0':'1');}catch(err){}
+   },60);
+  }catch(err){}
+ },true);
+ /* ---------- 2) xac nhan doi phe / xoa van ---------- */
+ var bypass=null;
+ function askConfirm(msg,target){
+  var old=document.getElementById('lcConfirm');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='lcConfirm';
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;'+
+   'align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:18px';
+  ov.innerHTML='<div style="width:100%;max-width:340px;background:linear-gradient(180deg,#261c15,#1a130e);'+
+   'border:2px solid #c8a252;border-radius:6px;padding:16px;color:#f7ead0;text-align:center;'+
+   'font-size:15px;line-height:1.45">'+msg+
+   '<div style="display:flex;gap:8px;margin-top:14px">'+
+   '<button id="lcConfirmNo" class="btn" style="flex:1;min-height:48px">'+
+   L('Hủy','Cancel','取消')+'</button>'+
+   '<button id="lcConfirmYes" class="btn primary" style="flex:1;min-height:48px">'+
+   L('Đồng ý','Confirm','确认')+'</button></div></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#lcConfirmNo').onclick=function(){ov.remove();};
+  ov.onclick=function(ev){if(ev.target===ov)ov.remove();};
+  ov.querySelector('#lcConfirmYes').onclick=function(){
+   ov.remove();bypass=target;target.click();bypass=null;
+  };
+ }
+ // window capture chay truoc document capture (noi clearSave cu nam)
+ window.addEventListener('click',function(e){
+  try{
+   var t=e.target&&e.target.closest?e.target.closest(
+    '#xbStartWu,#xbStartShu,#xbDeleteSave,#superDelete'):null;
+   if(!t||bypass===t)return;
+   var hasRun=!!document.getElementById('xbContinue')||
+    !!document.getElementById('superContinue');
+   if(t.id==='xbDeleteSave'||t.id==='superDelete'){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    askConfirm(L('Xóa ván đang dở? Tiến trình thử thách sẽ mất hẳn.',
+     'Delete the saved run? Challenge progress will be lost.',
+     '删除进行中的存档？挑战进度将消失。'),t);
+    return;
+   }
+   if(hasRun&&document.getElementById('xbContinue')){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    askConfirm(L('Đang có ván Xích Bích dở. Chơi phe mới sẽ xóa ván đang dở, tiếp tục?',
+     'A Red Cliffs run is in progress. Starting a new faction deletes it. Continue?',
+     '赤壁存档进行中。开始新势力将删除它，继续吗？'),t);
+   }
+  }catch(err){}
+ },true);
+ /* ---------- 4) Danh Tuong Luc cuon toi chi tiet ---------- */
+ document.addEventListener('click',function(e){
+  try{
+   var t=e.target&&e.target.closest?e.target.closest('#rosterGrid button'):null;
+   if(!t)return;
+   setTimeout(function(){
+    var d=document.getElementById('rosterDetail');
+    if(d&&d.offsetParent!==null)
+     d.scrollIntoView({behavior:'smooth',block:'start'});
+   },180);
+  }catch(err){}
+ },true);
+ /* ---------- CSS: nhan dang + nut cham ---------- */
+ var st=document.createElement('style');st.id='loiTrung0101cCss';
+ st.textContent=
+  '#rosterDetail div[style*="grid-template-columns:repeat(7"]'+
+  '{grid-template-columns:repeat(4,minmax(0,1fr))!important}'+
+  '#btnTitleSave,#btnTitleLoad,#btnManualLoad{min-height:44px!important}'+
+  '#rosterTabs button{min-height:44px!important}';
+ document.head.appendChild(st);
+ /* ---------- 5) mon trong kho: Thao cu -> Mac & doi an ngay ---------- */
+ function wearFromBag(btn,id){
+  try{
+   var gen=(window.__P5&&__P5.sel)||null;
+   if(!gen||typeof G==='undefined'||!G.roster[gen])return;
+   var r=G.roster[gen];r.equip=r.equip||[];
+   if(r.equip.indexOf(id)>=0)return;
+   var T=window.__EQTYPE;
+   if(T){
+    var dup=r.equip.filter(function(x){return T.typeOf(x)===T.typeOf(id);});
+    if(dup.some(function(x){return String(x).indexOf('relic_')===0;})){
+     if(typeof toast==='function')toast(L('Thần khí chiếm ô này',
+      'Relic occupies this slot','神器占用此槽'));return;
+    }
+    dup.forEach(function(x){
+     r.equip=r.equip.filter(function(y){return y!==x;});
+     G.equipBag=G.equipBag||[];
+     if(G.equipBag.indexOf(x)<0)G.equipBag.push(x);
+    });
+   }
+   if(r.equip.length>=3){
+    if(typeof toast==='function')toast(L('Tối đa 3 món trang bị',
+     'Max 3 equipped items','最多装备3件'));return;
+   }
+   G.equipBag=(G.equipBag||[]).filter(function(x){return x!==id;});
+   r.equip.push(id);
+   try{if(window.__p5RefreshStats)__p5RefreshStats(gen);}catch(e){}
+   try{if(typeof save==='function')save();}catch(e){}
+   btn.removeAttribute('data-p5wear');
+   btn.setAttribute('data-p5uneq',id);
+   btn.textContent=L('Tháo','Unequip','卸下');
+   btn.onclick=function(){uneqToBag(btn,id);};
+   if(typeof toast==='function'&&typeof ITEMS==='object'&&ITEMS[id])
+    toast(L('Đã mặc ','Equipped ','已装备 ')+ITEMS[id].name);
+  }catch(e){}
+ }
+ function uneqToBag(btn,id){
+  try{
+   var gen=(window.__P5&&__P5.sel)||null;
+   if(!gen||typeof G==='undefined'||!G.roster[gen])return;
+   var r=G.roster[gen];r.equip=(r.equip||[]).filter(function(x){return x!==id;});
+   G.equipBag=G.equipBag||[];
+   if(G.equipBag.indexOf(id)<0)G.equipBag.push(id);
+   try{if(window.__p5RefreshStats)__p5RefreshStats(gen);}catch(e){}
+   try{if(typeof save==='function')save();}catch(e){}
+   fixBagButtons();
+  }catch(e){}
+ }
+ function fixBagButtons(){
+  try{
+   if(typeof G==='undefined'||!G||!G.roster)return;
+   var gen=(window.__P5&&__P5.sel)||null;
+   if(!gen||!G.roster[gen])return;
+   var r=G.roster[gen],bag=G.equipBag||[];
+   document.querySelectorAll('#big5PrepSheet [data-p5uneq]').forEach(function(b){
+    var id=b.getAttribute('data-p5uneq');
+    if(!id||(r.equip||[]).indexOf(id)>=0)return;
+    if(bag.indexOf(id)<0)return;
+    var T=window.__EQTYPE;
+    var dup=T?(r.equip||[]).some(function(x){return T.typeOf(x)===T.typeOf(id);}):false;
+    b.removeAttribute('data-p5uneq');
+    b.setAttribute('data-p5wear',id);
+    b.disabled=false;
+    b.textContent=dup?L('Mặc & đổi','Equip & swap','装备并换')
+                     :L('Mặc','Equip','装备');
+    b.onclick=function(){wearFromBag(b,id);};
+   });
+  }catch(e){}
+ }
+ /* ---------- 1+6+7) vong sua hien thi ---------- */
+ var lastSig=null;
+ setInterval(function(){
+  try{
+   /* 1) vang kha dung + nhan che do trong cua hang */
+   var av=avail();
+   var goldEl=document.querySelector('.qnkGold');
+   if(goldEl&&av!==null){
+    var want=Number(av).toLocaleString('vi-VN')+' '+
+     L('Vàng','Gold','金');
+    if(goldEl.textContent!==want)goldEl.textContent=want;
+   }
+   var titleEl=document.querySelector('.qnkTitle');
+   if(titleEl){
+    var mode=null;
+    try{
+     if(window.__CHALLENGE&&__CHALLENGE.active)
+      mode=L('QUÂN NHU KHỐ · XÍCH BÍCH','ARMORY · RED CLIFFS','军需库 · 赤壁');
+     else if(window.__SUPER&&__SUPER.active)
+      mode=L('QUÂN NHU KHỐ · SIÊU THỬ THÁCH','ARMORY · SUPER CHALLENGE','军需库 · 超级挑战');
+    }catch(e){}
+    if(mode&&titleEl.textContent!==mode)titleEl.textContent=mode;
+   }
+   /* 5) nut Thao cu cua mon trong kho */
+   fixBagButtons();
+   /* 6) canh bao xuat quan reset khi doi doi hinh/linh */
+   if(typeof G!=='undefined'&&G&&G.deploy&&window.__P5){
+    var sig=(G.deploy||[]).join(',')+'|'+
+     (G.deploy||[]).map(function(k){
+      return (G.hires&&G.hires[k]||[]).length;}).join(',');
+    if(lastSig!==null&&sig!==lastSig&&__P5.warned){
+     __P5.warned=false;
+     var sb=document.getElementById('p5Start');
+     if(sb&&/Vẫn bắt đầu|Start anyway|仍要开始/.test(sb.textContent))
+      sb.textContent=sb.textContent.replace(/Vẫn bắt đầu\?|Start anyway\?|仍要开始？/,
+       L('XUẤT QUÂN ▶','DEPLOY ▶','出战 ▶'));
+    }
+    lastSig=sig;
+   }
+   /* 7) an nut Tai trung o Title */
+   var manual=document.getElementById('btnManualLoad');
+   var plain=document.getElementById('btnTitleLoad');
+   if(manual&&plain&&manual!==plain&&
+      manual.offsetParent!==null&&plain.offsetParent!==null)
+    plain.style.display='none';
+   /* 3) nut am thanh dung trang thai da luu */
+   var snd=document.getElementById('t2SetSound');
+   if(snd&&typeof soundOn!=='undefined'){
+    var wantSnd=soundOn?L('Bật','On','开'):L('Tắt','Off','关');
+    if(snd.textContent!==wantSnd&&
+       /^(Bật|Tắt|On|Off|开|关)$/.test(snd.textContent.trim()))
+     snd.textContent=wantSnd;
+   }
+  }catch(e){}
+ },350);
+ window.__LOI_TRUNG_0101C={avail:avail,fixBagButtons:fixBagButtons};
+})();
+</script>
+
 </body></html>
