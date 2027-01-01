@@ -38692,9 +38692,11 @@ function formTroopTypes(id,fk){
    else G.classState[id]={branch:fk[0],tier2:fk[1]};}
   var specFn=(window.__BIG5&&__BIG5.prep&&__BIG5.prep.spec)||
    (typeof p6Spec==='function'?p6Spec:null);
-  var types=specFn?specFn(id).types.slice():['bo','thuong','cung'];
-  if(typeof G!=='undefined'&&G){
-   if(had)G.classState[id]=keep;else delete G.classState[id];}
+  var types;
+  try{types=specFn?specFn(id).types.slice():['bo','thuong','cung'];}
+  finally{
+   if(typeof G!=='undefined'&&G&&G.classState){
+    if(had)G.classState[id]=keep;else delete G.classState[id];}}
   return types.length?types:['bo'];
  }catch(e){return['bo','thuong','cung'];}
 }
@@ -39029,7 +39031,14 @@ function convertTroops(k){
  if(G.hires)G.hires[k]=troops.map(function(u){return u.type;});
  if(G.bodyguard&&spec.types.length)G.bodyguard[k]=spec.types[0];
 }
+function busyNow(){
+ try{return !!(typeof UI!=='undefined'&&UI&&(UI.turnBusy||UI.lock));}catch(e){return false;}
+}
+function busyToast(){
+ try{toast(L('Đang chạy lượt địch — chờ tới lượt quân ta','Enemy turn running — wait for your turn','敌方回合中——等我方回合'));}catch(e){}
+}
 function openCamp(){
+ if(busyNow()){busyToast();return;}
  if(!campAvailable()){try{toast(L('Trại chỉ mở giữa các chặng','Camp opens between stages','营地在阶段之间开放'));}catch(e){}return;}
  campSel=campSel&&G.deploy.indexOf(campSel)>=0?campSel:G.deploy[0];
  renderCamp();
@@ -39048,8 +39057,8 @@ function renderCamp(){
  var gens=G.deploy.map(function(id){
   var ava='';try{ava=classPortraitStyle(id,portraitFormOfBattle(classFormOf(id)),48);}
   catch(e){try{ava=portraitStyle(id,48);}catch(e2){}}
-  return '<button data-campgen="'+id+'" aria-label="'+esc(GENS[id].name)+'" style="flex:1;min-width:0;height:54px;min-height:54px;padding:2px;background:'+(id===k?'#33240f':'#1a130e')+';border:2px solid '+(id===k?'#ffd873':'#c8a252')+';border-radius:3px;cursor:pointer">'+
-   '<span style="display:block;width:46px;height:46px;margin:auto;'+ava+'"></span></button>';
+  return '<button data-campgen="'+id+'" aria-label="'+esc(GENS[id].name)+'" style="flex:1 1 0;min-width:0;height:54px;min-height:54px;padding:2px;background:'+(id===k?'#33240f':'#1a130e')+';border:2px solid '+(id===k?'#ffd873':'#c8a252')+';border-radius:3px;cursor:pointer">'+
+   '<span style="display:block;width:min(46px,100%);height:46px;margin:auto;'+ava+'"></span></button>';
  }).join('');
  var body='';
  if(campTab==='troops'){
@@ -39204,6 +39213,7 @@ function pendingClassList(){
  return out;
 }
 function openClassInMap(){
+ if(busyNow()){busyToast();return;}
  var pend=pendingClassList();
  if(!pend.length)return;
  G.pendingClass=pend;
@@ -39221,7 +39231,7 @@ function paintHud(){
    }});
  }catch(e){}
  var hud=document.getElementById('superHud');
- var b=(typeof B==='function')?B():null;
+ var b=null;try{b=(typeof B==='function')?B():null;}catch(e){b=null;}
  var scr=document.getElementById('scr-battle');
  if(!active||!b||b.prep||b.over||!state()||document.getElementById('superCamp')||
     (scr&&!scr.classList.contains('on'))){
@@ -39229,7 +39239,7 @@ function paintHud(){
  }
  if(!hud){
   hud=document.createElement('div');hud.id='superHud';
-  hud.style.cssText='position:fixed;left:6px;top:52px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
+  hud.style.cssText='position:fixed;left:72px;top:52px;z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
   document.body.appendChild(hud);
  }
  hud.style.display='flex';
@@ -39246,7 +39256,7 @@ function paintHud(){
  else
   obj=L('Chặng ','Stage ','阶段')+stage+'/5 · '+L('diệt nốt quái ','finish mobs ','清剿剩余怪')+aliveMob(stage).length;
  var pend=pendingClassList();
- var html='<div style="pointer-events:none;background:rgba(26,19,14,.88);border:1px solid #c8a252;border-radius:3px;color:#ffe9a8;padding:5px 9px;font-size:11.5px;font-weight:800;max-width:196px">'+esc(obj)+'</div>';
+ var html='<div style="pointer-events:none;background:rgba(26,19,14,.88);border:1px solid #c8a252;border-radius:3px;color:#ffe9a8;padding:5px 9px;font-size:11.5px;font-weight:800;max-width:min(196px,calc(100vw - 150px))">'+esc(obj)+'</div>';
  if(campAvailable())
   html+='<button id="superCampBtn" style="pointer-events:auto;min-height:48px;min-width:150px;font-weight:900;background:linear-gradient(180deg,#7a1f1a,#4a120c);color:#ffe9a8;border:2px solid #ffd873;border-radius:3px">🏕 '+L('Trại · Quân Nhu Khố','Camp · Armory','营地 · 军需库')+'</button>';
  if(pend.length)
@@ -39268,7 +39278,7 @@ function persist(){
  try{
   var b=G.battle;
   var sig=[G._super.faction,G.phase,G.gold,(G.deploy||[]).join(','),
-   b?b.turn:0,b?b.phase:'',b&&b.prep?1:0,
+   b?b.turn:0,b?b.phase:'',b&&b.prep?1:0,b&&b.over?1:0,
    JSON.stringify(G._super),JSON.stringify(G.hires||{}),
    JSON.stringify(G.classState||{}),JSON.stringify(G.equipBag||[]),
    JSON.stringify(G.bodyguard||{}),
@@ -39378,7 +39388,13 @@ function continueSuper(){
  }catch(e){}
  var b=G.battle;
  try{
-  if(b&&!b.over){
+  if(b&&b.over&&!(G._super&&G._super.stageCleared&&G._super.stageCleared[5])){
+   /* ván dở lưu ở màn thua: về trại đánh tiếp đúng chặng, không reset chuẩn bị */
+   setMapMode(false);
+   reviveAtCamp(true);
+   show('battle');updateTop();panelIdle();
+   try{drawMap();}catch(e){}
+  }else if(b&&!b.over){
    setMapMode(false);
    /* chủ công đã gục ở ván dở (đóng game ở màn thua): về trại hồi quân */
    var lord=FACTIONS[fac].lord;
@@ -39428,6 +39444,7 @@ function reviveAtCamp(silent){
 }
 function exit(){
  if(!active)return;
+ if(busyNow()){busyToast();return;}
  persist();
  active=false;window.__CHALLENGE_ACTIVE=0;window.__SUPER_ACTIVE=0;
  var snap=snapshot;snapshot=null;
@@ -39936,6 +39953,7 @@ try{ /* màn kết quả riêng */
     $('btnResultNext').textContent='🏕 '+L('Về trại đánh tiếp','Return to camp & fight on','回营再战');
     $('btnResultRetry').textContent=L('Về màn chính (đã lưu)','Back to title (saved)','回主菜单（已存档）');
     $('btnResultNext').onclick=function(){
+     if(busyNow()){busyToast();return;}
      reviveAtCamp(false);
      try{show('battle');updateTop();panelIdle();drawMap();}catch(e){}
      paintHud();
