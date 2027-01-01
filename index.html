@@ -146,7 +146,14 @@ window.__SAVE_GUARD={protectedKeys:PROTECTED.slice(),testActive:testActive,
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Tam Quốc Lang Chiến</title>
-<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14100c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lang Chiến">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:#14100c;color:#f3e6c8;height:100%;overflow:hidden}
@@ -40534,4 +40541,16 @@ window.__SUPER={start:start,exit:exit,open:openPanel,continueSuper:continueSuper
 })();
 </script>
 
+<script>
+/* PWA (2027-01-01): standalone install + service worker. Registration is
+   deferred until load and failures are ignored, so gameplay and saves in
+   localStorage are untouched. */
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1')return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});
+  });
+})();
+</script>
 </body></html>
