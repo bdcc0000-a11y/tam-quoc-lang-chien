@@ -40214,4 +40214,92 @@ window.__SUPER={start:start,exit:exit,open:openPanel,continueSuper:continueSuper
 })();
 </script>
 
+<script>
+// ===== LOI NANG 0101b (2027-01-01): nut "Ve dau" trong thu thach =====
+// Trong Xich Bich / Sieu Thu Thach / test, menu co 2 nut thoat: nut
+// chung "Ve dau (van da luu)" va nut thoat dung che do. Bam nut chung
+// thi ve Title nhung save story khong duoc khoi phuc tu ban du phong
+// -> mat nut Tiep tuc, tuong nhu mat van. Nay:
+// 1) Bam nut chung khi dang o che do rieng -> tu chuyen sang nut thoat
+//    dung che do (khoi phuc save story day du).
+// 2) Neu save chinh trong ma con ban du phong (nguoi choi da dinh loi
+//    o ban cu) -> tu khoi phuc khi ve Title, khong can lam gi.
+(function(){'use strict';
+ function lang(){try{var l=localStorage.getItem('tqlc_lang')||'vi';
+  return l==='en'||l==='zh'?l:'vi';}catch(e){return'vi';}}
+ function L(vi,en,zh){var l=lang();return l==='en'?en:(l==='zh'?zh:vi);}
+ var MODE_EXITS=['fsSuperExit','fsChallengeExit','fsTestExit'];
+ function visibleModeExit(){
+  for(var i=0;i<MODE_EXITS.length;i++){
+   var b=document.getElementById(MODE_EXITS[i]);
+   if(b&&b.style.display!=='none'&&b.offsetParent!==null)return b;
+  }
+  return null;
+ }
+ document.addEventListener('click',function(e){
+  try{
+   var t=e.target&&e.target.closest?e.target.closest('.fsExit'):null;
+   if(!t)return;
+   var proper=visibleModeExit();
+   if(!proper)return; // story thuong: nut chung dung nhu cu
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   proper.click();
+  }catch(err){}
+ },true);
+ // An nut chung khi dang o che do rieng cho khoi nham (van giu redirect
+ // o tren lam luoi an toan neu nut hien lai).
+ setInterval(function(){
+  try{
+   var proper=visibleModeExit();
+   document.querySelectorAll('.fsExit').forEach(function(b){
+    b.style.display=proper?'none':'';
+   });
+  }catch(e){}
+ },700);
+ // Khoi phuc save story tu ban du phong neu save chinh trong/thieu.
+ function validSave(raw){
+  if(!raw)return false;
+  try{var p=JSON.parse(raw);
+   return !!(p&&typeof p==='object'&&!Array.isArray(p)&&(p.roster||p.chapter||p.pos));
+  }catch(e){return false;}
+ }
+ function recover(){
+  try{
+   var main=localStorage.getItem('tqlc_tuyendai_v1');
+   if(validSave(main))return false;
+   var bak=localStorage.getItem('tqlc_real_backup_v1:tqlc_tuyendai_v1');
+   if(!validSave(bak))return false;
+   // Chi khoi phuc khi dang o Title (khong dung giua tran thu thach,
+   // luc do save chinh trong la co y va ban du phong phai giu nguyen).
+   var title=document.getElementById('scr-title');
+   var onTitle=title&&(title.classList.contains('on')||title.offsetParent!==null);
+   var menu=document.getElementById('fsMenu');
+   var inBattle=menu&&menu.offsetParent!==null&&visibleModeExit();
+   if(!onTitle||inBattle)return false;
+   localStorage.setItem('tqlc_tuyendai_v1',bak);
+   var man=localStorage.getItem('tqlc_manual_save_v1');
+   var manBak=localStorage.getItem('tqlc_real_backup_v1:tqlc_manual_save_v1');
+   if(!validSave(man)&&validSave(manBak))
+    localStorage.setItem('tqlc_manual_save_v1',manBak);
+   try{if(typeof toast==='function')toast(L(
+    '↩ Đã khôi phục ván chính từ bản dự phòng',
+    '↩ Main save restored from backup',
+    '↩ 已从备份恢复主存档'));}catch(e){}
+   // Tai lai Title mot lan de nut Tiep tuc hien dung van vua khoi phuc.
+   try{
+    var last=+sessionStorage.getItem('tqlc_exit_recovered')||0;
+    if(Date.now()-last>10000){
+     sessionStorage.setItem('tqlc_exit_recovered',String(Date.now()));
+     setTimeout(function(){location.reload();},900);
+    }
+   }catch(e){}
+   return true;
+  }catch(e){return false;}
+ }
+ setTimeout(recover,1200);
+ setInterval(recover,2000);
+ window.__EXIT_GUARD={recover:recover};
+})();
+</script>
+
 </body></html>
