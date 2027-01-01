@@ -38545,7 +38545,7 @@ var STAGES=[
   label:['Núi Rừng Hỗn Chiến','Mountain Melee','山林混战']},
  {y0:20,y1:37,waveLv:22,troops:2,mobPacks:16,clearXp:300,clearGold:1200,
   label:['Tuyết Nguyên Quyết Chiến','Snowfield Showdown','雪原决战']},
- {y0:0, y1:18,waveLv:27,troops:2,mobPacks:18,clearXp:0,  clearGold:2500,
+ {y0:0, y1:18,waveLv:27,troops:2,mobPacks:18,clearXp:400,clearGold:2500,
   label:['Hoàng Thành Chung Cuộc','Imperial Finale','皇城终局']}];
 var DIVIDERS=[76,57,38,19]; /* tường ngăn giữa các chặng, cổng giữa mở khi qua chặng */
 var CAMPS=[[20,79],[20,60],[20,41],[20,22],[20,4]]; /* trại đầu mỗi chặng */
@@ -38621,7 +38621,7 @@ function setTile(x,y,c){
 function openGate(stage){ /* mở cổng sau chặng stage (1..4) */
  var dy=DIVIDERS[stage-1];if(dy===undefined)return;
  for(var x=18;x<=21;x++)setTile(x,dy,'r');
- if(chapter)chapter.title='Siêu Thử Thách — Chặng '+(stage+1)+'/5';
+ if(chapter)chapter.title=L('Siêu Thử Thách','Super Challenge','超级挑战')+' — '+L('Chặng ','Stage ','阶段')+(stage+1)+'/5';
  try{if(typeof drawMap==='function')drawMap();}catch(e){}
 }
 
@@ -38745,21 +38745,33 @@ function freeNear(b,cx,cy,band){
   try{var t=MAP[y][x];if(t==='~'||t==='m'||t==='w')continue;}catch(e){}
   return[x,y];
  }
- return[cx,cy];
+ var yLo=band?band.y0:0,yHi=band?band.y1:95;
+ for(var yy=yLo;yy<=yHi;yy++)for(var xx=3;xx<=36;xx++){
+  if(occupied(b,xx,yy))continue;
+  try{var tt=MAP[yy][xx];if(tt==='~'||tt==='m'||tt==='w')continue;}catch(e){}
+  return[xx,yy];
+ }
+ return null;
 }
 function spawnMob(stage){
  var b=B();if(!b)return 0;
+ try{G._superEnemyLv=G._superEnemyLv||{};
+  G._superEnemyLv.super_mob=3;}catch(e){}
  var st=STAGES[stage-1],n=0;
  var types=['bo','thuong','ky','cung','muu','thuan','phu','songdao','no','kyxa','truongthuong','chuy','hoatien','tronggiap','thichkhach','trong'];
  for(var p=0;p<st.mobPacks;p++){
-  var h=hash('mob'+stage+'_'+p);
-  var cx=6+(h%28),cy=st.y0+2+((h>>4)%Math.max(4,(st.y1-st.y0-5)));
-  if(stage===1&&cy>86)cy=86-(h%6);
+  var h=hash('mob'+stage+'_pack'+(p*97+13)+'_x'+(p*p*31+7));
+  h=(h^(h>>>13))*0x5bd1e995>>>0;h=(h^(h>>>15))>>>0;
+  var cx=6+(h%28);
+  var ySpan=Math.max(4,(st.y1-st.y0-5));
+  var cy=st.y0+2+((h>>>4)%ySpan);
+  if(stage===1)cy=79+((h>>>4)%8);
   var grade={tier:stage>=4?2:(stage>=3?1:0),branch:(p%2)?'B':'A'};
   if(stage<3)grade={tier:0,branch:null};
   for(var i=0;i<3;i++){
    var t=types[(h+i*5)%types.length];
    var pos=freeNear(b,cx+(i-1)*2,cy+(i%2),st);
+   if(!pos)continue;
    var u=makeTroopUnit('super_mob','enemy',t,pos[0],pos[1]);
    try{var info=troopGradeInfo(t,grade);
     u.name=info.name;u.at=info.at+Math.floor((stage-1)/2);u.df=info.df+Math.floor((stage-1)/2);
@@ -38789,24 +38801,26 @@ function spawnAmbushFaction(stage,facIdx){
  var cy=pg.length?Math.round(pg.reduce(function(a,u){return a+u.y;},0)/pg.length):STAGES[stage-1].y1-4;
  var side=facIdx%3;
  var sx=side===0?cx:(side===1?7:33);
- var sy=side===0?Math.max(STAGES[stage-1].y0+2,cy-9):cy;
+ var sy=side===0?Math.max(STAGES[stage-1].y0+2,cy-11):cy;
  var offs=[[0,0],[-3,0],[3,0],[-6,1],[6,1],[-3,2],[3,2],[-6,3],[6,3],[0,3]];
  var spawned=[];
  G._superForms=G._superForms||{};G._superEnemyLv=G._superEnemyLv||{};
  ids.forEach(function(id,i){
   var fk=formKeyFor(id,wave),bf=battleFormOfKey(fk);
   var pos=freeNear(b,sx+offs[i][0],sy+offs[i][1],STAGES[stage-1]);
+  if(!pos)return;
   var u=enemyUnit({id:id,x:pos[0],y:pos[1],troops:[]});
   var d=(typeof ENEMY_DEFS==='object'&&ENEMY_DEFS[id])||GENS[id]||{at:13,df:10,move:5,aura:3};
   var tier=bf===0?0:(bf<=2?1:2);
   u.level=lv;u.enemyLevel=lv;u.classForm=bf;u._superFormKey=fk;u._superWave=wave;
-  u._superFac=fac;u._enrageRolled=1;u._active=true;
+  u._superFac=fac;u._enrageRolled=1;u._active=true;u._superSpawnTurn=b.turn;
+  u._enemyClassApplied=1;u.enemyTier=tier;
   try{u.title=formTitle(id,bf);}catch(e){}
   u.maxHp=10;u.hp=10;
-  var pen=[6,6,5,4,3][wave-1];
+  var pen=[12,12,11,10,9][wave-1];
   u.at=Math.round((d.at||13)+(lv-1)*0.35+tier-pen);
   u.df=Math.round((d.df||10)+(lv-1)*0.30+tier-pen);
-  u.move=d.move||5;u.aura=(d.aura||3)+tier;
+  u.move=Math.min(7,d.move||5);u.aura=Math.min(7,(d.aura||3)+tier);
   u.maxMp=8+tier*2;u.mp=wave<=2?2:Math.floor(u.maxMp/2);u.cd=3;
   u.equip=equipFor(id,wave);
   applyEquipStats(u,u.equip);
@@ -38820,13 +38834,14 @@ function spawnAmbushFaction(stage,facIdx){
   for(var j=0;j<nTroop;j++){
    var t=types[(i+j)%types.length];
    var tp=freeNear(b,pos[0]+(j?2:-2),pos[1]+1,STAGES[stage-1]);
+   if(!tp)continue;
    var tu=makeTroopUnit(id,'enemy',t,tp[0],tp[1]);
    try{var info=troopGradeInfo(t,grade);
     tu.name=info.name;tu.at=info.at+Math.floor(lv/10);tu.df=info.df+Math.floor(lv/12);
     tu.move=info.move;tu.minR=info.minR;tu.maxR=info.maxR;
     tu.gradeTier=info.tier;tu.gradeBranch=info.branch;tu.gradeLabel=info.label;tu.gradeShort=info.short;
    }catch(e){}
-   tu.maxHp=10;tu.hp=10;tu._superWave=wave;tu._superFac=fac;tu._enrageRolled=1;
+   tu.maxHp=10;tu.hp=10;tu._superWave=wave;tu._superFac=fac;tu._enrageRolled=1;tu._superSpawnTurn=b.turn;
    tu.level=lv;tu.enemyLevel=lv;
    b.units.push(tu);
   }
@@ -38884,7 +38899,7 @@ function tick(){
   var entered=b.units.some(function(u){return u.faction==='player'&&u.general&&!u.dead&&
    u.y>=band.y0&&u.y<=band.y1-4;});
   var mobLeft=aliveMob(stage).length,mobTotal=STAGES[stage-1].mobPacks*3;
-  if(entered&&(mobLeft<=mobTotal*0.5||b.turn>=(st.stageStartTurn||1)+5)){
+  if(entered&&(mobLeft<=mobTotal*0.35||b.turn>=(st.stageStartTurn||1)+8)){
    st.ambushIdx=0;
    var fac=st.ambushOrder[0];
    spawnAmbushFaction(stage,0);
@@ -38957,6 +38972,12 @@ function campAvailable(){
  if(!b||b.prep||b.over)return false;
  return !!st.campFor&&st.campFor===st.stage&&st.ambushIdx<0;
 }
+function reviveCapOk(u){
+ if(u.general)return true;
+ var alive=B().units.filter(function(x){return x.faction==='player'&&!x.general&&
+  x.genId===u.genId&&!x.dead;}).length;
+ return alive<4;
+}
 function healAtCamp(){
  var b=B(),st=state();if(!b||!st)return 0;
  if(st.campHealedStage===st.stage)return -1;
@@ -38964,7 +38985,7 @@ function healAtCamp(){
  var camp=CAMPS[st.stage-1],n=0;
  b.units.forEach(function(u){
   if(u.faction!=='player')return;
-  if(u.dead){u.dead=false;u.hp=u.maxHp;u.acted=false;u.moved=false;
+  if(u.dead&&reviveCapOk(u)){u.dead=false;u.hp=u.maxHp;u.acted=false;u.moved=false;
    var pos=freeNear(b,camp[0],camp[1]+2,null);u.x=pos[0];u.y=pos[1];u.rx=u.x;u.ry=u.y;n++;}
   else if(u.hp<u.maxHp){u.hp=u.maxHp;n++;}
   if(u.general&&u.maxMp!==undefined)u.mp=u.maxMp;
@@ -39191,9 +39212,19 @@ function openClassInMap(){
 
 /* ---------- HUD ---------- */
 function paintHud(){
+ try{
+  if(active&&typeof B==='function'&&B()&&B().units)B().units.forEach(function(u){
+   if(u.faction==='enemy'&&u.general&&u._superWave&&u._superFormKey){
+    var bf=battleFormOfKey(u._superFormKey);
+    if(u.classForm!==bf)u.classForm=bf;
+    try{var tt=formTitle(u.genId,bf);if(tt&&u.title!==tt)u.title=tt;}catch(e){}
+   }});
+ }catch(e){}
  var hud=document.getElementById('superHud');
  var b=(typeof B==='function')?B():null;
- if(!active||!b||b.prep||b.over||!state()){
+ var scr=document.getElementById('scr-battle');
+ if(!active||!b||b.prep||b.over||!state()||document.getElementById('superCamp')||
+    (scr&&!scr.classList.contains('on'))){
   if(hud)hud.style.display='none';return;
  }
  if(!hud){
@@ -39233,18 +39264,23 @@ function paintHud(){
 var lastSig='';
 function persist(){
  if(!active||typeof G==='undefined'||!G||!G._super)return;
+ if(G._super.stageCleared&&G._super.stageCleared[5])return;
  try{
   var b=G.battle;
   var sig=[G._super.faction,G.phase,G.gold,(G.deploy||[]).join(','),
    b?b.turn:0,b?b.phase:'',b&&b.prep?1:0,
    JSON.stringify(G._super),JSON.stringify(G.hires||{}),
    JSON.stringify(G.classState||{}),JSON.stringify(G.equipBag||[]),
+   JSON.stringify(G.bodyguard||{}),
+   JSON.stringify((G.deploy||[]).map(function(k){
+    return (G.roster[k]||{}).talent||{};})),
    JSON.stringify(G.inventory||{}),
    JSON.stringify((G.deploy||[]).map(function(k){var r=G.roster[k]||{};
     return[k,r.level,r.xp,(r.equip||[]).join('+')];})),
    b?JSON.stringify(b.units.map(function(u){
     return[u.genId,u.faction,u.x,u.y,u.hp,u.dead?1:0,u.type,
-     u._superWave||0,u._superMob||0];})):''].join('|');
+     u._superWave||0,u._superMob||0,u.mp||0,u.cd||0,
+     u.acted?1:0,u.classForm||0,(u.equip||[]).join('+')];})):''].join('|');
   if(sig===lastSig)return;lastSig=sig;
   localStorage.setItem(SAVE_KEY,JSON.stringify({
    v:1,faction:G._super.faction,phase:G.phase,savedAt:Date.now(),G:G}));
@@ -39279,13 +39315,13 @@ function makeGame(fac,picks){
  /* thứ tự phục kích xoay theo phe người chơi cho khác nhau */
  var rot=hash(fac)%3;
  var order=others.slice(rot).concat(others.slice(0,rot));
- return{gold:3000,route:'super',pos:1,chapter:5,difficulty:'normal',
+ return{gold:3400,route:'super',pos:1,chapter:5,difficulty:'normal',
   hires:hires,battle:null,phase:'prep',villageTaken:false,classBranch:null,
   classState:classState,roster:roster,deploy:picks.slice(),
   inventory:{hoixuan:3},flags:{},pendingClass:[],bodyguard:{},equipBag:[],
   snapshot:null,_super:{faction:fac,picks:picks.slice(),stage:1,ambushIdx:-1,
    ambushOrder:order,stageCleared:{},stageStartTurn:1,campFor:0,deaths:0,kills:0},
-  _superForms:{},_superEnemyLv:{}};
+  _superForms:{},_superEnemyLv:{super_mob:3}};
 }
 function start(fac,picks,opts){
  if(!chapter){try{toast(L('Chưa dựng được Siêu Thử Thách','Super Challenge is not ready','超级挑战尚未就绪'));}catch(e){}return false;}
@@ -39336,7 +39372,9 @@ function continueSuper(){
    var dy=DIVIDERS[s-1];
    chapter.map[dy]=chapter.map[dy].substring(0,x)+'r'+chapter.map[dy].substring(x+1);
   }
-  chapter.title='Siêu Thử Thách — Chặng '+st.stage+'/5';
+  chapter.title=L('Siêu Thử Thách','Super Challenge','超级挑战')+' — '+
+   L('Chặng ','Stage ','阶段')+st.stage+'/5';
+  try{MAP=chapter.map;W=40;H=96;}catch(e2){}
  }catch(e){}
  var b=G.battle;
  try{
@@ -39371,6 +39409,7 @@ function reviveAtCamp(silent){
  b.over=false;b.phase='player';
  b.units.forEach(function(u){
   if(u.faction!=='player')return;
+  if(u.dead&&!reviveCapOk(u))return;
   u.dead=false;u.hp=u.maxHp;u.acted=false;u.moved=false;
   if(u.general&&u.maxMp!==undefined)u.mp=u.maxMp;
   var pos=freeNear(b,camp[0],camp[1]+2,null);
@@ -39559,11 +39598,11 @@ try{ /* EXP: tướng ra đòn nhận nhiều, đồng đội chia sẻ — cân
   var wrappedGx=function(gen,amt){
    if(active&&state()&&!_sharing&&G.deploy&&G.deploy.indexOf(gen)>=0){
     var bonus=state()._bonusXp;
-    var r=_gx.call(this,gen,Math.round(amt*(bonus?1:1.0)));
+    var r=_gx.call(this,gen,Math.round(amt*(bonus?1:1.3)));
     if(!bonus&&amt>0){
      _sharing=true;
      try{G.deploy.forEach(function(k){
-      if(k!==gen)_gx.call(null,k,Math.max(1,Math.round(amt*0.12)));
+      if(k!==gen)_gx.call(null,k,Math.max(1,Math.round(amt*0.15)));
      });}catch(e){}
      _sharing=false;
     }
@@ -39680,10 +39719,32 @@ async function aiActFast(u){
    var inSkill=foes.filter(function(e){
     return Math.abs(e.x-u.x)+Math.abs(e.y-u.y)<=2;})
     .sort(function(a,b){return a.hp-b.hp;});
-   if(inSkill.length&&(inSkill[0].hp<=7||u.hp<=7||(u.mp||0)>=(u.maxMp||8))){
+   if(inSkill.length&&(inSkill[0].hp<=5||u.hp<=4)){
     await castSkill(u,inSkill[0]);
     if(u.acted)return;
    }
+  }
+  var foeDist=Math.abs(foe.x-u.x)+Math.abs(foe.y-u.y);
+  if(foeDist>(u.move||4)+(u.maxR||1)+3){
+   /* dich con xa: tien thang ve phia muc tieu, khong quet duong toan map */
+   var steps=u.move||4;
+   while(steps-->0){
+    var dx=Math.sign(foe.x-u.x),dy=Math.sign(foe.y-u.y);
+    var moved=false;
+    var tries=Math.abs(foe.x-u.x)>=Math.abs(foe.y-u.y)?[[dx,0],[0,dy]]:[[0,dy],[dx,0]];
+    for(var ti=0;ti<tries.length;ti++){
+     var nx=u.x+tries[ti][0],ny=u.y+tries[ti][1];
+     if(nx<0||ny<0||nx>39||ny>95)continue;
+     if(B().units.some(function(x){return !x.dead&&x.x===nx&&x.y===ny;}))continue;
+     try{var tt=MAP[ny][nx];if(tt==='~'||tt==='m'||tt==='w')continue;}catch(e){}
+     u.x=nx;u.y=ny;u.rx=u.x;u.ry=u.y;moved=true;break;
+    }
+    if(!moved)break;
+   }
+   u.acted=true;
+   if(++_fastDrawCount%12===0){try{drawMap();}catch(e){}}
+   await new Promise(function(r){setTimeout(r,8);});
+   return;
   }
   var reach=reachable(u),best=null,bs=1e18;
   for(var k in reach){
@@ -39704,8 +39765,8 @@ async function aiActFast(u){
    fastAttack(u,targets[0]);
   }
   u.acted=true;
-  if(++_fastDrawCount%6===0){try{drawMap();}catch(e){}}
-  await new Promise(function(r){setTimeout(r,25);});
+  if(++_fastDrawCount%12===0){try{drawMap();}catch(e){}}
+  await new Promise(function(r){setTimeout(r,8);});
  }catch(e){u.acted=true;}
 }
 try{ /* lính ta thế trận tự đánh gọn trong map đông quân */
@@ -39736,6 +39797,7 @@ try{ /* địch xa/ngủ: bỏ qua ngay, không kẹt lượt đông quân */
    if(active&&u&&u.faction==='enemy'){
     var b=B();
     if(u._superDormant){u.acted=true;return;}
+    if(u._superSpawnTurn!==undefined&&b&&u._superSpawnTurn>=b.turn){u.acted=true;return;}
     var near=b&&b.units.some(function(p){return p.faction==='player'&&!p.dead&&
      Math.abs(p.x-u.x)+Math.abs(p.y-u.y)<=16;});
     if(!near){u.acted=true;return;}
@@ -39945,7 +40007,23 @@ try{ /* cấp địch hiển thị/bậc lính đúng đợt */
   wrappedEl._super=1;__TALENT.enemyLevel=wrappedEl;
  }
 }catch(e){}
-try{ /* cửa hàng mở dần theo chặng Siêu Thử Thách */
+try{ /* lop chuyen chuc dich nen khong ghi de dang phuc kich/quai Sieu Thu Thach */
+ if(typeof applyEnemyClass==='function'&&!applyEnemyClass._super){
+  var _aec=applyEnemyClass;
+  var wrappedAec=function(u){
+   if(active&&u&&(u._superWave||u._superMob))return;
+   return _aec.apply(this,arguments);};
+  wrappedAec._super=1;applyEnemyClass=wrappedAec;
+ }
+ if(typeof applyEnemyTroopGrade==='function'&&!applyEnemyTroopGrade._super){
+  var _aetg=applyEnemyTroopGrade;
+  var wrappedAetg=function(u){
+   if(active&&u&&(u._superWave||u._superMob))return;
+   return _aetg.apply(this,arguments);};
+  wrappedAetg._super=1;applyEnemyTroopGrade=wrappedAetg;
+ }
+}catch(e){}
+try{
  if(window.__FIXES_SHOP&&__FIXES_SHOP.progress&&!__FIXES_SHOP.progress._super){
   var _prog=__FIXES_SHOP.progress;
   var wrappedProg=function(){
